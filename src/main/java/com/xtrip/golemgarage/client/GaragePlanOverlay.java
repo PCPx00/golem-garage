@@ -89,11 +89,11 @@ public final class GaragePlanOverlay {
         Level level = mc.level;
         holdingNow = holding(player);
 
-        // A controller just placed where the preview was takes the preview's size.
+        // A controller just placed where the preview was takes the preview's size (outline off until switched on).
         if (previewAt != null && ++previewAge < 60 && level.getBlockEntity(previewAt) instanceof GarageControllerBlockEntity fresh
                 && !fresh.configured()) {
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new com.xtrip.golemgarage.network.GaragePlanPayload(
-                    previewAt, com.xtrip.golemgarage.network.GaragePlanPayload.SET, dims[0], dims[1], dims[2], true,
+                    previewAt, com.xtrip.golemgarage.network.GaragePlanPayload.SET, dims[0], dims[1], dims[2], false,
                     previewStyle.ordinal()));
             previewAt = null;
         }

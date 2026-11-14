@@ -2,6 +2,15 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.30.0
+
+### Changed
+- **The Garage build outline is off by default.** It shows while you hold a Garage Controller nearby; to keep it
+  up while you build, switch it on in the Garage Planner (Plan: Shown). Controllers you place start with it off.
+- **Ruined garages no longer show an outline** while you explore. This includes ones already in your world:
+  every controller from before 0.30 starts with its outline hidden (switch it back on in the Planner if you
+  want it).
+
 ## 0.29.0
 
 ### Changed

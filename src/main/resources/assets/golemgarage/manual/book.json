@@ -1,6 +1,6 @@
 {
  "title": "Golem Engineer's Manual",
- "subtitle": "Version 0.28.0, by xTrip",
+ "subtitle": "Version 0.29.0, by xTrip",
  "categories": [
   {
    "id": "start",
@@ -9320,8 +9320,8 @@
       },
       {
        "type": "text",
-       "text": "Place the controller: the room goes the way you're facing, at the size you previewed. The plan §lstays§r in the world after you put the controller away, and each block vanishes from it as you place it. It hides itself when the Garage is finished.",
-       "title": "It Stays Up"
+       "text": "Place the controller: the room goes the way you're facing, at the size you previewed. The plan only shows while you hold a controller nearby. To keep it up while you build, switch it on in the Garage Planner (§lPlan: Shown§r); each block vanishes from it as you place it, and it hides itself when the Garage is finished.",
+       "title": "Keeping It Up"
       },
       {
        "type": "text",

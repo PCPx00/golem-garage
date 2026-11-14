@@ -580,8 +580,9 @@ def garage_chapter(sizes):
                  "floor and ceiling, cyan for emitters, yellow for the controller, orange for the doorway, red for "
                  "anything in the way. Sneak + scroll changes its size.", "The Build Plan"),
             text("Place the controller: the room goes the way you're facing, at the size you previewed. The plan "
-                 + B("stays") + " in the world after you put the controller away, and each block vanishes from it as "
-                 "you place it. It hides itself when the Garage is finished.", "It Stays Up"),
+                 "only shows while you hold a controller nearby. To keep it up while you build, switch it on in the "
+                 "Garage Planner (" + B("Plan: Shown") + "); each block vanishes from it as you place it, and it "
+                 "hides itself when the Garage is finished.", "Keeping It Up"),
             text(B("Right-click the controller") + " to open the " + B("Garage Planner") + ":\n\n- Set the "
                  "width, depth and height inside.\n- Show or hide the plan.\n- See how many wall blocks, floor "
                  "and roof blocks and emitters it still needs, against what you carry.", "Garage Planner"),

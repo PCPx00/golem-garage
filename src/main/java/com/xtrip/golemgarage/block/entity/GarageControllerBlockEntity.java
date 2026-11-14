@@ -66,7 +66,8 @@ public class GarageControllerBlockEntity extends BlockEntity {
 
     // Planner: the room size the player chose, whether its outline shows in the world, and the auto-build queue.
     private int planW = 5, planD = 5, planH = 4;
-    private boolean showPlan = true, configured;
+    /** The build outline in the world. Off until switched on in the Planner (or while auto-building). */
+    private boolean showPlan = false, configured;
     /** Power from cables or generators: while it lasts, repairs run at double speed (40 FE/t). */
     private final com.xtrip.golemgarage.power.PowerBuffer power = new com.xtrip.golemgarage.power.PowerBuffer(200_000, 2_000, this::setChanged);
     public static final int REPAIR_FE = 40;
@@ -1194,6 +1195,7 @@ public class GarageControllerBlockEntity extends BlockEntity {
         tag.putInt("PlanD", planD);
         tag.putInt("PlanH", planH);
         tag.putBoolean("ShowPlan", showPlan);
+        tag.putInt("PlanVersion", 2);
         tag.putBoolean("Configured", configured);
         tag.putString("Style", style.id());
         CompoundTag pw = new CompoundTag();
@@ -1251,7 +1253,8 @@ public class GarageControllerBlockEntity extends BlockEntity {
             planW = tag.getInt("PlanW");
             planD = tag.getInt("PlanD");
             planH = tag.getInt("PlanH");
-            showPlan = tag.getBoolean("ShowPlan");
+            // Before 0.30 the outline started on, so ruined garages showed it; old controllers start hidden.
+            showPlan = tag.getInt("PlanVersion") >= 2 && tag.getBoolean("ShowPlan");
             configured = tag.getBoolean("Configured");
         }
         power.load(tag.getCompound("Power"));
