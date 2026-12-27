@@ -1062,6 +1062,7 @@ public class GarageControllerBlockEntity extends BlockEntity {
         com.xtrip.golemgarage.advancement.ModTriggers.award(owner, "garage_repair");
         if (golem != null) {
             golem.importData(tag);
+            golem.memory().count("repairs", golem);
             Vec3 c = Vec3.atBottomCenterOf(bayCenter);
             float yaw = (float) (Mth.atan2(worldPosition.getZ() + 0.5 - c.z, worldPosition.getX() + 0.5 - c.x)
                     * Mth.RAD_TO_DEG) - 90f;

@@ -158,6 +158,9 @@ public final class Arena {
             GolemEntity loser = winner == d.a ? d.b : d.a;
             winner.addXp(40, true);
             loser.addXp(15, true);
+            winner.memory().note(winner, "duel_won", com.xtrip.golemgarage.golem.GolemMemory.nameOf(loser));
+            loser.memory().note(loser, "duel_lost", com.xtrip.golemgarage.golem.GolemMemory.nameOf(winner));
+            loser.memory().feel(loser, winner, -8);
             winner.getPersistentData().putInt("GGArenaWins", winner.getPersistentData().getInt("GGArenaWins") + 1);
             msg = Component.translatable("golemgarage.arena.win", winner.getDisplayName(),
                     winner.getPersistentData().getInt("GGArenaWins")).withStyle(ChatFormatting.GOLD);

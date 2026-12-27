@@ -39,6 +39,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.GOLEM.get(), GolemRenderer::new);
         event.registerEntityRenderer(ModEntities.CUB.get(), CubRenderer::new);
         event.registerEntityRenderer(ModEntities.RIG.get(), RigRenderer::new);
+        event.registerEntityRenderer(ModEntities.PART_DEBRIS.get(), PartDebrisRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GARAGE_CONTROLLER.get(), GarageControllerRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.GARAGE_DOOR.get(), GarageDoorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.FABRICATOR.get(), FabricatorRenderer::new);

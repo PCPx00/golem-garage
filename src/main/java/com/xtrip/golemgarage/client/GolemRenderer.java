@@ -206,6 +206,11 @@ public class GolemRenderer extends MobRenderer<GolemEntity, GolemModel> {
             }
 
             model.showOnly(null);
+            int scars = golem.memory().scars();
+            if (scars > 0) {
+                model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(tex("scars_" + Math.min(3, (scars + 1) / 2)))),
+                        light, overlay, 0xFFFFFFFF);
+            }
             if (golem.getPaint() >= 0) {
                 int dye = net.minecraft.world.item.DyeColor.byId(golem.getPaint()).getTextureDiffuseColor();
                 model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PAINT)), light, overlay,

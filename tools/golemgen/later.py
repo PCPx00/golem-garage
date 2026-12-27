@@ -176,6 +176,44 @@ ICONS["field_radio"] = icon_field_radio
 
 BLOCKS = [story_blocks]
 
+# ================================================================== 0.33: memories
+STRINGS.update({
+    "screen.golemgarage.golem.diary_tab": "Diary",
+    "screen.golemgarage.diary.life": "Life so far",
+    "screen.golemgarage.diary.friends": "Friends and rivals",
+    "screen.golemgarage.diary.no_friends": "Nobody yet. Golems that spend time together grow close.",
+    "screen.golemgarage.diary.empty": "Nothing written yet.",
+    "screen.golemgarage.diary.day": "Day %s",
+    "screen.golemgarage.diary.friend": "%s (friend)",
+    "screen.golemgarage.diary.rival": "%s (rival)",
+    "screen.golemgarage.diary.kills": "Monsters beaten: %s",
+    "screen.golemgarage.diary.finishers": "Finishing moves: %s",
+    "screen.golemgarage.diary.breakdowns": "Breakdowns: %s",
+    "screen.golemgarage.diary.repairs": "Garage repairs: %s",
+    "screen.golemgarage.diary.trips": "Road trips: %s",
+    "screen.golemgarage.diary.scars": "Scars: %s",
+    "golemgarage.diary.born": "My first day. Everything is bright.",
+    "golemgarage.diary.woken": "%s dug me out and woke me up. I had been waiting a long time.",
+    "golemgarage.diary.kills_first": "I beat my first monster.",
+    "golemgarage.diary.kills": "That makes %s monsters.",
+    "golemgarage.diary.finishers_first": "I finished a fight in style.",
+    "golemgarage.diary.finishers": "%s finishing moves. I am getting good at this.",
+    "golemgarage.diary.boss": "I brought down %s. I will be telling this one for years.",
+    "golemgarage.diary.breakdowns_first": "Everything went dark. I broke down for the first time.",
+    "golemgarage.diary.breakdowns": "I have broken down %s times and always come back.",
+    "golemgarage.diary.repairs_first": "The Garage fixed me up. The lasers tickle.",
+    "golemgarage.diary.repairs": "%s visits to the Garage. They know my name there.",
+    "golemgarage.diary.trips_first": "My first road trip. I sat in the back.",
+    "golemgarage.diary.trips": "%s road trips. I know the wasteland by now.",
+    "golemgarage.diary.rank": "I made it to %s.",
+    "golemgarage.diary.scar": "%s nearly had me. I kept the scar.",
+    "golemgarage.diary.scar_alone": "That was close. I kept the scar.",
+    "golemgarage.diary.friend": "%s is my friend. We look out for each other.",
+    "golemgarage.diary.rival": "I can't stand %s. I will show them.",
+    "golemgarage.diary.duel_won": "I beat %s in the arena.",
+    "golemgarage.diary.duel_lost": "%s beat me in the arena. Next time.",
+})
+
 
 # ================================================================== output
 def generate(assets, data, lang):

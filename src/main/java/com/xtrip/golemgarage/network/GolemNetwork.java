@@ -18,7 +18,7 @@ public final class GolemNetwork {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("8");
+        PayloadRegistrar registrar = event.registrar("9");
         registrar.playToClient(MaterialsPayload.TYPE, MaterialsPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {
                     // A singleplayer client shares the server's list already; only remote clients need this.
@@ -27,6 +27,8 @@ public final class GolemNetwork {
                                 com.xtrip.golemgarage.data.DatapackMaterials.read(payload.data()));
                     }
                 }));
+        registrar.playToClient(DiaryPayload.TYPE, DiaryPayload.STREAM_CODEC, (payload, context) ->
+                context.enqueueWork(() -> com.xtrip.golemgarage.client.ClientHooks.diary(payload)));
         registrar.playToServer(LinkerScrollPayload.TYPE, LinkerScrollPayload.STREAM_CODEC, GolemNetwork::handleLinkerScroll);
         registrar.playToServer(SetGolemRulesPayload.TYPE, SetGolemRulesPayload.STREAM_CODEC, GolemNetwork::handleRules);
         registrar.playToServer(GolemActionPayload.TYPE, GolemActionPayload.STREAM_CODEC, GolemNetwork::handleAction);
@@ -83,6 +85,8 @@ public final class GolemNetwork {
                 case GolemActionPayload.REMOVE_MODULE -> golem.removeModule(player, payload.arg());
                 case GolemActionPayload.COPY_RULES_TO_GROUP -> copyRulesToGroup(golem, player);
                 case GolemActionPayload.SET_MODE -> golem.setMode(com.xtrip.golemgarage.golem.GolemMode.byId(payload.arg()));
+                case GolemActionPayload.ASK_DIARY -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                        new DiaryPayload(golem.getId(), golem.memory().page()));
                 case GolemActionPayload.CLEAR_LINKS -> {
                     for (GolemLinkerItem.Mode m : GolemLinkerItem.Mode.MARKS) {
                         golem.setLink(m, null);

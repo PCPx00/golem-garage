@@ -40,6 +40,9 @@ public class GolemScreen extends Screen {
     private final GolemEntity golem;
     private final List<GolemRule> rules;
     private boolean rulesTab;
+    private boolean diaryTab;
+    private net.minecraft.nbt.CompoundTag diary;
+    private int diaryScroll;
     private boolean dirty;
     /** The mode just picked, shown until the server confirms it. */
     private com.xtrip.golemgarage.golem.GolemMode modeShown;
@@ -63,23 +66,98 @@ public class GolemScreen extends Screen {
         H = Math.max(200, Math.min(256, height - 8));
         int x0 = x0();
         int y0 = y0();
-        addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.status_tab"), b -> setTab(false))
-                .bounds(x0 + 8, y0 + 6, 70, 16).build()).active = rulesTab;
-        addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.rules_tab"), b -> setTab(true))
-                .bounds(x0 + 82, y0 + 6, 70, 16).build()).active = !rulesTab;
+        addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.status_tab"), b -> setTab(false, false))
+                .bounds(x0 + 8, y0 + 6, 62, 16).build()).active = rulesTab || diaryTab;
+        addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.rules_tab"), b -> setTab(true, false))
+                .bounds(x0 + 74, y0 + 6, 62, 16).build()).active = !rulesTab;
+        addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.diary_tab"), b -> setTab(false, true))
+                .bounds(x0 + 140, y0 + 6, 62, 16).build()).active = !diaryTab;
         addRenderableWidget(Button.builder(dirty ? Component.translatable("screen.golemgarage.golem.save_close") : Component.translatable("screen.golemgarage.golem.close"), b -> onClose())
                 .bounds(x0 + W - 88, y0 + 6, 80, 16).build());
         if (rulesTab) {
             initRules(x0, y0);
-        } else {
+        } else if (!diaryTab) {
             initStatus(x0, y0);
         }
     }
 
-    private void setTab(boolean rulesTab) {
+    private void setTab(boolean rulesTab, boolean diaryTab) {
         this.rulesTab = rulesTab;
+        this.diaryTab = diaryTab;
+        if (diaryTab) {
+            PacketDistributor.sendToServer(new GolemActionPayload(golem.getId(), GolemActionPayload.ASK_DIARY, 0));
+        }
         rebuildWidgets();
     }
+
+    // ================================================================= diary tab
+    void receiveDiary(com.xtrip.golemgarage.network.DiaryPayload p) {
+        if (p.entityId() == golem.getId()) {
+            diary = p.page();
+            diaryScroll = 0;
+        }
+    }
+
+    private void renderDiary(GuiGraphics g, int x0, int y0) {
+        g.fill(x0 + 8, y0 + 28, x0 + 148, y0 + H - 8, PANEL);
+        g.renderOutline(x0 + 8, y0 + 28, 140, H - 36, EDGE);
+        g.drawCenteredString(font, com.xtrip.golemgarage.golem.GolemMemory.nameOf(golem), x0 + 78, y0 + 33, 0xFFFFC14A);
+        if (diary == null) {
+            return;
+        }
+        int y = y0 + 48;
+        g.drawString(font, I18n.get("screen.golemgarage.diary.life"), x0 + 14, y, ACCENT);
+        var counts = diary.getCompound("Counts");
+        for (String k : new String[]{"kills", "finishers", "breakdowns", "repairs", "trips"}) {
+            y += 10;
+            g.drawString(font, I18n.get("screen.golemgarage.diary." + k, counts.getInt(k)), x0 + 14, y, TEXT);
+        }
+        y += 10;
+        g.drawString(font, I18n.get("screen.golemgarage.diary.scars", diary.getInt("Scars")), x0 + 14, y, TEXT);
+        y += 16;
+        g.drawString(font, I18n.get("screen.golemgarage.diary.friends"), x0 + 14, y, ACCENT);
+        var bonds = diary.getList("Bonds", 10);
+        if (bonds.isEmpty()) {
+            for (var l : font.split(Component.translatable("screen.golemgarage.diary.no_friends"), 128)) {
+                y += 10;
+                g.drawString(font, l, x0 + 14, y, DIM);
+            }
+        }
+        for (int i = 0; i < bonds.size(); i++) {
+            y += 10;
+            int n = bonds.getCompound(i).getInt("N");
+            String name = bonds.getCompound(i).getString("Name");
+            String text = n >= com.xtrip.golemgarage.golem.GolemMemory.FRIEND ? I18n.get("screen.golemgarage.diary.friend", name)
+                    : n <= com.xtrip.golemgarage.golem.GolemMemory.RIVAL ? I18n.get("screen.golemgarage.diary.rival", name) : name;
+            g.drawString(font, fit(text, 92), x0 + 14, y, n > 0 ? 0xFF8FE39A : 0xFFFF8A7A);
+            int bar = Math.round(30f * Math.min(100, Math.abs(n)) / 100);
+            g.fill(x0 + 110, y + 2, x0 + 140, y + 6, 0xFF0B0E14);
+            g.fill(x0 + 110, y + 2, x0 + 110 + bar, y + 6, n > 0 ? 0xFF59E07A : 0xFFFF4D4D);
+        }
+        // The pages, newest first.
+        int px = x0 + 156, w = W - 168;
+        g.fill(px, y0 + 28, x0 + W - 8, y0 + H - 8, 0xFFE8DCC0);
+        g.renderOutline(px, y0 + 28, W - 164, H - 36, 0xFF8A6A40);
+        g.enableScissor(px + 1, y0 + 30, x0 + W - 9, y0 + H - 10);
+        var lines = diary.getList("Diary", 10);
+        int ly = y0 + 34 - diaryScroll;
+        for (int i = lines.size() - 1; i >= 0; i--) {
+            var t = lines.getCompound(i);
+            g.drawString(font, I18n.get("screen.golemgarage.diary.day", t.getInt("D")), px + 6, ly, 0xFF9A3A20, false);
+            for (var l : font.split(com.xtrip.golemgarage.golem.GolemMemory.line(t), w - 52)) {
+                g.drawString(font, l, px + 48, ly, 0xFF3A2A1A, false);
+                ly += 10;
+            }
+            ly += 4;
+        }
+        if (lines.isEmpty()) {
+            g.drawString(font, I18n.get("screen.golemgarage.diary.empty"), px + 6, ly, 0xFF7A6A50, false);
+        }
+        g.disableScissor();
+        diaryMax = Math.max(0, ly + diaryScroll - (y0 + H - 12));
+    }
+
+    private int diaryMax;
 
     // ================================================================= status tab
     private void initStatus(int x0, int y0) {
@@ -129,7 +207,7 @@ public class GolemScreen extends Screen {
         g.fill(x0 + 8, y0 + 28, x0 + 138, y0 + H - 8, PANEL);
         g.renderOutline(x0 + 8, y0 + 28, 130, H - 36, EDGE);
         GuiPreview.render(g, x0 + 10, y0 + 30, x0 + 136, y0 + H - 60, 30, mouseX, mouseY, golem);
-        String name = golem.hasCustomName() && golem.getCustomName() != null ? golem.getCustomName().getString() : I18n.get("entity.golemgarage.golem");
+        String name = com.xtrip.golemgarage.golem.GolemMemory.nameOf(golem);
         g.drawCenteredString(font, name, x0 + 73, y0 + 32, TEXT);
         if (golem.getGroup() > 0) {
             g.drawCenteredString(font, I18n.get("screen.golemgarage.golem.group", golem.getGroup()), x0 + 73, y0 + 42, 0xFFFFE27A);
@@ -323,6 +401,10 @@ public class GolemScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (diaryTab && sy != 0) {
+            diaryScroll = Math.max(0, Math.min(diaryMax, diaryScroll - (int) (sy * 14)));
+            return true;
+        }
         if (rulesTab && sy != 0) {
             return editor().scroll(mx, my, sy);
         }
@@ -343,7 +425,9 @@ public class GolemScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         int x0 = x0();
         int y0 = y0();
-        if (!rulesTab) {
+        if (diaryTab) {
+            renderDiary(g, x0, y0);
+        } else if (!rulesTab) {
             renderStatus(g, x0, y0, mouseX, mouseY);
         }
         // Widgets on top of the panel contents.

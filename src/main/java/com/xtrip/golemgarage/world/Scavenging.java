@@ -147,6 +147,7 @@ public final class Scavenging extends SavedData {
             stand(level, g, at, rnd);
             level.addFreshEntity(g);
             g.addXp(25, false);
+            g.memory().count("trips", g);
             g.wearAll(rnd.nextInt(30) + 10);
             crew++;
         }

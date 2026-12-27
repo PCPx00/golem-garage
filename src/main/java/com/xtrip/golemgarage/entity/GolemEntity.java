@@ -51,7 +51,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
@@ -97,6 +96,14 @@ public class GolemEntity extends PathfinderMob {
     public static final int FLAG_CLIMBING = 8;
     public static final int FLAG_BREAKING = 16;
     private static final byte EVENT_WORK = 101;
+    private static final byte EVENT_WINDUP = 102, EVENT_FINISHER = 103, EVENT_BLOCK = 104;
+    /** Damage multiplier for the blow being struck (finishing moves). */
+    public float strikeBonus = 1f;
+    private final com.xtrip.golemgarage.golem.GolemMemory memory = new com.xtrip.golemgarage.golem.GolemMemory();
+    /** Client: how far into a wind-up or a block it is. */
+    private int windupTicks, windupLength, blockTicks;
+    private boolean finisherShown;
+    private int strikes;
     private static final int BREAKDOWN_TICKS = 30;
     private static final EntityDataAccessor<Integer> DATA_PAINT =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
@@ -209,7 +216,7 @@ public class GolemEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new BehaviorGoal(this));
-        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1, true));
+        this.goalSelector.addGoal(1, new com.xtrip.golemgarage.combat.GolemMeleeGoal(this));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -314,6 +321,11 @@ public class GolemEntity extends PathfinderMob {
             }
             com.xtrip.golemgarage.advancement.ModTriggers.award(p, "titan_kill");
         }
+        if (isRogue() && !level().isClientSide) {
+            for (PartInstance p : parts.values()) {
+                com.xtrip.golemgarage.combat.PartDebris.fling(this, p, Vec3.ZERO);
+            }
+        }
         if (isForeman() && level() instanceof ServerLevel sl) {
             com.xtrip.golemgarage.story.Foreman.down(sl, this);
         }
@@ -417,6 +429,7 @@ public class GolemEntity extends PathfinderMob {
         int after = rank();
         if (after > before) {
             refresh();
+            memory.note(this, "rank", "@" + Veterancy.rankKey(after));
             heal(getMaxHealth());
             playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 0.8f);
             if (level() instanceof ServerLevel sl) {
@@ -636,6 +649,8 @@ public class GolemEntity extends PathfinderMob {
         sync.put("Mods", modulesTag());
         sync.putFloat("Atk", stats.attack);
         sync.putFloat("Spd", stats.speed);
+        sync.putString("Nick", memory.nick());
+        sync.putInt("Scars", memory.scars());
         sync.putBoolean("Brawler", combatXp * 2 >= getXp());
         this.entityData.set(DATA_PARTS, sync);
         this.entityData.set(DATA_POWER, power);
@@ -702,6 +717,8 @@ public class GolemEntity extends PathfinderMob {
             stats = GolemStats.compute(parts).withModules(modules);
             // The server's numbers, rank and personality included, so the panel shows what the golem really does.
             CompoundTag sent = this.entityData.get(DATA_PARTS);
+            memory.setNick(sent.getString("Nick"));
+            memory.setScars(sent.getInt("Scars"));
             if (sent.contains("Atk")) {
                 stats.attack = sent.getFloat("Atk");
                 stats.speed = sent.getFloat("Spd");
@@ -732,6 +749,12 @@ public class GolemEntity extends PathfinderMob {
         }
         if (level().isClientSide) {
             clientBreakingTicks = hasFlag(FLAG_BREAKING) ? clientBreakingTicks + 1 : 0;
+            if (windupLength > 0 && ++windupTicks > windupLength + 8) {
+                windupLength = 0; // it was interrupted
+            }
+            if (blockTicks > 0) {
+                blockTicks--;
+            }
             clientEffects();
             return;
         }
@@ -772,6 +795,9 @@ public class GolemEntity extends PathfinderMob {
         }
         if (phase % 600 == 0) {
             weatherWear();
+            if (!isRogue()) {
+                memory.socialize(this);
+            }
         }
         moduleTick();
         if (phase % 1200 == 0) {
@@ -1203,6 +1229,10 @@ public class GolemEntity extends PathfinderMob {
             if (registry.takePurged(getUUID())) {
                 discard(); // removed by /golemgarage purge while it was unloaded
                 return;
+            }
+            if (!isRogue() && derelict() == 0 && memory.nick().isEmpty()) {
+                memory.begin(this);
+                refresh();
             }
             registry.update(this);
         }
@@ -1689,8 +1719,17 @@ public class GolemEntity extends PathfinderMob {
             }
             amount *= 0.66f;
         }
+        // Sometimes the arms come up in time to take the worst of a blow from in front.
+        if (amount > 1 && source.getDirectEntity() instanceof LivingEntity foe && foe == source.getEntity() && attackAnimationTick == 0
+                && !(isForeman() || derelict() > 0) && facing(foe) && random.nextFloat() < armStyle().block) {
+            amount *= 0.35f;
+            level().broadcastEntityEvent(this, EVENT_BLOCK);
+            playSound(SoundEvents.SHIELD_BLOCK, 0.7f, 0.7f + random.nextFloat() * 0.2f);
+        }
         if (isRogue()) {
+            float was = getHealth() / getMaxHealth();
             boolean hit = super.hurt(source, amount);
+            loseParts(was, source);
             if (titanBar != null) {
                 titanBar.setProgress(getHealth() / getMaxHealth());
             }
@@ -1700,12 +1739,45 @@ public class GolemEntity extends PathfinderMob {
         if (hit && amount > 0) {
             wearRandomPart(1);
             Entity attacker = source.getEntity();
+            if (getHealth() > 1.01f && getHealth() < getMaxHealth() * 0.2f && !(attacker instanceof GolemEntity g
+                    && com.xtrip.golemgarage.world.Arena.opponents(this, g))) {
+                memory.closeCall(this, attacker);
+            }
             if (stats.thorns > 0 && attacker instanceof LivingEntity living && source.getDirectEntity() == attacker
                     && attacker != this) {
                 living.hurt(damageSources().thorns(this), amount * stats.thorns);
             }
         }
         return hit;
+    }
+
+    private boolean facing(Entity foe) {
+        Vec3 to = foe.position().subtract(position()).multiply(1, 0, 1).normalize();
+        return to.dot(Vec3.directionFromRotation(0, yBodyRot)) > 0.3;
+    }
+
+    /** Raiders come apart as they lose: at half health the arms or head fly off for real, bosses only shed plates. */
+    private void loseParts(float was, DamageSource source) {
+        float now = getHealth() / getMaxHealth();
+        Vec3 dir = source.getSourcePosition() == null ? Vec3.ZERO : position().subtract(source.getSourcePosition()).multiply(1, 0, 1).normalize();
+        if (isBoss()) {
+            if ((int) (was * 6) > (int) (now * 6) && !parts.isEmpty()) {
+                List<PartInstance> all = new ArrayList<>(parts.values());
+                com.xtrip.golemgarage.combat.PartDebris.fling(this, all.get(random.nextInt(all.size())), dir);
+            }
+            return;
+        }
+        if (isAlive() && was > 0.5f && now <= 0.5f && !getPersistentData().getBoolean("GGLost")) {
+            getPersistentData().putBoolean("GGLost", true);
+            PartSlot slot = random.nextInt(3) == 0 ? PartSlot.HEAD : PartSlot.ARMS;
+            PartInstance p = getPart(slot);
+            if (p != null) {
+                float hp = getHealth();
+                com.xtrip.golemgarage.combat.PartDebris.fling(this, p, dir);
+                removePart(slot);
+                setHealth(Math.min(hp, getMaxHealth()));
+            }
+        }
     }
 
     @Override
@@ -1716,7 +1788,10 @@ public class GolemEntity extends PathfinderMob {
         if (stats.smite && target.getType().is(EntityTypeTags.UNDEAD)) {
             dmg *= 1.5f;
         }
-        dmg *= 0.8f + random.nextFloat() * 0.4f;
+        dmg *= (0.8f + random.nextFloat() * 0.4f) * strikeBonus;
+        if (!isRogue()) {
+            dmg *= memory.courage(this);
+        }
         DamageSource src = damageSources().mobAttack(this);
         boolean hit = target.hurt(src, dmg);
         if (hit) {
@@ -1752,11 +1827,69 @@ public class GolemEntity extends PathfinderMob {
     public void handleEntityEvent(byte id) {
         if (id == 4) {
             attackAnimationTick = 10;
+            windupLength = 0;
+            strikes++;
+        } else if (id == EVENT_WINDUP || id == EVENT_FINISHER) {
+            finisherShown = id == EVENT_FINISHER;
+            windupTicks = 0;
+            windupLength = armStyle().windup + (finisherShown ? 6 : 0);
+            attackAnimationTick = 0;
+        } else if (id == EVENT_BLOCK) {
+            blockTicks = 10;
+            for (int i = 0; i < 8; i++) {
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX() - Mth.sin(yBodyRot * Mth.DEG_TO_RAD) * 0.9 + (random.nextDouble() - 0.5) * 0.6,
+                        getY(0.65) + (random.nextDouble() - 0.5) * 0.6, getZ() + Mth.cos(yBodyRot * Mth.DEG_TO_RAD) * 0.9 + (random.nextDouble() - 0.5) * 0.6,
+                        (random.nextDouble() - 0.5) * 0.4, 0.15, (random.nextDouble() - 0.5) * 0.4);
+            }
         } else if (id == EVENT_WORK) {
             workAnimationTick = 12;
         } else {
             super.handleEntityEvent(id);
         }
+    }
+
+    public com.xtrip.golemgarage.golem.GolemMemory memory() {
+        return memory;
+    }
+
+    public com.xtrip.golemgarage.combat.ArmStyle armStyle() {
+        return com.xtrip.golemgarage.combat.ArmStyle.of(this);
+    }
+
+    /** Starts drawing back for a blow; returns how many ticks until it lands. */
+    public int beginWindup(boolean finisher) {
+        level().broadcastEntityEvent(this, finisher ? EVENT_FINISHER : EVENT_WINDUP);
+        int n = armStyle().windup + (finisher ? 6 : 0) + (isBoss() ? 4 : 0);
+        if (finisher) {
+            playSound(SoundEvents.IRON_GOLEM_REPAIR, 0.7f, 0.6f);
+        }
+        return n;
+    }
+
+    /** The target stepped away in time. */
+    public void swingAtAir() {
+        attackAnimationTick = 10;
+        level().broadcastEntityEvent(this, (byte) 4);
+        crowdSound(SoundEvents.PLAYER_ATTACK_NODAMAGE, com.xtrip.golemgarage.golem.SoundCrowd.Kind.FIGHT, 0.7f, 0.6f);
+    }
+
+    /** Client: 0 to 1 through the current wind-up, 0 when there's none. */
+    public float windup(float partial) {
+        return windupLength <= 0 ? 0f : Math.min(1f, (windupTicks + partial) / windupLength);
+    }
+
+    public boolean finisherShown() {
+        return finisherShown;
+    }
+
+    /** Client: 1 fading to 0 while it holds a block. */
+    public float blocking(float partial) {
+        return blockTicks <= 0 ? 0f : Math.min(1f, (blockTicks - partial) / 5f);
+    }
+
+    /** Client: blows struck so far, so fists can alternate. */
+    public int strikes() {
+        return strikes;
     }
 
     public int getAttackAnimationTick() {
@@ -1906,6 +2039,7 @@ public class GolemEntity extends PathfinderMob {
             return;
         }
         broken = true;
+        memory.count("breakdowns", this);
         log(com.xtrip.golemgarage.golem.GolemText.of("log.broke_down"));
         for (PartInstance p : parts.values()) {
             p.wear(Math.max(1, p.maxDurability() * 15 / 100));
@@ -2392,6 +2526,9 @@ public class GolemEntity extends PathfinderMob {
         }
         tag.putInt("ArenaWins", getPersistentData().getInt("GGArenaWins"));
         tag.putInt("XpCombat", combatXp);
+        if (!isRogue()) {
+            tag.put("Memory", memory.save());
+        }
         CompoundTag l = new CompoundTag();
         links.forEach((m, p) -> l.putLong(m.name(), p.asLong()));
         tag.put("Links", l);
@@ -2442,6 +2579,7 @@ public class GolemEntity extends PathfinderMob {
             entityData.set(DATA_PERSONALITY, tag.getInt("Personality"));
         }
         combatXp = tag.getInt("XpCombat");
+        memory.load(tag.getCompound("Memory"));
         if (tag.contains("Modules")) {
             readModules(tag);
         } else {

@@ -31,6 +31,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("rig"));
 
+    /** Parts knocked off golems, only for show. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.xtrip.golemgarage.combat.PartDebris>> PART_DEBRIS = ENTITIES.register(
+            "part_debris",
+            () -> EntityType.Builder.<com.xtrip.golemgarage.combat.PartDebris>of(com.xtrip.golemgarage.combat.PartDebris::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).noSave().noSummon().clientTrackingRange(6).updateInterval(4)
+                    .build("part_debris"));
+
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(RIG.get(), RigEntity.createAttributes().build());
         event.put(GOLEM.get(), GolemEntity.createAttributes().build());

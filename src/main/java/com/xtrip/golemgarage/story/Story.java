@@ -198,6 +198,8 @@ public final class Story {
         g.refresh();
         g.addPower(g.getMaxPower());
         g.setHealth(g.getMaxHealth());
+        g.memory().begin(g);
+        g.memory().note(g, "woken", player.getGameProfile().getName());
         g.addXp(40, false);
         g.setDeltaMovement(0, 0.35, 0);
         sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, g.getX(), g.getY() + 1.5, g.getZ(), 60, 0.6, 0.9, 0.6, 0.3);

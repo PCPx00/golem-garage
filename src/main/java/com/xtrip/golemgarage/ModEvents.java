@@ -59,6 +59,7 @@ public final class ModEvents {
                 : dead instanceof com.xtrip.golemgarage.entity.GolemEntity rg2 && rg2.isRogue() ? 15
                 : Math.max(3, (int) (dead.getMaxHealth() / 2));
         golem.addXp(xp, true);
+        golem.memory().killed(golem, dead);
     }
 
     /** No friendly fire: your golems, rigs and turrets never hurt you, each other or your cubs. */

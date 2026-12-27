@@ -156,6 +156,9 @@ def paint_overlay(boxes, atlas_h, kind, level=0):
             elif kind == "cracks":
                 if not b["glow"] and b["style"] != "rubber":
                     paint.crack_face(c, rect, level, rng)
+            elif kind == "scars":
+                if not b["glow"] and b["style"] in ("metal", "dark") and b["shape"].split("_")[0] != "frame":
+                    paint.scar_face(c, rect, level, rng)
             elif kind == "paint":
                 if b["style"] == "trim" and not b["glow"]:
                     paint.fill_face(c, rect, paint.ramp("#ececec"), "trim", M.BY_ID["iron"], fname, rng)
@@ -176,6 +179,8 @@ def write_textures(boxes, atlas_h):
     paint_overlay(boxes, atlas_h, "glow").save(os.path.join(out, "glow.png"))
     for lvl in (1, 2, 3):
         paint_overlay(boxes, atlas_h, "cracks", lvl).save(os.path.join(out, "cracks_%d.png" % lvl))
+    for lvl in (1, 2, 3):
+        paint_overlay(boxes, atlas_h, "scars", lvl).save(os.path.join(out, "scars_%d.png" % lvl))
     paint_overlay(boxes, atlas_h, "vines").save(os.path.join(out, "vines.png"))
     paint_overlay(boxes, atlas_h, "paint").save(os.path.join(out, "paint.png"))
     for fin in paint.FINISHES:

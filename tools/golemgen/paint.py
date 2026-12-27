@@ -460,6 +460,32 @@ def crack_face(c, rect, level, rng):
                     c.set(x + k, y, (176, 172, 166), 255)
 
 
+def scar_face(c, rect, level, rng):
+    """Marks of old fights on the bigger faces: three claw slashes, or a riveted patch welded over a hole."""
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    if w < 7 or h < 6 or rng.random() > (0.3, 0.55, 0.85)[level - 1]:
+        return
+    if rng.random() < 0.55:
+        n = min(5, h - 2)
+        sx, sy = x0 + _ri(rng, 1, w - 6), y0 + _ri(rng, 0, h - n - 1)
+        for k in range(3):
+            for i in range(n):
+                x, y = sx + k * 2 + (i // 2), sy + i
+                if x < x1 - 1:
+                    c.set(x, y, (34, 28, 28), 255)
+                    c.set(x + 1, y, (206, 200, 192), 255)
+    else:
+        pw, ph = min(6, w - 2), min(5, h - 2)
+        sx, sy = x0 + _ri(rng, 1, w - pw - 1), y0 + _ri(rng, 1, h - ph - 1)
+        for x in range(sx, sx + pw):
+            for y in range(sy, sy + ph):
+                rim = x in (sx, sx + pw - 1) or y in (sy, sy + ph - 1)
+                c.set(x, y, (92, 70, 54) if rim else (150, 112, 82), 255)
+        for (x, y) in ((sx, sy), (sx + pw - 1, sy), (sx, sy + ph - 1), (sx + pw - 1, sy + ph - 1)):
+            c.set(x, y, (224, 200, 170), 255)
+
+
 VINE = ramp("#4d8a2e")
 
 

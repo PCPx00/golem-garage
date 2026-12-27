@@ -108,3 +108,12 @@ seats.append("tp @p 0 -57 0 0 14")
 write("seats", seats)
 
 write("clear", ["kill @e[type=!player]", "difficulty normal", "gamerule doMobSpawning false", "gamerule doDaylightCycle false", "time set noon", "weather clear", "gamemode creative @a", "clear @a"])
+
+fight = ["function gtest:clear", "time set noon"]
+for i, arms in enumerate(("golem_fists", "hammer_arms", "scythe_arms", "shield_arms")):
+    p = matched("iron", ("sentry_head", "plated_chest", arms, "stub_legs", "redstone_core"))
+    x = -9 + i * 6
+    fight.append('summon golemgarage:golem %d -60 10 {PersistenceRequired:1b,Mode:"aggressive",Parts:%s,Memory:{Nick:"Bolt",Born:1,Scars:5,Counts:{kills:49,trips:3},Diary:[{D:1,K:"born",A:""},{D:2,K:"kills_first",A:""},{D:4,K:"scar",A:"@entity.minecraft.warden"},{D:5,K:"friend",A:"Sprocket"},{D:9,K:"rank",A:"@golemgarage.rank.veteran"}],Bonds:{"00000000-0000-0007-0000-000000000007":{N:44,Name:"Sprocket"},"00000000-0000-0007-0000-000000000008":{N:-31,Name:"Dozer"}}}}' % (x, p))
+    fight.append("summon minecraft:ravager %d -60 13 {NoAI:1b,Health:100f}" % x)
+fight.append("tp @p 0 -58.5 2 0 12")
+write("fight", fight)

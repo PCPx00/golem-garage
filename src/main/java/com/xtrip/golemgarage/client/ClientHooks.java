@@ -28,6 +28,12 @@ public final class ClientHooks {
         net.minecraft.client.Minecraft.getInstance().setScreen(new GaragePlannerScreen(pos));
     }
 
+    public static void diary(com.xtrip.golemgarage.network.DiaryPayload p) {
+        if (Minecraft.getInstance().screen instanceof GolemScreen s) {
+            s.receiveDiary(p);
+        }
+    }
+
     public static void storm(boolean on) {
         DustFog.set(on);
     }

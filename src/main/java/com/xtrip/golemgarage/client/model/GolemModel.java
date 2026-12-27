@@ -46,6 +46,9 @@ public class GolemModel extends EntityModel<GolemEntity> {
     private float attackTicks;
     private float workTicks;
     private float slump;
+    private float windup, block;
+    private boolean finisher, leftHand;
+    private com.xtrip.golemgarage.combat.ArmStyle style = com.xtrip.golemgarage.combat.ArmStyle.NONE;
     private int seed;
 
     public GolemModel(ModelPart root) {
@@ -117,6 +120,11 @@ public class GolemModel extends EntityModel<GolemEntity> {
         int w = golem.getWorkAnimationTick();
         workTicks = w > 0 ? w - partialTick : 0;
         slump = golem.breakdownProgress(partialTick);
+        windup = golem.windup(partialTick);
+        block = golem.blocking(partialTick);
+        finisher = golem.finisherShown();
+        leftHand = golem.strikes() % 2 == 1;
+        style = golem.armStyle();
         seed = golem.getId();
     }
 
@@ -126,14 +134,14 @@ public class GolemModel extends EntityModel<GolemEntity> {
         head.xRot = pitch * Mth.DEG_TO_RAD;
         head.zRot = 0;
         body.xRot = 0;
+        body.yRot = 0;
+        root.yRot = 0;
         String legs = shown.get(PartSlot.LEGS);
         String arms = shown.get(PartSlot.ARMS);
 
         // Arms: iron-golem style swing, or a two-handed smash when attacking.
-        if (attackTicks > 0) {
-            float swing = -2.0f + 1.5f * Mth.triangleWave(attackTicks, 10f);
-            rightArm.xRot = swing;
-            leftArm.xRot = swing;
+        if (attackTicks > 0 || windup > 0) {
+            fightPose();
         } else if (workTicks > 0) {
             // Working: both arms reach forward and pull back in.
             float p = Mth.sin((1f - workTicks / 12f) * Mth.PI);
@@ -154,8 +162,18 @@ public class GolemModel extends EntityModel<GolemEntity> {
         float sway = Mth.sin(age * 0.06f) * 0.03f;
         rightArm.zRot = sway;
         leftArm.zRot = -sway;
-        rightArm.yRot = 0;
-        leftArm.yRot = 0;
+        rightArm.yRot = armYaw;
+        leftArm.yRot = armYaw;
+        armYaw = 0;
+        if (block > 0) {
+            // Both forearms up in front of the chest.
+            float b = Math.min(1f, block);
+            rightArm.xRot = Mth.lerp(b, rightArm.xRot, -1.45f);
+            leftArm.xRot = Mth.lerp(b, leftArm.xRot, -1.45f);
+            rightArm.yRot = -0.55f * b;
+            leftArm.yRot = 0.55f * b;
+            body.xRot = -0.08f * b;
+        }
         if ("scythe_arms".equals(arms) && attackTicks <= 0) {
             // Blades held slightly out to the sides.
             rightArm.zRot += 0.12f;
@@ -196,6 +214,46 @@ public class GolemModel extends EntityModel<GolemEntity> {
         rightArm.y = -8.5f;
         leftArm.y = -8.5f;
         applySlump(age);
+    }
+
+    private float armYaw;
+
+    /** Drawing back for a blow (windup 0 to 1) and the blow itself (attackTicks 10 to 0), by kind of arms. */
+    private void fightPose() {
+        float draw = attackTicks > 0 ? 1f : windup * windup * (3 - 2 * windup);
+        float hit = attackTicks > 0 ? 1f - attackTicks / 10f : 0f;
+        // Fast through the hit, then an easy return.
+        float strike = hit <= 0 ? 0 : hit < 0.35f ? hit / 0.35f : 1f - (hit - 0.35f) / 0.65f;
+        float shake = finisher && attackTicks <= 0 ? Mth.sin(windup * 40f) * 0.05f * windup : 0f;
+        switch (style) {
+            case FISTS -> {
+                ModelPart lead = leftHand ? leftArm : rightArm, other = leftHand ? rightArm : leftArm;
+                float side = leftHand ? -1 : 1;
+                lead.xRot = attackTicks > 0 ? Mth.lerp(strike, 0.2f, finisher ? -2.7f : -1.65f) : 0.9f * draw + shake;
+                other.xRot = -0.5f * Math.max(draw * (1 - hit), strike * 0.4f);
+                body.yRot = side * (attackTicks > 0 ? -0.4f * strike : 0.35f * draw);
+            }
+            case SCYTHES -> {
+                rightArm.xRot = -1.35f * Math.max(draw * (1 - hit), strike);
+                leftArm.xRot = rightArm.xRot;
+                armYaw = attackTicks > 0 ? Mth.lerp(Math.min(1f, hit * 2.5f), 0.9f, -0.9f) * (1 - hit) : 0.9f * draw + shake;
+                if (finisher && attackTicks > 0) {
+                    root.yRot = -hit * Mth.TWO_PI;
+                }
+            }
+            case SHIELD -> {
+                rightArm.xRot = attackTicks > 0 ? -1.5f * strike : -0.6f * draw + shake;
+                leftArm.xRot = rightArm.xRot;
+                body.xRot = attackTicks > 0 ? 0.3f * strike : -0.18f * draw;
+            }
+            default -> {
+                float up = finisher ? -3.0f : -2.6f;
+                float x = attackTicks > 0 ? hit < 0.35f ? Mth.lerp(hit / 0.35f, up, -0.4f) : Mth.lerp((hit - 0.35f) / 0.65f, -0.4f, 0f) : up * draw + shake;
+                rightArm.xRot = x;
+                leftArm.xRot = x;
+                body.xRot = attackTicks > 0 ? 0.25f * strike : -0.15f * draw;
+            }
+        }
     }
 
     /** Breaking down: the body slumps forward, head and arms droop. Called last in setupAnim. */
