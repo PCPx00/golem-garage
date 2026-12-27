@@ -214,6 +214,90 @@ STRINGS.update({
     "golemgarage.diary.duel_lost": "%s beat me in the arena. Next time.",
 })
 
+# ================================================================== 0.34: crews and the Colossus
+NAMES.update({"block.%s.crew_board": "Crew Board", "item.%s.link_core": "Link Core", "entity.%s.colossus": "Colossus"})
+STRINGS.update({
+    "screen.golemgarage.crew.farm": "Farming: %s", "screen.golemgarage.crew.haul": "Hauling: %s",
+    "screen.golemgarage.crew.guard": "Guarding: %s",
+    "screen.golemgarage.crew.farm.tip": "Golems with Grabber Claws or Scythe Arms harvest ripe crops and replant them.",
+    "screen.golemgarage.crew.haul.tip": "Golems pick up items in the yard and bring everything to the storage by the board.",
+    "screen.golemgarage.crew.guard.tip": "The strongest patrol the yard. When monsters come, more of the crew joins the fight.",
+    "screen.golemgarage.crew.group": "Group %s", "screen.golemgarage.crew.reach": "Reach %s",
+    "screen.golemgarage.crew.help": "Set golems to group %s with a Golem Linker and they join.",
+    "screen.golemgarage.crew.problem.no_store": "Put a chest or barrel within 4 blocks of the board.",
+    "screen.golemgarage.crew.problem.no_golems": "No crew yet. Set golems to group %s with a Golem Linker.",
+    "screen.golemgarage.crew.problem.no_harvester": "Crops are ripe, but nobody has harvesting arms.",
+    "screen.golemgarage.crew.roster": "Crew: %s",
+    "golemgarage.crew.role.farmer": "Farming", "golemgarage.crew.role.hauler": "Hauling",
+    "golemgarage.crew.role.guard": "On guard", "golemgarage.crew.role.rest": "Resting",
+    "golemgarage.colossus.need_three": "You need three of your golems within 10 blocks, each with at least four parts.",
+    "golemgarage.colossus.no_room": "There isn't enough room here. It stands 7 blocks tall.",
+    "golemgarage.colossus.controls": "Left click: punch. Right click: stomp. Rig harpoon key (Z): core beam. Sneak + use it to take it apart.",
+    "golemgarage.colossus.status": "Colossus  %s/%s health  %s s of power",
+    "golemgarage.colossus.tip1": "Use it with three of your golems nearby to join them into a Colossus.",
+    "golemgarage.colossus.tip2": "Climb on and drive. It runs for 4 minutes of action.",
+    "golemgarage.diary.colossus_first": "Three of us became one. I could see the whole world.",
+    "golemgarage.diary.colossus": "I have been part of a Colossus %s times.",
+})
+RECIPES["crew_board"] = shaped("misc", ["PPP", "LRL", "S S"], {
+    "P": "minecraft:paper", "L": "#minecraft:planks", "R": MODID + ":rule_card", "S": MODID + ":scrap"}, "crew_board")
+RECIPES["link_core"] = shaped("equipment", ["SDS", "CEC", "SDS"], {
+    "S": MODID + ":steel_ingot", "D": "#c:gems/diamond", "C": MODID + ":module_casing", "E": "minecraft:ender_eye"}, "link_core")
+SELF_DROPS += ["crew_board"]
+
+
+def crew_front():
+    rng = random.Random(61)
+    c = paint.Canvas(16, 16)
+    cork = paint.ramp("#b08050")
+    wood = paint.ramp("#6a4526")
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, cork[3 + rng.choice([0, 0, 1, -1])] if 1 <= x <= 14 and 1 <= y <= 14 else wood[3])
+    for (x0, y0, w, h, col) in ((2, 2, 5, 6, (236, 230, 210)), (8, 3, 6, 5, (250, 226, 140)), (3, 9, 6, 5, (190, 226, 240)), (10, 9, 4, 5, (244, 190, 180))):
+        for y in range(y0, y0 + h):
+            for x in range(x0, x0 + w):
+                c.set(x, y, col)
+        for y in range(y0 + 2, y0 + h - 1, 2):
+            for x in range(x0 + 1, x0 + w - 1):
+                c.set(x, y, (90, 80, 76))
+        c.set(x0 + w // 2, y0, (210, 40, 36))
+    return c.img
+
+
+def crew_blocks(tex, models, bs):
+    _save(crew_front(), os.path.join(tex, "crew_board.png"))
+    P = "golemgarage:block/"
+    _json(os.path.join(models, "block/crew_board.json"), {
+        "parent": "minecraft:block/block",
+        "textures": {"particle": "minecraft:block/spruce_planks", "wood": "minecraft:block/spruce_planks", "front": P + "crew_board",
+                     "roof": P + "hazard_paint"},
+        "elements": [el([1, 0, 7], [3, 15, 9], "#wood"), el([13, 0, 7], [15, 15, 9], "#wood"),
+                     {"from": [0, 4, 6.4], "to": [16, 14, 9], "faces": {**{d: {"texture": "#wood"} for d in ("south", "east", "west", "up", "down")},
+                                                                       "north": {"texture": "#front", "uv": [0, 0, 16, 16]}}},
+                     el([-0.5, 14, 5.4], [16.5, 15.6, 9.6], "#roof", uv={d: [0, 0, 16, 2] for d in ("north", "south", "east", "west")})]})
+    _json(os.path.join(bs, "crew_board.json"), {"variants": {
+        "facing=%s" % f: dict({"model": P + "crew_board"}, **({"y": r} if r else {})) for f, r in ROT}})
+    _json(os.path.join(models, "item/crew_board.json"), {"parent": P + "crew_board"})
+
+
+BLOCKS.append(crew_blocks)
+
+
+def icon_link_core():
+    from itemkit import Scene, Paint
+    from icons2 import cyl
+    sc = Scene(k=2)
+    for i, rot in enumerate(((0, 0, 0), (0, 60, 0), (0, 120, 0))):
+        sc.box((-9, -1.4, -1.4), (18, 2.8, 2.8), Paint(("#9aa2ab", "#d0762c", "#e8b830")[i]), rot=rot)
+    sc.box((-3.6, -3.6, -3.6), (7.2, 7.2, 7.2), Paint("#5fe8ff", grain=0.2), rot=(0, 30, 0), glow=True)
+    for y in (-5, 4):
+        cyl(sc, (0, y + 0.5, 0), 4.4, 1.4, Paint("#3a3d44"))
+    return sc.render(yaw=18, pitch=30)
+
+
+ICONS["link_core"] = icon_link_core
+
 
 # ================================================================== output
 def generate(assets, data, lang):

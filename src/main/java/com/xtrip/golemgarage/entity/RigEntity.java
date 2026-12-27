@@ -80,7 +80,8 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     /** Client: how far the wheels have turned, for the renderer. */
     public float wheelAngle;
     public float wheelAngleO;
-    private Vec3 lastPos = Vec3.ZERO;
+    @Nullable
+    private Vec3 lastPos;
 
     public RigEntity(EntityType<? extends RigEntity> type, Level level) {
         super(type, level);
@@ -425,7 +426,8 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     @Override
     public void tick() {
         super.tick();
-        Vec3 moved = position().subtract(lastPos);
+        // The first tick after loading, and a teleport, aren't driving.
+        Vec3 moved = lastPos == null || lastPos.distanceToSqr(position()) > 9 ? Vec3.ZERO : position().subtract(lastPos);
         lastPos = position();
         double speed = moved.horizontalDistance();
         if (level().isClientSide) {

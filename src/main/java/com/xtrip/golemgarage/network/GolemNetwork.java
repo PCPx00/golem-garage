@@ -27,6 +27,8 @@ public final class GolemNetwork {
                                 com.xtrip.golemgarage.data.DatapackMaterials.read(payload.data()));
                     }
                 }));
+        registrar.playToServer(BoardPayload.TYPE, BoardPayload.STREAM_CODEC, BoardPayload::handle);
+        registrar.playToServer(ColossusPayload.TYPE, ColossusPayload.STREAM_CODEC, ColossusPayload::handle);
         registrar.playToClient(DiaryPayload.TYPE, DiaryPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> com.xtrip.golemgarage.client.ClientHooks.diary(payload)));
         registrar.playToServer(LinkerScrollPayload.TYPE, LinkerScrollPayload.STREAM_CODEC, GolemNetwork::handleLinkerScroll);

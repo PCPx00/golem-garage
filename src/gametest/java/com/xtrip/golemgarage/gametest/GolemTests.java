@@ -315,4 +315,16 @@ public class GolemTests {
             h.succeed();
         });
     }
+
+    /** A rig used to measure its first tick's speed from the middle of the world, and rammed whatever stood by it into orbit. */
+    @GameTest(template = "yard")
+    public static void aParkedRigRamsNobody(GameTestHelper h) {
+        var husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 2, 10));
+        RigEntity r = rig(h, OWNER);
+        r.fit(RigEntity.RAM);
+        h.runAfterDelay(10, () -> {
+            h.assertTrue(husk.isAlive() && husk.getHealth() == husk.getMaxHealth(), "rammed for " + (husk.getMaxHealth() - husk.getHealth()));
+            h.succeed();
+        });
+    }
 }

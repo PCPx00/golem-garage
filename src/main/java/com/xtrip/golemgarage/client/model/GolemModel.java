@@ -141,6 +141,7 @@ public class GolemModel extends EntityModel<GolemEntity> {
 
         // Arms: iron-golem style swing, or a two-handed smash when attacking.
         if (attackTicks > 0 || windup > 0) {
+            // (a Colossus shows its blows through attackTicks alone)
             fightPose();
         } else if (workTicks > 0) {
             // Working: both arms reach forward and pull back in.

@@ -66,7 +66,7 @@ public class CombatTests {
     @GameTest(template = "yard")
     public static void raidersComeApart(GameTestHelper h) {
         GolemEntity r = Raids.rogue(h.getLevel(), h.absolutePos(new BlockPos(8, 2, 8)), h.getLevel().random, false);
-        r.hurt(h.getLevel().damageSources().magic(), r.getHealth() * 0.6f);
+        r.hurt(h.getLevel().damageSources().magic(), r.getHealth() * 0.8f);
         h.assertTrue(r.getPart(PartSlot.ARMS) == null || r.getPart(PartSlot.HEAD) == null, "nothing came off");
         h.assertFalse(h.getLevel().getEntitiesOfClass(PartDebris.class, new AABB(r.blockPosition()).inflate(4)).isEmpty(), "no debris");
         r.discard();

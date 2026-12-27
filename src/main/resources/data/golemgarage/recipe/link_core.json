@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SDS",
+    "CEC",
+    "SDS"
+  ],
+  "key": {
+    "S": {
+      "item": "golemgarage:steel_ingot"
+    },
+    "D": {
+      "tag": "c:gems/diamond"
+    },
+    "C": {
+      "item": "golemgarage:module_casing"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    }
+  },
+  "result": {
+    "id": "golemgarage:link_core",
+    "count": 1
+  }
+}

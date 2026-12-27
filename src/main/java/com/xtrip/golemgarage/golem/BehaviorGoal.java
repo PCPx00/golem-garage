@@ -270,7 +270,7 @@ public class BehaviorGoal extends Goal {
 
     // =================================================================== evaluation
     private GolemRule evaluate(int[] indexOut) {
-        List<GolemRule> rules = golem.getRules();
+        List<GolemRule> rules = golem.workRules();
         for (int i = 0; i < rules.size(); i++) {
             GolemRule r = rules.get(i);
             if (matches(r.trigger(), r.param()) && !(r.unless() != GolemRule.Trigger.NONE && matches(r.unless(), r.unlessParam()))) {
@@ -646,8 +646,9 @@ public class BehaviorGoal extends Goal {
             return GolemText.of("fail.inventory_full");
         }
         double radius = golem.stats().collect ? 10 : 5;
+        // A crew's hauler covers the whole yard.
         List<ItemEntity> items = golem.level().getEntitiesOfClass(ItemEntity.class,
-                golem.getBoundingBox().inflate(radius), e -> e.isAlive() && !e.hasPickUpDelay() && golem.inArea(e.position()));
+                golem.crewRole() != null && golem.area() != null ? golem.area() : golem.getBoundingBox().inflate(radius), e -> e.isAlive() && !e.hasPickUpDelay() && golem.inArea(e.position()));
         ItemEntity nearest = null;
         double best = Double.MAX_VALUE;
         for (ItemEntity e : items) {

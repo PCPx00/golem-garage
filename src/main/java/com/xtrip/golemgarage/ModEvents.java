@@ -84,6 +84,9 @@ public final class ModEvents {
         if (e instanceof com.xtrip.golemgarage.entity.GolemEntity g) {
             return g.isRogue() ? null : g.getOwnerUuid();
         }
+        if (e instanceof com.xtrip.golemgarage.colossus.ColossusEntity c) {
+            return c.getOwnerUuid();
+        }
         if (e instanceof com.xtrip.golemgarage.entity.CubEntity c) {
             return c.getOwnerUuid();
         }

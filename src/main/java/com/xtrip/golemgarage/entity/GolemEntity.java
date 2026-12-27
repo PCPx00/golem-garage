@@ -793,6 +793,9 @@ public class GolemEntity extends PathfinderMob {
         if (phase % 20 == 0) {
             secondTick();
         }
+        if (crewRules != null && tickCount > crewUntil) {
+            leaveCrew(); // its board is gone or out of reach
+        }
         if (phase % 600 == 0) {
             weatherWear();
             if (!isRogue()) {
@@ -1494,7 +1497,7 @@ public class GolemEntity extends PathfinderMob {
     @Nullable
     private GolemRule activeRule() {
         int i = readActiveRule();
-        return i >= 0 && i < rules.size() ? rules.get(i) : null;
+        return i >= 0 && i < workRules().size() ? workRules().get(i) : null;
     }
 
     public int readSyncedPower() {
@@ -1606,6 +1609,12 @@ public class GolemEntity extends PathfinderMob {
     // =================================================================== links
     @Nullable
     public BlockPos getLink(GolemLinkerItem.Mode mode) {
+        if (crewRules != null) {
+            BlockPos p = crewLinks.get(mode);
+            if (p != null) {
+                return p;
+            }
+        }
         return links.get(mode);
     }
 
@@ -1628,6 +1637,46 @@ public class GolemEntity extends PathfinderMob {
     public BlockPos readSyncedLink(GolemLinkerItem.Mode mode) {
         CompoundTag t = this.entityData.get(DATA_LINKS);
         return t.contains(mode.name()) ? BlockPos.of(t.getLong(mode.name())) : null;
+    }
+
+    // =================================================================== crews
+    /** Orders from a Crew Board, followed instead of its own rules until the board lets it go. */
+    @Nullable
+    private List<GolemRule> crewRules;
+    private final Map<GolemLinkerItem.Mode, BlockPos> crewLinks = new EnumMap<>(GolemLinkerItem.Mode.class);
+    @Nullable
+    private com.xtrip.golemgarage.crew.CrewBoardBlockEntity.Role crewRole;
+    private int crewUntil;
+
+    public void joinCrew(com.xtrip.golemgarage.crew.CrewBoardBlockEntity.Role role, List<GolemRule> orders, Map<GolemLinkerItem.Mode, BlockPos> links) {
+        crewUntil = tickCount + 300;
+        if (role == crewRole && orders.equals(crewRules) && links.equals(crewLinks)) {
+            return;
+        }
+        crewRole = role;
+        crewRules = orders;
+        crewLinks.clear();
+        crewLinks.putAll(links);
+        rulesVersion++;
+    }
+
+    public void leaveCrew() {
+        if (crewRules != null) {
+            crewRules = null;
+            crewRole = null;
+            crewLinks.clear();
+            rulesVersion++;
+        }
+    }
+
+    @Nullable
+    public com.xtrip.golemgarage.crew.CrewBoardBlockEntity.Role crewRole() {
+        return crewRole;
+    }
+
+    /** The rules it's working by: its crew's, or its own. */
+    public List<GolemRule> workRules() {
+        return crewRules != null ? crewRules : rules;
     }
 
     // =================================================================== rules
@@ -1885,6 +1934,11 @@ public class GolemEntity extends PathfinderMob {
     /** Client: 1 fading to 0 while it holds a block. */
     public float blocking(float partial) {
         return blockTicks <= 0 ? 0f : Math.min(1f, (blockTicks - partial) / 5f);
+    }
+
+    /** Client: a stand-in for something bigger shows this moment of a blow (10 to 0). */
+    public void showSwing(int ticks) {
+        attackAnimationTick = ticks;
     }
 
     /** Client: blows struck so far, so fists can alternate. */
@@ -2317,7 +2371,7 @@ public class GolemEntity extends PathfinderMob {
     @org.jetbrains.annotations.Nullable
     public GolemRule.Action activeAction() {
         int i = entityData.get(DATA_ACTIVE_RULE);
-        return i >= 0 && i < rules.size() ? rules.get(i).action() : null;
+        return i >= 0 && i < workRules().size() ? workRules().get(i).action() : null;
     }
 
     // =================================================================== modules

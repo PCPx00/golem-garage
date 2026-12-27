@@ -28,6 +28,10 @@ public final class ClientHooks {
         net.minecraft.client.Minecraft.getInstance().setScreen(new GaragePlannerScreen(pos));
     }
 
+    public static void openCrewBoard(net.minecraft.core.BlockPos pos) {
+        Minecraft.getInstance().setScreen(new CrewBoardScreen(pos));
+    }
+
     public static void diary(com.xtrip.golemgarage.network.DiaryPayload p) {
         if (Minecraft.getInstance().screen instanceof GolemScreen s) {
             s.receiveDiary(p);

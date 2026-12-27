@@ -73,11 +73,29 @@ public final class ModKeys {
             }
         }
 
+        /** Driving a Colossus, the mouse buttons punch and stomp. */
+        @SubscribeEvent
+        public static void onClick(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && mc.player.getVehicle() instanceof com.xtrip.golemgarage.colossus.ColossusEntity && !event.isPickBlock()) {
+                if (event.isAttack() || event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                    PacketDistributor.sendToServer(new com.xtrip.golemgarage.network.ColossusPayload(event.isAttack()
+                            ? com.xtrip.golemgarage.colossus.ColossusEntity.PUNCH : com.xtrip.golemgarage.colossus.ColossusEntity.STOMP));
+                }
+                event.setSwingHand(false);
+                event.setCanceled(true);
+            }
+        }
+
         @SubscribeEvent
         public static void onTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
             for (int i = 0; i < RIG_KEYS.length; i++) {
                 while (RIG_KEYS[i].consumeClick()) {
+                    if (i == 0 && mc.player != null && mc.screen == null
+                            && mc.player.getVehicle() instanceof com.xtrip.golemgarage.colossus.ColossusEntity) {
+                        PacketDistributor.sendToServer(new com.xtrip.golemgarage.network.ColossusPayload(com.xtrip.golemgarage.colossus.ColossusEntity.BEAM));
+                    }
                     if (mc.player != null && mc.screen == null
                             && mc.player.getVehicle() instanceof com.xtrip.golemgarage.entity.RigEntity) {
                         PacketDistributor.sendToServer(new com.xtrip.golemgarage.network.RigActionPayload(i));

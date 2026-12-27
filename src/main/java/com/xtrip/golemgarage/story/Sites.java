@@ -286,7 +286,7 @@ public final class Sites {
         set(l, c.offset(4, 0, 0), DecoBlocks.WORKBENCH.get());
         set(l, c.offset(4, 0, 1), Blocks.SMITHING_TABLE);
         box(l, c, 3);
-        crate(l, c.offset(-4, 0, 3), rnd, List.of(Salvage.brokenGolem(rnd, true), new ItemStack(ModItems.MODULE_CASING.get(), 3),
+        crate(l, c.offset(-4, 0, 3), rnd, List.of(new ItemStack(com.xtrip.golemgarage.colossus.Colossus.LINK_CORE.get()), Salvage.brokenGolem(rnd, true), new ItemStack(ModItems.MODULE_CASING.get(), 3),
                 new ItemStack(ModItems.STEEL_INGOT.get(), 12), new ItemStack(Items.DIAMOND, 2)));
         crate(l, c.offset(4, 0, 3), rnd, Salvage.crate(rnd, true));
         guards(l, c, 5, 6, rnd);
