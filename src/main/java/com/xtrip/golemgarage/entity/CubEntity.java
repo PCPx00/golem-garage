@@ -450,7 +450,16 @@ public class CubEntity extends PathfinderMob {
     }
 
     private void feed(Player player, PartInstance part) {
-        fed.removeIf(p -> p.shape().slot() == part.shape().slot());
+        // A second part for the same slot swaps with the first, which comes back.
+        for (PartInstance old : List.copyOf(fed)) {
+            if (old.shape().slot() == part.shape().slot()) {
+                fed.remove(old);
+                ItemStack back = old.toStack();
+                if (!player.getInventory().add(back)) {
+                    spawnAtLocation(back);
+                }
+            }
+        }
         fed.add(part);
         hearts();
         playSound(SoundEvents.GENERIC_EAT, 0.6f, 1.6f);
@@ -809,7 +818,9 @@ public class CubEntity extends PathfinderMob {
                 golem = null;
                 return;
             }
-            cub.getNavigation().moveTo(golem, 1.2);
+            if (cub.getNavigation().isDone() || cub.tickCount % 10 == 0) {
+                cub.getNavigation().moveTo(golem, 1.2);
+            }
         }
     }
 

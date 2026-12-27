@@ -800,7 +800,7 @@
   "jei.golemgarage.info.garage_door": "Ein Rolltor für deine Werkstatt. Setze mehrere neben- und übereinander für ein großes Tor; sie öffnen und schließen gemeinsam. Es rollt sich von selbst hoch, wenn ein Golem oder Jungtier naht, bei einem Redstone-Signal oder per Rechtsklick (nochmal Rechtsklick lässt es schließen). Es zählt als Werkstattwand, der Raum bleibt also bei offenem Tor vollständig.",
   "jei.golemgarage.info.garage_window": "Stahlgerahmtes Glas für Werkstattwände und -dächer, damit du den Lasern zusehen kannst. Jeder Glasblock und jede Glasscheibe funktioniert ebenfalls in Wand oder Dach.",
   "entity.golemgarage.rig": "Fahrzeug",
-  "golemgarage.rig.cant_pack": "Erst alle aussteigen lassen (nur der Besitzer kann es einpacken)",
+  "golemgarage.rig.cant_pack": "Erst alle aussteigen lassen",
   "golemgarage.rig.unloaded": "Crew ausgeladen",
   "golemgarage.rig.loaded": "%s Crewmitglieder an Bord",
   "golemgarage.rig.no_room": "Hier ist nicht genug Platz für das Fahrzeug",
@@ -1083,5 +1083,7 @@
   "jei.golemgarage.fabricator.note": "Schleichen + Rechtsklick: Form.",
   "jei.golemgarage.scrap_burner": "Schrottbrenner",
   "jei.golemgarage.scrap_burner.total": "%s FE",
-  "jei.golemgarage.scrap_burner.rate": "%s FE/t, %ss"
+  "jei.golemgarage.scrap_burner.rate": "%s FE/t, %ss",
+  "item.golemgarage.golem.broken_named": "%s (kaputt)",
+  "golemgarage.rig.not_yours": "Dieses Gefährt gehört dir nicht"
 }

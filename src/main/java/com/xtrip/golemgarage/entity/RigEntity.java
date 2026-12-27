@@ -366,10 +366,9 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         Vec3 driver = new Vec3(0.22 * s, seatY * s, seatZ * s);
         Vec3 shotgun = new Vec3(-0.22 * s, seatY * s, seatZ * s);
         Vec3 deck = new Vec3(0, deckY * s, deckZ * s);
-        if (passenger instanceof Player) {
-            return riders(true).indexOf(passenger) == 0 ? driver : shotgun;
-        }
-        return riders(false).indexOf(passenger) == 0 ? deck : riders(true).size() < 2 ? shotgun : driver;
+        Vec3 seat = passenger instanceof Player ? riders(true).indexOf(passenger) == 0 ? driver : shotgun
+                : riders(false).indexOf(passenger) == 0 ? deck : riders(true).size() < 2 ? shotgun : driver;
+        return seat.yRot(-getYRot() * Mth.DEG_TO_RAD); // the seats turn with the rig
     }
 
     @Override
@@ -400,6 +399,17 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
         return false;
+    }
+
+    /** Your rigs never despawn; an abandoned raiders' rig does. */
+    @Override
+    public boolean isPersistenceRequired() {
+        return !isRogue();
+    }
+
+    /** Whether this player may pack the rig, park its crew or send it away: the owner, their trusted friends and operators. */
+    public boolean mayManage(Player player) {
+        return owner == null || com.xtrip.golemgarage.golem.Trust.trusts(player, owner) || player.hasPermissions(2);
     }
 
     @Override
@@ -721,7 +731,8 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         // A map sends a golem crew off scavenging.
         if (held.is(Items.MAP) || held.is(Items.FILLED_MAP)) {
             if (!client) {
-                String err = com.xtrip.golemgarage.world.Scavenging.depart(this, player);
+                String err = mayManage(player) ? com.xtrip.golemgarage.world.Scavenging.depart(this, player)
+                        : "golemgarage.rig.not_yours";
                 if (err != null) {
                     player.displayClientMessage(Component.translatable(err).withStyle(net.minecraft.ChatFormatting.RED), true);
                 }
@@ -766,7 +777,15 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         if (burn > 0 && getFuel() < MAX_FUEL - 100) {
             if (!client) {
                 setFuel(getFuel() + burn * 3);
+                ItemStack empty = held.getCraftingRemainingItem(); // a lava bucket leaves its bucket
                 held.consume(1, player);
+                if (!empty.isEmpty() && !player.getAbilities().instabuild) {
+                    if (held.isEmpty()) {
+                        player.setItemInHand(hand, empty);
+                    } else if (!player.addItem(empty)) {
+                        player.drop(empty, false);
+                    }
+                }
                 playSound(SoundEvents.FURNACE_FIRE_CRACKLE, 1f, 0.8f);
             }
             return InteractionResult.sidedSuccess(client);
@@ -814,7 +833,9 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         }
         // Sneak with an empty hand on a rig with a golem driver parks it, or sends it off again.
         if (held.isEmpty() && player.isSecondaryUseActive() && driver() != null) {
-            if (!client) {
+            if (!client && !mayManage(player)) {
+                player.displayClientMessage(Component.translatable("golemgarage.rig.not_yours"), true);
+            } else if (!client) {
                 boolean p = !parked();
                 getPersistentData().putBoolean("GGParked", p);
                 player.displayClientMessage(Component.translatable(p ? "golemgarage.rig.parked" : "golemgarage.rig.following"), true);
@@ -824,14 +845,15 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         }
         // Sneak with an empty hand packs it up.
         if (held.isEmpty() && player.isSecondaryUseActive()) {
-            if (!client && getPassengers().isEmpty() && (owner == null || owner.equals(player.getUUID()) || player.isCreative())) {
+            if (!client && getPassengers().isEmpty() && mayManage(player)) {
                 ItemStack item = toItem();
                 if (!player.addItem(item)) {
                     spawnAtLocation(item);
                 }
                 discard();
             } else if (!client) {
-                player.displayClientMessage(Component.translatable("golemgarage.rig.cant_pack"), true);
+                player.displayClientMessage(Component.translatable(mayManage(player) ? "golemgarage.rig.cant_pack"
+                        : "golemgarage.rig.not_yours"), true);
             }
             return InteractionResult.sidedSuccess(client);
         }
@@ -956,6 +978,9 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
             t.put("Rack", rack.createTag(registryAccess()));
         }
         stack.set(ModDataComponents.RIG_DATA.get(), net.minecraft.world.item.component.CustomData.of(t));
+        if (hasCustomName()) {
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, getCustomName());
+        }
         return stack;
     }
 
@@ -963,6 +988,9 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     public void fromItem(ItemStack stack) {
         if (stack.getItem() instanceof com.xtrip.golemgarage.item.RigItem ri) {
             setVariant(ri.variant());
+        }
+        if (stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
+            setCustomName(stack.getHoverName());
         }
         var data = stack.get(ModDataComponents.RIG_DATA.get());
         if (data == null) {

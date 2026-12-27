@@ -62,6 +62,11 @@ public final class GolemCommands {
             new SimpleCommandExceptionType(Component.translatable("golemgarage.cmd.no_golem"));
     private static final Map<UUID, Long> lastRecall = new HashMap<>();
 
+    /** Recall times count server ticks, which start over with the server. */
+    public static void reset() {
+        lastRecall.clear();
+    }
+
     /** Builds, rules and the parts each preset uses, for /golemgarage give. */
     private static final Map<String, Preset> PRESETS = new java.util.LinkedHashMap<>();
 
@@ -394,6 +399,7 @@ public final class GolemCommands {
         for (GolemRegistry.Entry e : found) {
             withLoaded(s.getServer(), e, g -> {
                 g.getNavigation().stop();
+                g.stopRiding(); // off its rig, or the rig would keep it
                 if (g.level() == player.level()) {
                     g.teleportTo(player.getX(), player.getY(), player.getZ());
                 } else {

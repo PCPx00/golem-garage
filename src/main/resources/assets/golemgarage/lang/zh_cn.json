@@ -800,7 +800,7 @@
   "jei.golemgarage.info.garage_door": "车库用卷帘门。并排和叠放多个可组成一扇大门；它们会一起开关。当傀儡或小傀儡靠近、收到红石信号或你右键点击时会自动卷起（再次右键让它关闭）。它算作车库墙壁，所以门开着时房间仍然完整。",
   "jei.golemgarage.info.garage_window": "钢框玻璃，用于车库墙壁和屋顶，方便观看激光工作。任何玻璃块或玻璃板也可用于车库墙壁或屋顶。",
   "entity.golemgarage.rig": "战车",
-  "golemgarage.rig.cant_pack": "请先让所有人下车（只有主人能收起它）",
+  "golemgarage.rig.cant_pack": "请先让所有人下车",
   "golemgarage.rig.unloaded": "乘员已卸下",
   "golemgarage.rig.loaded": "%s名乘员已登车",
   "golemgarage.rig.no_room": "这里没有足够空间放置战车",
@@ -1083,5 +1083,7 @@
   "jei.golemgarage.fabricator.note": "潜行 + 右键：选择形状。",
   "jei.golemgarage.scrap_burner": "废料燃烧炉",
   "jei.golemgarage.scrap_burner.total": "%s FE",
-  "jei.golemgarage.scrap_burner.rate": "%s FE/t，%s秒"
+  "jei.golemgarage.scrap_burner.rate": "%s FE/t，%s秒",
+  "item.golemgarage.golem.broken_named": "%s（损坏）",
+  "golemgarage.rig.not_yours": "那辆车不是你的"
 }

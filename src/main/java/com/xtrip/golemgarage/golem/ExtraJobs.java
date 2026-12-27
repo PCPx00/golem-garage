@@ -42,6 +42,12 @@ final class ExtraJobs {
     private final Mover mover;
     private BlockPos spot;
     private int cooldown;
+    private int nextScan;
+    /** Spots it couldn't walk to, skipped for half a minute. */
+    private final java.util.Map<BlockPos, Integer> noWay = new java.util.HashMap<>();
+    @Nullable
+    private AbstractVillager buyer;
+    private int nextBuyer;
 
     ExtraJobs(GolemEntity golem, Mover mover) {
         this.golem = golem;
@@ -78,6 +84,36 @@ final class ExtraJobs {
         return best;
     }
 
+    /**
+     * Keeps {@link #spot} pointing at the nearest good block. A full search looks at thousands of blocks, so it runs
+     * every ten seconds while there's work, and every two while there's none.
+     */
+    private void look(java.util.function.Predicate<BlockPos> ok) {
+        int now = golem.tickCount;
+        if (now >= nextScan) {
+            noWay.values().removeIf(t -> t <= now);
+            spot = find(p -> ok.test(p) && !noWay.containsKey(p));
+            nextScan = now + (spot == null ? 40 : 200);
+        } else if (spot != null && !ok.test(spot)) {
+            spot = null;
+            nextScan = Math.min(nextScan, now + 10);
+        }
+    }
+
+    private void cantReach() {
+        noWay.put(spot, golem.tickCount + 600);
+        spot = null;
+        nextScan = golem.tickCount + 10;
+    }
+
+    /** Puts a stack in its pockets, within what it can carry; the rest drops at its feet. */
+    private void pocket(ItemStack stack) {
+        ItemStack rest = golem.store(stack);
+        if (!rest.isEmpty()) {
+            golem.spawnAtLocation(rest);
+        }
+    }
+
     // =================================================================== fishing
     /** Stands at the edge of water and pulls up a catch every so often, like a player with a rod. */
     String fish() {
@@ -85,10 +121,8 @@ final class ExtraJobs {
             return GolemText.of("fail.inventory_full");
         }
         var level = golem.level();
-        if (spot == null || !level.getFluidState(spot).is(FluidTags.WATER) || golem.tickCount % 200 == 0) {
-            spot = find(p -> level.getFluidState(p).is(FluidTags.WATER) && level.getBlockState(p.above()).isAir()
-                    && level.getFluidState(p.below()).is(FluidTags.WATER));
-        }
+        look(p -> level.getFluidState(p).is(FluidTags.WATER) && level.getBlockState(p.above()).isAir()
+                && level.getFluidState(p.below()).is(FluidTags.WATER));
         if (spot == null) {
             golem.setStatus(GolemText.of("no_water"));
             golem.getNavigation().stop();
@@ -96,7 +130,7 @@ final class ExtraJobs {
         }
         int a = mover.approach(Vec3.atCenterOf(spot), 9.0);
         if (a == NO_PATH) {
-            spot = null;
+            cantReach();
             return GolemText.of("fail.no_path_water");
         }
         if (a == WALKING) {
@@ -121,10 +155,7 @@ final class ExtraJobs {
                 .create(LootContextParamSets.FISHING);
         List<ItemStack> catchList = sl.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING).getRandomItems(params);
         for (ItemStack st : catchList) {
-            ItemStack rest = inv().addItem(st);
-            if (!rest.isEmpty()) {
-                golem.spawnAtLocation(rest);
-            }
+            pocket(st);
         }
         sl.sendParticles(ParticleTypes.SPLASH, spot.getX() + 0.5, spot.getY() + 1, spot.getZ() + 0.5, 12, 0.3, 0.1, 0.3, 0.1);
         sl.playSound(null, spot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.6f, 1f);
@@ -146,9 +177,7 @@ final class ExtraJobs {
         if (golem.isInventoryFull()) {
             return GolemText.of("fail.inventory_full");
         }
-        if (spot == null || !full(level.getBlockState(spot)) || golem.tickCount % 100 == 0) {
-            spot = find(p -> full(level.getBlockState(p)));
-        }
+        look(p -> full(level.getBlockState(p)));
         if (spot == null) {
             golem.setStatus(GolemText.of("no_honey"));
             golem.getNavigation().stop();
@@ -156,7 +185,7 @@ final class ExtraJobs {
         }
         int a = mover.approach(Vec3.atCenterOf(spot), 6.0);
         if (a == NO_PATH) {
-            spot = null;
+            cantReach();
             return GolemText.of("fail.no_path");
         }
         if (a == WALKING) {
@@ -171,10 +200,10 @@ final class ExtraJobs {
         BlockState s = level.getBlockState(spot);
         if (bottles > 0) {
             take(Items.GLASS_BOTTLE, 1);
-            inv().addItem(new ItemStack(Items.HONEY_BOTTLE));
+            pocket(new ItemStack(Items.HONEY_BOTTLE));
             level.playSound(null, spot, SoundEvents.BOTTLE_FILL, SoundSource.NEUTRAL, 1f, 1f);
         } else {
-            inv().addItem(new ItemStack(Items.HONEYCOMB, 3));
+            pocket(new ItemStack(Items.HONEYCOMB, 3));
             level.playSound(null, spot, SoundEvents.BEEHIVE_SHEAR, SoundSource.NEUTRAL, 1f, 1f);
         }
         // Golems smell of nothing: the bees stay calm.
@@ -183,6 +212,7 @@ final class ExtraJobs {
         golem.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         golem.onWorkDone();
         spot = null;
+        nextScan = golem.tickCount + 10;
         return null;
     }
 
@@ -194,8 +224,10 @@ final class ExtraJobs {
     /** Loads a furnace (or smoker, or blast furnace) with what it carries, feeds it fuel, and takes out results. */
     String smeltAtFurnace() {
         var level = golem.level();
-        if (spot == null || !(level.getBlockEntity(spot) instanceof AbstractFurnaceBlockEntity) || golem.tickCount % 200 == 0) {
-            spot = find(p -> level.getBlockEntity(p) instanceof AbstractFurnaceBlockEntity);
+        look(p -> level.getBlockEntity(p) instanceof AbstractFurnaceBlockEntity f && useful(level, f));
+        if (spot == null && golem.tickCount + 40 == nextScan) {
+            // Nothing for it to do at any of them: wait by the nearest one.
+            spot = find(p -> level.getBlockEntity(p) instanceof AbstractFurnaceBlockEntity && !noWay.containsKey(p));
         }
         if (spot == null) {
             golem.setStatus(GolemText.of("no_furnace"));
@@ -204,7 +236,7 @@ final class ExtraJobs {
         }
         int a = mover.approach(Vec3.atCenterOf(spot), 6.0);
         if (a == NO_PATH) {
-            spot = null;
+            cantReach();
             return GolemText.of("fail.no_path");
         }
         if (a == WALKING) {
@@ -220,15 +252,15 @@ final class ExtraJobs {
         boolean did = false;
         // Results out.
         ItemStack result = f.getItem(2);
-        if (!result.isEmpty() && inv().canAddItem(result)) {
-            inv().addItem(result.copy());
-            f.setItem(2, ItemStack.EMPTY);
-            did = true;
+        if (!result.isEmpty()) {
+            ItemStack rest = golem.store(result.copy());
+            did = rest.getCount() < result.getCount();
+            f.setItem(2, rest);
         }
         // Something to cook in.
         for (int i = 0; i < inv().getContainerSize() && !did; i++) {
             ItemStack st = inv().getItem(i);
-            if (st.isEmpty() || !cookable(level, st)) {
+            if (st.isEmpty() || !cookable(level, st, cooks(f))) {
                 continue;
             }
             ItemStack in = f.getItem(0);
@@ -246,7 +278,7 @@ final class ExtraJobs {
         // Fuel.
         for (int i = 0; i < inv().getContainerSize() && f.getItem(1).getCount() < 8; i++) {
             ItemStack st = inv().getItem(i);
-            if (!st.isEmpty() && st.getBurnTime(RecipeType.SMELTING) > 0 && !cookable(level, st)) {
+            if (!st.isEmpty() && st.getBurnTime(RecipeType.SMELTING) > 0 && !cookable(level, st, RecipeType.SMELTING)) {
                 ItemStack fuel = f.getItem(1);
                 if (fuel.isEmpty()) {
                     f.setItem(1, st.split(Math.min(st.getCount(), 16)));
@@ -271,17 +303,41 @@ final class ExtraJobs {
         return null;
     }
 
-    private static boolean cookable(net.minecraft.world.level.Level level, ItemStack st) {
-        return level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(st), level).isPresent();
+    /** What this block cooks: a smoker only food, a blast furnace only ores and metal. */
+    private static RecipeType<? extends net.minecraft.world.item.crafting.AbstractCookingRecipe> cooks(AbstractFurnaceBlockEntity f) {
+        return f instanceof net.minecraft.world.level.block.entity.SmokerBlockEntity ? RecipeType.SMOKING
+                : f instanceof net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity ? RecipeType.BLASTING : RecipeType.SMELTING;
+    }
+
+    private static <T extends net.minecraft.world.item.crafting.AbstractCookingRecipe> boolean cookable(
+            net.minecraft.world.level.Level level, ItemStack st, RecipeType<T> type) {
+        return level.getRecipeManager().getRecipeFor(type, new SingleRecipeInput(st), level).isPresent();
+    }
+
+    /** Whether there's something to take out of this furnace, or the golem carries something it cooks. */
+    private boolean useful(net.minecraft.world.level.Level level, AbstractFurnaceBlockEntity f) {
+        if (!f.getItem(2).isEmpty()) {
+            return true;
+        }
+        for (int i = 0; i < inv().getContainerSize(); i++) {
+            if (!inv().getItem(i).isEmpty() && cookable(level, inv().getItem(i), cooks(f))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // =================================================================== trading
     /** Walks to a villager and sells it what it carries, for emeralds, as long as the villager still wants it. */
     String trade() {
         var level = golem.level();
-        AbstractVillager villager = level.getEntitiesOfClass(AbstractVillager.class, golem.getBoundingBox().inflate(range()),
-                        v -> v.isAlive() && !v.isBaby() && sellable(v) != null)
-                .stream().min(java.util.Comparator.comparingDouble(golem::distanceToSqr)).orElse(null);
+        if (golem.tickCount >= nextBuyer || buyer != null && !buyer.isAlive()) {
+            nextBuyer = golem.tickCount + 20;
+            buyer = level.getEntitiesOfClass(AbstractVillager.class, golem.getBoundingBox().inflate(range()),
+                            v -> v.isAlive() && !v.isBaby() && sellable(v) != null)
+                    .stream().min(java.util.Comparator.comparingDouble(golem::distanceToSqr)).orElse(null);
+        }
+        AbstractVillager villager = buyer;
         if (villager == null) {
             golem.setStatus(GolemText.of("no_buyer"));
             golem.getNavigation().stop();
@@ -308,13 +364,8 @@ final class ExtraJobs {
         if (!offer.getCostB().isEmpty()) {
             take(offer.getCostB().getItem(), offer.getCostB().getCount());
         }
-        ItemStack paid = offer.assemble();
-        ItemStack rest = inv().addItem(paid);
-        if (!rest.isEmpty()) {
-            golem.spawnAtLocation(rest);
-        }
-        offer.increaseUses();
-        villager.notifyTrade(offer);
+        pocket(offer.assemble());
+        villager.notifyTrade(offer); // counts the use and gives the villager its experience
         if (level instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, villager.getX(), villager.getEyeY() + 0.3, villager.getZ(), 5, 0.3, 0.2, 0.3, 0);
         }

@@ -105,6 +105,16 @@ public final class ModEvents {
         LATER.add(new Object[]{task, 0, maxTicks});
     }
 
+    /** Singleplayer runs one server after another in the same game: nothing may carry over into the next world. */
+    @SubscribeEvent
+    public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        LATER.clear();
+        com.xtrip.golemgarage.world.Arena.reset();
+        com.xtrip.golemgarage.world.Raids.reset();
+        com.xtrip.golemgarage.world.DustStorms.reset();
+        com.xtrip.golemgarage.command.GolemCommands.reset();
+    }
+
     @SubscribeEvent
     public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         if (LATER.isEmpty()) {

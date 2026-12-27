@@ -40,6 +40,13 @@ public class CubItem extends Item {
     }
 
     @Override
+    public Component getName(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        String name = data == null ? "" : data.copyTag().getString("Name");
+        return name.isEmpty() ? super.getName(stack) : Component.literal(name);
+    }
+
+    @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         if (level.isClientSide) {
@@ -54,6 +61,9 @@ public class CubItem extends Item {
             return InteractionResult.FAIL;
         }
         cub.importData(tag);
+        if (stack.has(DataComponents.CUSTOM_NAME)) {
+            cub.setCustomName(stack.getHoverName()); // named in an anvil
+        }
         if (!tag.contains("Color")) {
             cub.setColor(DyeColor.byId(colorId(stack)));
         }

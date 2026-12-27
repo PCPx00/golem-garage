@@ -30,8 +30,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class DustStorms {
     private static long until;
     private static float windYaw;
+    private static long lastDay = -1;
 
     private DustStorms() {
+    }
+
+    public static void reset() {
+        until = 0;
+        lastDay = -1;
     }
 
     public static boolean active(Level level) {
@@ -68,8 +74,11 @@ public final class DustStorms {
     public static void onServerTick(ServerTickEvent.Post event) {
         ServerLevel level = event.getServer().overworld();
         long t = level.getGameTime();
+        long day = level.getDayTime() % 24000;
+        boolean midMorning = Raids.passed(lastDay, day, 3000);
+        lastDay = day;
         // Once a day, around mid-morning, a one-in-eight chance of a storm.
-        if (Config.get(Config.DUST_STORMS::get, true) && !active(level) && level.getDayTime() % 24000 == 3000
+        if (Config.get(Config.DUST_STORMS::get, true) && !active(level) && midMorning
                 && !level.isRaining() && level.random.nextInt(8) == 0) {
             start(level, 120 + level.random.nextInt(180));
         }

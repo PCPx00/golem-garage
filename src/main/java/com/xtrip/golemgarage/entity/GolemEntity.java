@@ -263,6 +263,12 @@ public class GolemEntity extends PathfinderMob {
         return titanBar;
     }
 
+    /** Your golems never despawn; raiders left over after a raid do. */
+    @Override
+    public boolean isPersistenceRequired() {
+        return !isRogue() || isTitan();
+    }
+
     @Override
     public boolean removeWhenFarAway(double distance) {
         return isRogue() && !isTitan() && distance > 96 * 96;
@@ -270,6 +276,11 @@ public class GolemEntity extends PathfinderMob {
 
     @Override
     public void die(DamageSource source) {
+        // A hit that would kill it (after armor) breaks it down into a repairable item instead.
+        if (!level().isClientSide && !isRogue() && !broken && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            startBreakdown();
+            return;
+        }
         if (titanBar != null) {
             titanBar.removeAllPlayers();
         }
@@ -334,7 +345,7 @@ public class GolemEntity extends PathfinderMob {
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, net.minecraft.world.entity.EntityDimensions dims, float scale) {
         int i = getPassengers().indexOf(passenger);
         double side = i == 0 ? -0.62 : 0.62;
-        return new Vec3(side, getBbHeight() * 0.74, 0.05);
+        return new Vec3(side, getBbHeight() * 0.74, 0.05).yRot(-yBodyRot * Mth.DEG_TO_RAD);
     }
 
     @Override
@@ -492,28 +503,32 @@ public class GolemEntity extends PathfinderMob {
         if (o == Order.NONE) {
             return false;
         }
+        // Path-finding and scanning every tick for a whole army is heavy; twice a second is plenty.
+        boolean step = (tickCount + getId()) % 10 == 0;
         switch (o) {
             case RALLY -> {
                 Player owner = getOwner();
                 if (owner == null) {
                     return false;
                 }
-                if (getTarget() == null && distanceToSqr(owner) > 9) {
+                if (step && getTarget() == null && distanceToSqr(owner) > 9) {
                     getNavigation().moveTo(owner, 1.25);
                 }
                 // Fight anything that comes close while rallied.
-                if (getTarget() == null) {
+                if (step && getTarget() == null) {
                     level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, getBoundingBox().inflate(8),
                             e -> isHostile(e) && canAttack(e)).stream().findFirst().ifPresent(this::setTarget);
                 }
             }
             case HOLD -> {
-                if (getTarget() == null) {
+                if (step && getTarget() == null) {
                     level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, getBoundingBox().inflate(8),
                             e -> isHostile(e) && canAttack(e)).stream().findFirst().ifPresent(this::setTarget);
                 }
                 if (getTarget() == null && holdAt != null && blockPosition().distSqr(holdAt) > 4) {
-                    getNavigation().moveTo(holdAt.getX() + 0.5, holdAt.getY(), holdAt.getZ() + 0.5, 1.1);
+                    if (step) {
+                        getNavigation().moveTo(holdAt.getX() + 0.5, holdAt.getY(), holdAt.getZ() + 0.5, 1.1);
+                    }
                 } else if (getTarget() == null) {
                     getNavigation().stop();
                 }
@@ -575,10 +590,11 @@ public class GolemEntity extends PathfinderMob {
 
     /** Recomputes stats from the parts and pushes them to attributes and clients. */
     public void refresh() {
-        stats = GolemStats.compute(parts).withModules(modules);
+        stats = buildStats();
         if (level().isClientSide) {
             return;
         }
+        bonusKey = bonusKey();
         power = Math.min(power, stats.capacity);
         applyAttributes();
         PathNavigation wanted = stats.climb ? new WallClimberNavigation(this, level()) : new GroundPathNavigation(this, level());
@@ -590,20 +606,37 @@ public class GolemEntity extends PathfinderMob {
         sync.put("Parts", GolemData.writeParts(parts));
         sync.putInt("Cap", stats.capacity);
         sync.put("Mods", modulesTag());
+        sync.putFloat("Atk", stats.attack);
+        sync.putFloat("Spd", stats.speed);
+        sync.putBoolean("Brawler", combatXp * 2 >= getXp());
         this.entityData.set(DATA_PARTS, sync);
         this.entityData.set(DATA_POWER, power);
     }
 
-    private void applyAttributes() {
+    /** The parts and modules, then the rank and personality bonuses, each applied exactly once to fresh numbers. */
+    private GolemStats buildStats() {
+        GolemStats s = GolemStats.compute(parts).withModules(modules);
         if (isTitan()) {
-            stats.maxHealth = 320f;
-            stats.attack = 18f;
-            stats.speed = 0.22f;
-            stats.knockbackResist = 1f;
+            s.maxHealth = 320f;
+            s.attack = 18f;
+            s.speed = 0.22f;
+            s.knockbackResist = 1f;
         } else if (!isRogue()) {
-            Veterancy.apply(this, stats);
-            Personality.apply(getPersonality(), stats);
+            Veterancy.apply(this, s);
+            Personality.apply(getPersonality(), s);
         }
+        return s;
+    }
+
+    /** What the bonuses depend on; when it changes the stats are rebuilt. */
+    private int bonusKey;
+
+    private int bonusKey() {
+        return (isTitan() ? 1 : 0) | (isRogue() ? 2 : 0) | (hasTrait(Veterancy.Trait.BRAWLER) ? 4 : 0)
+                | rank() << 3 | getPersonality().ordinal() << 6;
+    }
+
+    private void applyAttributes() {
         set(Attributes.MAX_HEALTH, stats.maxHealth);
         float powerFactor = stats.capacity > 0 && power <= 0 ? 0.4f : 1f;
         set(Attributes.MOVEMENT_SPEED, stats.speed * powerFactor);
@@ -633,6 +666,14 @@ public class GolemEntity extends PathfinderMob {
             parts.putAll(GolemData.readParts(this.entityData.get(DATA_PARTS)));
             readModules(this.entityData.get(DATA_PARTS));
             stats = GolemStats.compute(parts).withModules(modules);
+            // The server's numbers, rank and personality included, so the panel shows what the golem really does.
+            CompoundTag sent = this.entityData.get(DATA_PARTS);
+            if (sent.contains("Atk")) {
+                stats.attack = sent.getFloat("Atk");
+                stats.speed = sent.getFloat("Spd");
+                // Clients only need to know which side of half its experience came from fighting.
+                combatXp = sent.getBoolean("Brawler") ? Integer.MAX_VALUE / 4 : 0;
+            }
         }
     }
 
@@ -732,7 +773,11 @@ public class GolemEntity extends PathfinderMob {
         if (stats.spotter && phase % 40 == 0) {
             spotHostiles();
         }
-        applyAttributes();
+        if (bonusKey != bonusKey()) {
+            refresh();
+        } else {
+            applyAttributes(); // running out of power slows it down
+        }
     }
 
     // =================================================================== power
@@ -1603,10 +1648,6 @@ public class GolemEntity extends PathfinderMob {
             }
             return hit;
         }
-        if (getHealth() <= amount && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            startBreakdown();
-            return false;
-        }
         boolean hit = super.hurt(source, amount);
         if (hit && amount > 0) {
             wearRandomPart(1);
@@ -2353,7 +2394,7 @@ public class GolemEntity extends PathfinderMob {
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             inventory.setItem(i, items.get(i));
         }
-        stats = GolemStats.compute(parts).withModules(modules);
+        stats = buildStats();
         power = tag.contains("Power") ? Math.min(tag.getInt("Power"), stats.capacity) : stats.capacity;
         refresh();
         float hp = tag.contains("HealthLeft") ? tag.getFloat("HealthLeft") : getMaxHealth();

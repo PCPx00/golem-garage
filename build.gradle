@@ -15,8 +15,31 @@ java {
     withSourcesJar()
 }
 
+// In-game tests (gradle runGameTestServer). Their own source set, so they never ship in the jar.
+sourceSets {
+    gametest {
+        compileClasspath += main.output
+        runtimeClasspath += main.output
+    }
+}
+
+configurations {
+    gametestImplementation.extendsFrom implementation
+}
+
 neoForge {
     version = neo_version
+    addModdingDependenciesTo sourceSets.gametest
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        golemgarageTests {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gametest
+        }
+    }
 
     runs {
         client {
@@ -33,6 +56,12 @@ neoForge {
                         '--username', project.findProperty('mpname')?.toString() ?: 'Alice', '--width', '1280', '--height', '720')
             }
         }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            loadedMods = [mods.golemgarageTests]
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        }
         server {
             server()
             if (project.hasProperty('rescan')) {
@@ -42,12 +71,6 @@ neoForge {
             if (project.hasProperty('golemdebug')) {
                 jvmArguments.add('-Dgolemgarage.debug=true')
             }
-        }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
         }
     }
 }

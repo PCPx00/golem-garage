@@ -2,6 +2,48 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.31.0
+
+A full check of the mod's code, with every fix below covered by an automatic in-game test or checked in the game.
+
+### Fixed: golems
+- **Rank and personality bonuses kept stacking.** They were added again every second, so a Brave Elite golem's
+  attack went from 10 to 66 in seven seconds, and health and speed drifted too, until its next repair or wear reset
+  them. Each bonus now counts once. High-rank golems will feel weaker than before: this is their intended strength.
+- **Armor was ignored for the final hit.** A golem broke down if the raw hit was bigger than its health, even when
+  its armor would have stopped most of it.
+- The golem panel shows the real attack and speed, with rank, personality and modules counted.
+- The panel called every veteran "Tireless", even fighters that had earned "Brawler".
+- **Stopped golems try again** every 30 seconds instead of staying stopped until you edit their rules. Golems with
+  linked places wait there instead of wandering off to follow you.
+- Selling to villagers used up two of the villager's stock per trade. It now uses one.
+- Golems no longer load a blast furnace with food or a smoker with ore, which jammed it. They pick a furnace that
+  can cook what they carry.
+- Golems fishing, beekeeping and smelting stay within their carry limit, and skip spots they can't walk to.
+- Named golems and cubs show their name as items, and names from an anvil stick when you place them.
+- Feeding a cub a second part for the same slot gives the first one back instead of destroying it.
+- Cubs sit on a golem's shoulders whichever way it faces.
+
+### Fixed: rigs
+- **Riders sit in their seats whichever way the rig faces.** Seats didn't turn with the rig, so everyone aboard
+  slid off to the side in a corner.
+- **Other players can't take your rig.** Anyone with a map could send your rig scavenging, and it came back as
+  theirs. Sending it off, parking it and packing it up now need you, a trusted friend or an operator.
+- **Scavenging trips come back where they left**, not on the roof, and the salvage barrel only goes in an empty
+  space. It used to replace whatever block was beside the rig.
+- Fuelling a rig with a lava bucket gives the bucket back. Rigs keep their name when packed or sent on a trip.
+- Recalling a golem that's aboard a rig works.
+
+### Fixed: worlds and servers
+- **Raids no longer start over and over when the clock is stopped at night** (daylight cycle off).
+- **Dust storms and duels don't carry over into the next world you open.** A storm could blow for hours in a new
+  world. The recall cooldown could also lock for hours after a restart.
+- Walking away from a raid no longer counts as winning it, and leftover raiders despawn once you're far away
+  instead of staying in the world forever.
+- Duels end at a quarter of the loser's real health, with armor counted.
+- Less server load: golems with no hives, water or furnaces in range searched thousands of blocks every tick, and
+  rallied armies found a new path every tick.
+
 ## 0.30.0
 
 ### Changed

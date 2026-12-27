@@ -44,6 +44,8 @@ public class BehaviorGoal extends Goal {
     private int activeIndex = -1;
     private int failStreak;
     private String stoppedReason;
+    private int stoppedAt;
+    private static final int RETRY = 600;
     private int seenRulesVersion = -1;
     private int waitUntil;
     private int opCooldown;
@@ -54,7 +56,7 @@ public class BehaviorGoal extends Goal {
 
     public BehaviorGoal(GolemEntity golem) {
         this.golem = golem;
-        this.jobs = new ExtraJobs(golem, (target, reach) -> approach(target, reach, golem.tickCount % CHECK == 0));
+        this.jobs = new ExtraJobs(golem, (target, reach) -> approach(target, reach, (golem.tickCount + golem.getId()) % CHECK == 0));
         // No flags: this goal steers by issuing navigation itself, and leaves the melee goal free to fight.
         this.setFlags(EnumSet.noneOf(Flag.class));
     }
@@ -113,7 +115,16 @@ public class BehaviorGoal extends Goal {
         if (stoppedReason != null) {
             golem.setStatus(GolemText.of("stopped", stoppedReason));
             golem.setActiveRule(-1);
-            follow((golem.tickCount + golem.getId()) % CHECK == 0, true);
+            // Chests get emptied and paths get cleared: have another go every half minute.
+            if (golem.tickCount - stoppedAt >= RETRY) {
+                stoppedReason = null;
+                failStreak = 0;
+                active = null;
+            } else if (hasWorkplace()) {
+                golem.getNavigation().stop(); // a worker waits by its work
+            } else {
+                follow((golem.tickCount + golem.getId()) % CHECK == 0, true);
+            }
             return;
         }
 
@@ -164,8 +175,18 @@ public class BehaviorGoal extends Goal {
         golem.setStatus(GolemText.of("stuck", failure));
         if (failStreak >= MAX_FAILURES) {
             stoppedReason = failure;
+            stoppedAt = golem.tickCount;
             golem.getNavigation().stop();
         }
+    }
+
+    private boolean hasWorkplace() {
+        for (Mode m : Mode.MARKS) {
+            if (golem.getLink(m) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Guard mode: the mob that last attacked the owner, until it's dead or gone. */

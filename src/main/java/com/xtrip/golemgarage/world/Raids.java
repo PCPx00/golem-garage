@@ -47,7 +47,22 @@ import java.util.UUID;
 public final class Raids {
     private static final List<Raid> ACTIVE = new ArrayList<>();
 
-    private record Raid(UUID player, List<UUID> raiders, ServerBossEvent bar, ServerLevel level, int total, long started) {
+    private static long lastDay = -1;
+
+    private record Raid(UUID player, List<Entity> raiders, ServerBossEvent bar, ServerLevel level, int total, long started) {
+    }
+
+    public static void reset() {
+        ACTIVE.clear();
+        lastDay = -1;
+    }
+
+    /**
+     * Whether the clock just went past a time of day. Unlike "is it exactly 13000", this happens once a day even when
+     * the clock is stopped there (doDaylightCycle off) or jumps over it.
+     */
+    public static boolean passed(long before, long now, long mark) {
+        return before >= 0 && before < mark && now >= mark && now < mark + 1000;
     }
 
     private Raids() {
@@ -58,10 +73,12 @@ public final class Raids {
         var server = event.getServer();
         ServerLevel overworld = server.overworld();
         long day = overworld.getDayTime() % 24000;
-        if (day == 13000 && Config.get(Config.RAIDS::get, true) && overworld.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL) {
+        boolean nightfall = passed(lastDay, day, 13000);
+        lastDay = day;
+        if (nightfall && Config.get(Config.RAIDS::get, true) && overworld.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL) {
             double chance = Config.get(Config.RAID_CHANCE::get, 0.15);
             for (ServerPlayer p : overworld.players()) {
-                if (!p.isCreative() && !p.isSpectator() && overworld.random.nextDouble() < chance
+                if (!p.isCreative() && !p.isSpectator() && ACTIVE.stream().noneMatch(r -> r.player().equals(p.getUUID())) && overworld.random.nextDouble() < chance
                         && golemCount(overworld, p.getUUID()) >= Config.get(Config.RAID_MIN_GOLEMS::get, 3)) {
                     start(p, false);
                 }
@@ -103,7 +120,7 @@ public final class Raids {
         if (spawn == null) {
             return 0;
         }
-        List<UUID> raiders = new ArrayList<>();
+        List<Entity> raiders = new ArrayList<>();
         // The convoy rig, driven by the first raider, the rest walking alongside.
         RigEntity rig = ModEntities.RIG.get().create(level);
         if (rig != null) {
@@ -118,7 +135,7 @@ public final class Raids {
             rig.setFuel(20 * 60 * 3);
             rig.setRaidTarget(home);
             level.addFreshEntity(rig);
-            raiders.add(rig.getUUID());
+            raiders.add(rig);
         }
         for (int i = 0; i < count; i++) {
             BlockPos at = spawn.offset(rnd.nextInt(7) - 3, 0, rnd.nextInt(7) - 3);
@@ -131,13 +148,13 @@ public final class Raids {
             if (i < 2 && rig != null) {
                 g.startRiding(rig, true);
             }
-            raiders.add(g.getUUID());
+            raiders.add(g);
         }
         if (titan) {
             GolemEntity t = rogue(level, spawn.offset(4, 0, 4), rnd, true);
             if (t != null) {
                 t.setRaidTarget(home);
-                raiders.add(t.getUUID());
+                raiders.add(t);
             }
         }
         ServerBossEvent bar = new ServerBossEvent(Component.translatable("golemgarage.raid.bar"),
@@ -198,9 +215,13 @@ public final class Raids {
     private static void tickRaids(long dayTime) {
         for (Raid r : new ArrayList<>(ACTIVE)) {
             List<Entity> alive = new ArrayList<>();
-            for (UUID id : r.raiders()) {
-                Entity e = r.level().getEntity(id);
-                if (e != null && e.isAlive() && !(e instanceof RigEntity rig && rig.getPassengers().isEmpty() && rig.hasArrived())) {
+            for (Entity seen : r.raiders()) {
+                // Out of sight isn't beaten: a raider in an unloaded chunk still counts.
+                boolean unloaded = seen.isRemoved() && !seen.getRemovalReason().shouldDestroy();
+                Entity e = unloaded ? r.level().getEntity(seen.getUUID()) : seen;
+                if (e == null && unloaded) {
+                    alive.add(seen);
+                } else if (e != null && e.isAlive() && !(e instanceof RigEntity rig && rig.getPassengers().isEmpty() && rig.hasArrived())) {
                     alive.add(e);
                 }
             }

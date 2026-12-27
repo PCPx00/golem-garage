@@ -74,8 +74,9 @@ public class GolemItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         CompoundTag tag = data(stack);
-        if (tag.contains("CustomName")) {
-            return Component.literal(tag.getString("CustomName"));
+        if (!tag.getString("Name").isEmpty()) {
+            Component name = Component.literal(tag.getString("Name"));
+            return isBroken(stack) ? Component.translatable("item.golemgarage.golem.broken_named", name) : name;
         }
         return Component.translatable(isBroken(stack) ? "item.golemgarage.golem.broken" : "item.golemgarage.golem");
     }
@@ -105,6 +106,9 @@ public class GolemItem extends Item {
             return InteractionResult.FAIL;
         }
         golem.importData(tag);
+        if (stack.has(DataComponents.CUSTOM_NAME)) {
+            golem.setCustomName(stack.getHoverName()); // named in an anvil
+        }
         if (golem.getOwnerUuid() == null && player != null) {
             golem.setOwnerUuid(player.getUUID());
         }

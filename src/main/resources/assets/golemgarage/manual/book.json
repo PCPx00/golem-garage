@@ -1,6 +1,6 @@
 {
  "title": "Golem Engineer's Manual",
- "subtitle": "Version 0.29.0, by xTrip",
+ "subtitle": "Version 0.30.0, by xTrip",
  "categories": [
   {
    "id": "start",
@@ -9778,7 +9778,7 @@
      "pages": [
       {
        "type": "text",
-       "text": "If an action can't run, the panel says why, such as \"Stuck: no path to chest B\" or \"Stuck: chest A is empty\".\n\nIf the same rule fails §lfive times§r in a row, the golem stops running rules, follows you, and shows \"Stopped: ...\". Editing its rules starts it again.",
+       "text": "If an action can't run, the panel says why, such as \"Stuck: no path to chest B\" or \"Stuck: chest A is empty\".\n\nIf the same rule fails §lfive times§r in a row, the golem stops running rules and shows \"Stopped: ...\". With linked places it waits there; without, it follows you. It tries again every 30 seconds, or at once when you edit its rules.",
        "title": "Stuck and Stopped"
       },
       {

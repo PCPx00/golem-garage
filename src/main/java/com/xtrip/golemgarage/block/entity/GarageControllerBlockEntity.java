@@ -956,11 +956,18 @@ public class GarageControllerBlockEntity extends BlockEntity {
         return 0f;
     }
 
+    @Nullable
+    private GarageBay repairBay;
+
     private void tickRepair(ServerLevel level) {
         if (repairData == null) {
             return;
         }
-        GarageBay bay = GarageBay.find(level, worldPosition);
+        // Checking the whole room is a few hundred block lookups: twice a second, not every tick.
+        if (repairBay == null || level.getGameTime() % 10 == 0) {
+            repairBay = GarageBay.find(level, worldPosition);
+        }
+        GarageBay bay = repairBay;
         if (bay == null) {
             if (level.getGameTime() % 100 == 0) {
                 level.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.5f, 0.8f);

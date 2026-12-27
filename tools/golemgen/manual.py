@@ -764,8 +764,9 @@ def behaviors_chapter():
         entry("stuck", "When a Golem Is Stuck", "minecraft:barrier", [
             text("If an action can't run, the panel says why, such as \"Stuck: no path to chest B\" or "
                  "\"Stuck: chest A is empty\".\n\nIf the "
-                 "same rule fails " + B("five times") + " in a row, the golem stops running rules, follows you, "
-                 "and shows \"Stopped: ...\". Editing its rules starts it again.", "Stuck and Stopped"),
+                 "same rule fails " + B("five times") + " in a row, the golem stops running rules "
+                 "and shows \"Stopped: ...\". With linked places it waits there; without, it follows you. It "
+                 "tries again every 30 seconds, or at once when you edit its rules.", "Stuck and Stopped"),
             text("The panel's activity list shows its last few jobs, so you can see what it has been up to.\n\n"
                  "Work has a short pause built in between items, shorter with faster arms.\n\n" + TIP("a big "
                  "golem can't squeeze into a 1-wide gap. Leave 2 blocks of room around chests and crops."),

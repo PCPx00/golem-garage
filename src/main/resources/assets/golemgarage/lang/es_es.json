@@ -800,7 +800,7 @@
   "jei.golemgarage.info.garage_door": "Una persiana enrollable para tu taller. Coloca varias juntas y apiladas para formar una gran puerta; se abren y cierran a la vez. Se enrolla sola cuando se acerca un gólem o cachorro, con una señal de redstone o al hacer clic derecho (otro clic derecho para dejar que se cierre). Cuenta como pared del taller, así que la sala sigue completa con la puerta abierta.",
   "jei.golemgarage.info.garage_window": "Cristal con marco de acero para paredes y techos del taller, para ver trabajar a los láseres. Cualquier bloque o panel de cristal también sirve en una pared o techo del taller.",
   "entity.golemgarage.rig": "Vehículo",
-  "golemgarage.rig.cant_pack": "Baja a todos primero (solo el dueño puede guardarlo)",
+  "golemgarage.rig.cant_pack": "Baja a todos primero",
   "golemgarage.rig.unloaded": "Tripulación descargada",
   "golemgarage.rig.loaded": "%s tripulantes a bordo",
   "golemgarage.rig.no_room": "No hay espacio suficiente para el vehículo aquí",
@@ -1083,5 +1083,7 @@
   "jei.golemgarage.fabricator.note": "Agáchate + clic derecho: forma.",
   "jei.golemgarage.scrap_burner": "Quemador de Chatarra",
   "jei.golemgarage.scrap_burner.total": "%s FE",
-  "jei.golemgarage.scrap_burner.rate": "%s FE/t, %ss"
+  "jei.golemgarage.scrap_burner.rate": "%s FE/t, %ss",
+  "item.golemgarage.golem.broken_named": "%s (averiado)",
+  "golemgarage.rig.not_yours": "Ese vehículo no es tuyo"
 }

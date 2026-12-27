@@ -51,6 +51,10 @@ public final class Arena {
     private Arena() {
     }
 
+    public static void reset() {
+        DUELS.clear();
+    }
+
     public static boolean opponents(GolemEntity x, GolemEntity y) {
         for (Duel d : DUELS) {
             if (d.a == x && d.b == y || d.a == y && d.b == x) {
@@ -115,21 +119,27 @@ public final class Arena {
         }
     }
 
-    /** Duel hits go through between the two (even for one owner), and stop a golem at a quarter health. */
+    /** Duel hits go through between the two, even for one owner. */
     public static boolean onDamage(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof GolemEntity victim) || !(event.getSource().getEntity() instanceof GolemEntity hitter)) {
             return false;
         }
+        return opponents(victim, hitter);
+    }
+
+    /** The hit that would take a duelling golem to a quarter health (after its armor) ends the bout instead. */
+    @SubscribeEvent
+    public static void onHit(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof GolemEntity victim) || !(event.getSource().getEntity() instanceof GolemEntity hitter)) {
+            return;
+        }
         for (Duel d : new ArrayList<>(DUELS)) {
-            if (d.a == victim && d.b == hitter || d.b == victim && d.a == hitter) {
-                if (victim.getHealth() - event.getAmount() <= victim.getMaxHealth() * 0.25f) {
-                    event.setCanceled(true);
-                    end(d, hitter);
-                }
-                return true;
+            if ((d.a == victim && d.b == hitter || d.b == victim && d.a == hitter)
+                    && victim.getHealth() - event.getNewDamage() <= victim.getMaxHealth() * 0.25f) {
+                event.setNewDamage(0);
+                end(d, hitter);
             }
         }
-        return false;
     }
 
     private static void end(Duel d, GolemEntity winner) {

@@ -77,7 +77,7 @@ public final class Scavenging extends SavedData {
         }
         CompoundTag rigTag = (CompoundTag) rig.toItem().save(level.registryAccess());
         long time = rig.variant() == com.xtrip.golemgarage.entity.RigVariant.INTERCEPTOR ? TRIP_TICKS * 2 / 3 : TRIP_TICKS;
-        get(level.getServer()).add(new Trip(player.getUUID(), rig.blockPosition(), level.dimension().location().toString(),
+        get(level.getServer()).add(new Trip(rig.getOwnerUuid() != null ? rig.getOwnerUuid() : player.getUUID(), rig.blockPosition(), level.dimension().location().toString(),
                 level.getGameTime() + time, rigTag, crewTags));
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, rig.getX(), rig.getY() + 0.5, rig.getZ(), 30, 1.2, 0.3, 1.2, 0.04);
         level.playSound(null, rig.blockPosition(), com.xtrip.golemgarage.ModSounds.RIG_HORN.get(), SoundSource.NEUTRAL, 1.2f, 1f);
@@ -121,12 +121,17 @@ public final class Scavenging extends SavedData {
 
     private void arrive(ServerLevel level, Trip t) {
         var rnd = level.random;
-        BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, t.home());
+        BlockPos at = t.home();
         ItemStack rigItem = ItemStack.parseOptional(level.registryAccess(), t.rig());
         RigEntity rig = ModEntities.RIG.get().create(level);
         if (rig != null) {
-            rig.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rnd.nextFloat() * 360, 0);
             rig.fromItem(rigItem);
+            rig.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rnd.nextFloat() * 360, 0);
+            if (!level.noCollision(rig)) {
+                // Something was built where it stood: park on top.
+                at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+                rig.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rig.getYRot(), 0);
+            }
             rig.setOwner(t.owner());
             rig.setFuel(Math.max(0, rig.getFuel() - RigEntity.MAX_FUEL / 8));
             rig.setHealth(Math.max(4, rig.getHealth() - rnd.nextInt(20)));
@@ -139,7 +144,7 @@ public final class Scavenging extends SavedData {
                 continue;
             }
             g.importData(ct);
-            g.moveTo(at.getX() + 0.5 + rnd.nextInt(3) - 1, at.getY(), at.getZ() + 2.5, 0, 0);
+            stand(level, g, at, rnd);
             level.addFreshEntity(g);
             g.addXp(25, false);
             g.wearAll(rnd.nextInt(30) + 10);
@@ -147,15 +152,20 @@ public final class Scavenging extends SavedData {
         }
         // The haul: a barrel of salvage beside the rig, more with a bigger crew or a Juggernaut.
         int rolls = Math.min(4, crew) + (rig != null && rig.variant() == com.xtrip.golemgarage.entity.RigVariant.JUGGERNAUT ? 1 : 0);
-        BlockPos barrel = at.east(2);
-        level.setBlock(barrel, Blocks.BARREL.defaultBlockState(), 3);
-        if (level.getBlockEntity(barrel) instanceof net.minecraft.world.Container c) {
-            int slot = 0;
-            for (int r = 0; r < rolls; r++) {
-                for (ItemStack s : com.xtrip.golemgarage.world.Salvage.crate(rnd, r == rolls - 1)) {
-                    if (slot < c.getContainerSize()) {
-                        c.setItem(slot++, s);
-                    }
+        // It only ever goes in an empty space; with none around, the loot is left on the ground.
+        BlockPos barrel = barrelSpot(level, at, rig);
+        net.minecraft.world.Container c = null;
+        if (barrel != null) {
+            level.setBlock(barrel, Blocks.BARREL.defaultBlockState(), 3);
+            c = level.getBlockEntity(barrel) instanceof net.minecraft.world.Container bc ? bc : null;
+        }
+        int slot = 0;
+        for (int r = 0; r < rolls; r++) {
+            for (ItemStack s : com.xtrip.golemgarage.world.Salvage.crate(rnd, r == rolls - 1)) {
+                if (c != null && slot < c.getContainerSize()) {
+                    c.setItem(slot++, s);
+                } else {
+                    net.minecraft.world.level.block.Block.popResource(level, at.above(), s);
                 }
             }
         }
@@ -167,6 +177,46 @@ public final class Scavenging extends SavedData {
                     .withStyle(ChatFormatting.GOLD));
             owner.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 1f, 1.2f);
         }
+    }
+
+    /** Stands a returning golem in a free spot around the rig, or on the rig's own spot if there's none. */
+    private static void stand(ServerLevel level, GolemEntity g, BlockPos at, net.minecraft.util.RandomSource rnd) {
+        for (int i = 0; i < 24; i++) {
+            double a = rnd.nextDouble() * Math.PI * 2, d = 2.5 + i * 0.1;
+            BlockPos p = BlockPos.containing(at.getX() + 0.5 + Math.cos(a) * d, at.getY(), at.getZ() + 0.5 + Math.sin(a) * d);
+            g.moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+            if (level.noCollision(g) && level.getBlockState(p.below()).isSolid()) {
+                return;
+            }
+        }
+        g.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+    }
+
+    @org.jetbrains.annotations.Nullable
+    private static BlockPos barrelSpot(ServerLevel level, BlockPos at, @org.jetbrains.annotations.Nullable RigEntity rig) {
+        for (int ring = 2; ring <= 4; ring++) {
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-ring, -1, -ring), at.offset(ring, 1, ring))) {
+                var s = level.getBlockState(p);
+                if ((s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty()) && level.getBlockState(p.below()).isSolid()
+                        && (rig == null || !rig.getBoundingBox().intersects(new net.minecraft.world.phys.AABB(p)))) {
+                    return p.immutable();
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Brings every trip that is out in a loaded place back at once (for tests). */
+    public void returnAll(MinecraftServer server) {
+        for (Trip t : new ArrayList<>(trips)) {
+            for (ServerLevel l : server.getAllLevels()) {
+                if (l.dimension().location().toString().equals(t.dim()) && l.isLoaded(t.home())) {
+                    trips.remove(t);
+                    arrive(l, t);
+                }
+            }
+        }
+        setDirty();
     }
 
     // =================================================================== saving

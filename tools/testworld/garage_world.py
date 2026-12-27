@@ -95,3 +95,14 @@ write("deco", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dec
 
 # Rank capes (Veteran, Elite, Legend) and a worn golem.
 write("ranks", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ranks.txt")).read().splitlines())
+
+# Four rigs facing four ways, each with a golem on the deck, and a golem with a cub on each shoulder: every rider
+# should sit in its seat whichever way the vehicle faces.
+seats = ["kill @e[type=!player]", "difficulty peaceful", "time set noon"]
+for i, yaw in enumerate((0, 60, 120, 210)):
+    seats.append('summon golemgarage:rig %d -60 14 {Rotation:[%df,0f],Fuel:3000,Passengers:[{id:"golemgarage:golem",'
+                 'PersistenceRequired:1b,Parts:%s}]}' % (-11 + i * 7, yaw, matched("iron")))
+seats.append('summon golemgarage:golem 0 -60 7 {Rotation:[130f,0f],NoAI:1b,Parts:%s,Passengers:[{id:"golemgarage:cub",'
+             'Color:6},{id:"golemgarage:cub",Color:3}]}' % matched("copper"))
+seats.append("tp @p 0 -57 0 0 14")
+write("seats", seats)

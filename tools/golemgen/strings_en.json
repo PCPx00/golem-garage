@@ -462,7 +462,7 @@
   "jei.golemgarage.info.garage_door": "A roller door for your Garage. Place several side by side and stacked to make one big door; they open and close together. It rolls up by itself when a golem or cub comes near, with a redstone signal, or when you right-click it (right-click again to let it close). It counts as Garage wall, so the room stays complete with the door open.",
   "jei.golemgarage.info.garage_window": "Steel-framed glass for Garage walls and roofs, so you can watch the lasers at work. Any glass block or pane also works in a Garage wall or roof.",
   "entity.golemgarage.rig": "Rig",
-  "golemgarage.rig.cant_pack": "Unload everyone first (only the owner can pack it up)",
+  "golemgarage.rig.cant_pack": "Unload everyone first",
   "golemgarage.rig.unloaded": "Crew unloaded",
   "golemgarage.rig.loaded": "%s crew on board",
   "golemgarage.rig.no_room": "Not enough room for the rig here",
@@ -745,5 +745,7 @@
   "jei.golemgarage.fabricator.note": "Sneak + right-click picks the shape.",
   "jei.golemgarage.scrap_burner": "Scrap Burner",
   "jei.golemgarage.scrap_burner.total": "%s FE",
-  "jei.golemgarage.scrap_burner.rate": "%s FE/t, %ss"
+  "jei.golemgarage.scrap_burner.rate": "%s FE/t, %ss",
+  "item.golemgarage.golem.broken_named": "%s (broken)",
+  "golemgarage.rig.not_yours": "That rig isn't yours"
 }
