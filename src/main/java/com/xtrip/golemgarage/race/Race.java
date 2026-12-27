@@ -45,6 +45,8 @@ public final class Race {
     }
 
     private static final int COUNTDOWN = 100, GATE = 7, TIME_LIMIT = 20 * 60 * 8;
+    private static final double GHOST_SPEED = 0.55;
+    private static final String[] ARROWS = {"\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196"};
     private static final List<Race> ACTIVE = new ArrayList<>();
 
     private static final class Racer {
@@ -57,6 +59,11 @@ public final class Race {
         /** Gates passed in all, and the finishing place and time (0 while racing, -1 out). */
         int gates, place, time;
         int stuck;
+        /** Where a rival is while nobody is near enough to see it: it drives on without a rig until someone is. */
+        @Nullable
+        Vec3 ghost;
+        @Nullable
+        RivalCrew crew;
         double best = Double.MAX_VALUE;
         Result result;
     }
@@ -94,12 +101,12 @@ public final class Race {
     }
 
     /** A ring of checkpoints around a spot, on ground a rig can drive. */
-    public static List<BlockPos> loop(ServerLevel level, BlockPos c, int radius, int n) {
+    public static List<BlockPos> loop(ServerLevel level, BlockPos c, float yaw, int radius, int n) {
         List<BlockPos> out = new ArrayList<>();
-        double turn = level.random.nextDouble() * Math.PI * 2;
+        double turn = (yaw + 90) * Mth.DEG_TO_RAD; // the first one is straight ahead
         for (int i = 0; i < n; i++) {
             double a = turn + Math.PI * 2 * i / n;
-            for (int tries = 0; tries < 8; tries++) {
+            for (int tries = 0; tries < 9; tries++) {
                 double r = radius * (0.7 + level.random.nextDouble() * 0.45) - tries * 3;
                 BlockPos q = c.offset((int) (Math.cos(a) * r), 0, (int) (Math.sin(a) * r));
                 if (!level.isLoaded(q)) {
@@ -139,20 +146,28 @@ public final class Race {
             RivalCrew c = rivals.get(i);
             Vec3 at = line.add(side.scale((i % 2 == 0 ? 1 : -1) * (4 + i / 2 * 4.0)));
             at = Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(at)));
-            RigEntity rig = Rivals.rig(level, c, at, yaw, c == RivalCrew.SAINTS ? RigVariant.WAR_RIG : c == RivalCrew.RATS ? RigVariant.INTERCEPTOR : RigVariant.WAR_RIG, TIME_LIMIT);
-            GolemEntity driver = rig == null ? null : Rivals.member(level, c, at, false, TIME_LIMIT);
-            if (driver == null) {
-                continue;
-            }
-            driver.startRiding(rig, true);
             Racer x = new Racer();
-            x.rig = rig;
             x.name = c.title();
+            x.crew = c;
             x.skill = 0.92f + level.random.nextFloat() * 0.14f;
-            race.racers.add(x);
+            if (race.lineUp(x, at, yaw)) {
+                race.racers.add(x);
+            }
         }
         ACTIVE.add(race);
         return null;
+    }
+
+    /** Puts a rival's rig and driver on the track. */
+    private boolean lineUp(Racer x, Vec3 at, float yaw) {
+        RigEntity rig = Rivals.rig(level, x.crew, at, yaw, x.crew == RivalCrew.RATS ? RigVariant.INTERCEPTOR : RigVariant.WAR_RIG, TIME_LIMIT);
+        GolemEntity driver = rig == null ? null : Rivals.member(level, x.crew, at, false, TIME_LIMIT);
+        if (driver == null) {
+            return false;
+        }
+        driver.startRiding(rig, true);
+        x.rig = rig;
+        return true;
     }
 
     @SubscribeEvent
@@ -174,7 +189,17 @@ public final class Race {
     }
 
     private double left(Racer x) {
-        return x.place > 0 ? x.place - 1000 : (total() - x.gates) * 10000.0 + (x.rig == null ? 0 : Math.sqrt(x.rig.distanceToSqr(Vec3.atCenterOf(next(x)))));
+        return x.place > 0 ? x.place - 1000 : (total() - x.gates) * 10000.0 + Math.sqrt(where(x).distanceToSqr(Vec3.atCenterOf(next(x))));
+    }
+
+    private Vec3 where(Racer x) {
+        return x.ghost != null ? x.ghost : x.rig == null ? Vec3.ZERO : x.rig.position();
+    }
+
+    /** The nearest player still racing, in blocks. */
+    private double audience(Vec3 at) {
+        return racers.stream().filter(o -> o.place == 0).map(this::player).filter(java.util.Objects::nonNull)
+                .mapToDouble(p -> p.position().distanceTo(at)).min().orElse(1e9);
     }
 
     @Nullable
@@ -221,9 +246,9 @@ public final class Race {
 
     private void step(Racer x) {
         ServerPlayer p = player(x);
-        Vec3 at = p != null && x.player != null ? p.position() : x.rig == null ? Vec3.ZERO : x.rig.position();
+        Vec3 at = p != null && x.player != null ? p.position() : where(x);
         boolean out = x.player != null ? p == null || p.level() != level || !(p.getVehicle() instanceof RigEntity) && ++x.stuck > 200
-                : x.rig == null || !x.rig.isAlive();
+                : x.ghost == null && (x.rig == null || x.rig.isDeadOrDying());
         if (out) {
             x.place = -1;
             if (x.result != null && p != null) {
@@ -262,6 +287,26 @@ public final class Race {
 
     /** A rival's driver: heads for the next gate, a little faster when it's behind the leading player and slower when far ahead. */
     private void drive(Racer x, double d) {
+        double crowd = audience(where(x));
+        if (x.ghost == null && (crowd > 72 || x.rig.isRemoved())) {
+            x.ghost = x.rig.position();
+            x.rig.getPassengers().forEach(Entity::discard);
+            x.rig.discard();
+            x.rig = null;
+        }
+        if (x.ghost != null) {
+            Vec3 to = Vec3.atBottomCenterOf(next(x)).subtract(x.ghost).multiply(1, 0, 1);
+            x.ghost = x.ghost.add(to.normalize().scale(GHOST_SPEED * x.skill));
+            BlockPos at = BlockPos.containing(x.ghost);
+            if (crowd > 56 || !level.isLoaded(at) || ticks % 10 != 0) {
+                return;
+            }
+            Vec3 land = Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at));
+            if (!lineUp(x, land, (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90)) {
+                return;
+            }
+            x.ghost = null;
+        }
         RigEntity rig = x.rig;
         rig.getPersistentData().putBoolean("GGParked", false);
         double behind = racers.stream().filter(o -> o.player != null).mapToDouble(this::left).min().orElse(left(x)) - left(x);
@@ -306,8 +351,10 @@ public final class Race {
                 level.sendParticles(p, ParticleTypes.END_ROD, true, g.getX() + 0.5 + Math.cos(a) * GATE * 0.8, g.getY() + 0.6,
                         g.getZ() + 0.5 + Math.sin(a) * GATE * 0.8, 1, 0, 0, 0, 0);
             }
-            p.displayClientMessage(Component.translatable("golemgarage.race.status", order.indexOf(x) + 1, order.size(), x.gates / track.size() + 1, laps,
-                    x.gates % track.size() + 1, track.size(), (int) Math.sqrt(p.distanceToSqr(Vec3.atCenterOf(g))), time(ticks)).withStyle(ChatFormatting.GOLD), true);
+            float turn = (float) (Mth.atan2(g.getZ() + 0.5 - p.getZ(), g.getX() + 0.5 - p.getX()) * Mth.RAD_TO_DEG) - 90 - p.getYRot();
+            String arrow = ARROWS[Math.floorMod(Math.round(Mth.wrapDegrees(turn) / 45f), 8)];
+            p.displayClientMessage(Component.literal(arrow + "  ").append(Component.translatable("golemgarage.race.status", order.indexOf(x) + 1, order.size(), x.gates / track.size() + 1, laps,
+                    x.gates % track.size() + 1, track.size(), (int) Math.sqrt(p.distanceToSqr(Vec3.atCenterOf(g))), time(ticks))).withStyle(ChatFormatting.GOLD), true);
         }
     }
 

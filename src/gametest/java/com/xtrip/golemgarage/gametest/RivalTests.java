@@ -130,28 +130,47 @@ public class RivalTests {
         h.assertTrue(b.flags().size() == 3, "flags: " + b.flags().size());
         p.getInventory().add(new ItemStack(Items.EMERALD, 10));
         b.press(p, RaceBoardBlockEntity.RIVALS, -1);
+        for (int i = 0; i < 7; i++) {
+            b.press(p, RaceBoardBlockEntity.LAPS, 1);
+        }
         b.press(p, RaceBoardBlockEntity.START, 0);
         h.assertTrue(Race.running(p), "the race didn't start");
         h.assertTrue(p.getInventory().countItem(Items.EMERALD) == 6, "stake not taken");
-        RigEntity[] rival = new RigEntity[1];
-        h.runAfterDelay(5, () -> rival[0] = h.getLevel().getEntitiesOfClass(RigEntity.class, p.getBoundingBox().inflate(40), Rivals::isVisitor)
-                .stream().findFirst().orElse(null));
-        h.runAfterDelay(160, () -> h.assertTrue(rival[0] != null && Race.racing(rival[0]), "no rival on the track"));
-        // The player drives round after the rival, by teleport: every flag in order, two laps.
+        java.util.function.Supplier<RigEntity> rival = () -> h.getLevel().getEntitiesOfClass(RigEntity.class,
+                new net.minecraft.world.phys.AABB(h.absolutePos(board)).inflate(40), Rivals::isVisitor).stream().findFirst().orElse(null);
+        double[] drove = new double[1];
+        Vec3[] last = new Vec3[1];
+        for (int t = 120; t < 180; t++) {
+            h.runAfterDelay(t, () -> {
+                RigEntity r = rival.get();
+                h.assertTrue(r != null && Race.racing(r), "no rival on the track");
+                drove[0] += last[0] == null ? 0 : r.position().subtract(last[0]).horizontalDistance();
+                last[0] = r.position();
+            });
+        }
+        // Nobody within sight: the rival's rig goes, but it's still in the race and turns up again when the player does.
+        h.runAfterDelay(181, () -> mine.teleportTo(mine.getX(), mine.getY() + 90, mine.getZ()));
+        h.runAfterDelay(183, () -> {
+            h.assertTrue(drove[0] > 15, "the rival only drove " + drove[0] + " blocks in 3 seconds");
+            h.assertTrue(rival.get() == null, "the rival is still there with nobody to see it");
+        });
+        // The player drives round by teleport: every flag in order, nine laps.
         Vec3[] gates = {new Vec3(2.5, 2, 2.5), new Vec3(14.5, 2, 2.5), new Vec3(14.5, 2, 14.5)};
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 27; i++) {
             int n = i;
-            h.runAfterDelay(400 + i * 20, () -> {
+            h.runAfterDelay(200 + i * 8, () -> {
                 Vec3 v = h.absoluteVec(gates[n % 3]);
                 mine.teleportTo(v.x, v.y, v.z);
             });
         }
-        h.runAfterDelay(560, () -> {
+        h.runAfterDelay(250, () -> h.assertTrue(rival.get() != null, "the rival never came back"));
+        h.runAfterDelay(440, () -> {
             boolean still = Race.running(p);
             int best = b.best();
             leave(h, p);
+            System.out.println("RACE rival drove " + drove[0]);
             h.assertTrue(!still, "the player drove every flag and is still racing");
-            h.assertTrue(best > 400 && best < 560, "time was " + best);
+            h.assertTrue(best > 250 && best < 440, "time was " + best);
             h.succeed();
         });
     }

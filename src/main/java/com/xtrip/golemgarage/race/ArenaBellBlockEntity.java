@@ -261,6 +261,9 @@ public class ArenaBellBlockEntity extends BlockEntity implements BoardPayload.Bo
     private void pass(ServerLevel sl, int winner, int loser) {
         through.add(winner);
         entrants.getCompound(loser).putBoolean("Out", true);
+        if (golem(sl, loser) instanceof GolemEntity g) {
+            g.setHealth(g.getMaxHealth());
+        }
         String n = entrants.getCompound(winner).getString("N");
         table.putInt(n, table.getInt(n) + 1);
         changed();

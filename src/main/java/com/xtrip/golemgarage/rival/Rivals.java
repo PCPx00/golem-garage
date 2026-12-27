@@ -281,7 +281,7 @@ public final class Rivals {
         if (Race.running(p)) {
             return;
         }
-        List<BlockPos> track = Race.loop(level, mine.blockPosition(), 48, 7);
+        List<BlockPos> track = Race.loop(level, mine.blockPosition(), mine.getYRot(), 48, 7);
         if (track.size() < 4) {
             say(p, crew, "golemgarage.rival.no_track");
             return;

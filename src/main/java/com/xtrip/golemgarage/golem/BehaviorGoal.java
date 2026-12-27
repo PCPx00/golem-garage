@@ -663,6 +663,7 @@ public class BehaviorGoal extends Goal {
                 nearest = e;
             }
         }
+        golem.nothingToFetch = nearest == null;
         if (nearest == null) {
             golem.setStatus(GolemText.of("no_items"));
             golem.getNavigation().stop();
@@ -673,6 +674,10 @@ public class BehaviorGoal extends Goal {
         if (best > reach * reach) {
             if (check) {
                 golem.getNavigation().moveTo(nearest, 1.0);
+            }
+            // Paths end up to a block short, and a big golem stops shorter still: take the last step straight.
+            if (golem.getNavigation().isDone() && best < 16 && Math.abs(nearest.getY() - golem.getY()) < 1.5) {
+                golem.getMoveControl().setWantedPosition(nearest.getX(), nearest.getY(), nearest.getZ(), 1.0);
             }
             // One item down a hole mustn't keep it from all the others.
             if (chasing != nearest.getId()) {

@@ -88,7 +88,7 @@ public class GolemRenderer extends MobRenderer<GolemEntity, GolemModel> {
             return;
         }
         pose.pushPose();
-        pose.translate(0, golem.getBbHeight() + 0.35, 0);
+        pose.translate(0, golem.getBbHeight() + (shouldShowName(golem) ? 0.85 : 0.35), 0);
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
         pose.scale(0.025f, -0.025f, 0.025f);
         var m = pose.last().pose();

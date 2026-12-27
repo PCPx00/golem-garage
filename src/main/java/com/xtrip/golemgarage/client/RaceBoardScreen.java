@@ -85,29 +85,34 @@ public class RaceBoardScreen extends Screen {
                 : I18n.get("screen.golemgarage.race.no_best"), x0 + 142, y0 + H - 18, 0xFF5FE8FF);
         // The track from above.
         int cx = x0 + 140 + (W - 148) / 2, cy = y0 + 24 + (H - 48) / 2;
-        double far = 8;
+        int x1 = pos.getX(), x2 = x1, z1 = pos.getZ(), z2 = z1;
         for (BlockPos p : b.flags()) {
-            far = Math.max(far, Math.max(Math.abs(p.getX() - pos.getX()), Math.abs(p.getZ() - pos.getZ())));
+            x1 = Math.min(x1, p.getX());
+            x2 = Math.max(x2, p.getX());
+            z1 = Math.min(z1, p.getZ());
+            z2 = Math.max(z2, p.getZ());
         }
+        double far = Math.max(8, Math.max(x2 - x1, z2 - z1) / 2.0), mx0 = (x1 + x2) / 2.0, mz0 = (z1 + z2) / 2.0;
         double s = 56 / far;
         BlockPos from = pos;
         for (int i = 0; i <= b.flags().size() && !b.flags().isEmpty(); i++) {
             BlockPos to = i < b.flags().size() ? b.flags().get(i) : b.flags().get(0);
             for (int k = 0; k <= 24; k++) {
                 double t = k / 24.0;
-                int x = cx + (int) ((from.getX() + (to.getX() - from.getX()) * t - pos.getX()) * s);
-                int z = cy + (int) ((from.getZ() + (to.getZ() - from.getZ()) * t - pos.getZ()) * s);
+                int x = cx + (int) ((from.getX() + (to.getX() - from.getX()) * t - mx0) * s);
+                int z = cy + (int) ((from.getZ() + (to.getZ() - from.getZ()) * t - mz0) * s);
                 g.fill(x, z, x + 2, z + 2, i == 0 ? 0xFF5A5040 : 0xFFB8A070);
             }
             from = to;
         }
         for (int i = 0; i < b.flags().size(); i++) {
             BlockPos p = b.flags().get(i);
-            int x = cx + (int) ((p.getX() - pos.getX()) * s), z = cy + (int) ((p.getZ() - pos.getZ()) * s);
+            int x = cx + (int) ((p.getX() - mx0) * s), z = cy + (int) ((p.getZ() - mz0) * s);
             g.fill(x - 2, z - 2, x + 3, z + 3, 0xFFFF7A2A);
             g.drawString(font, String.valueOf(i + 1), x + 4, z - 4, 0xFFFFE27A);
         }
-        g.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFF6CFF8A);
+        int hx = cx + (int) ((pos.getX() - mx0) * s), hz = cy + (int) ((pos.getZ() - mz0) * s);
+        g.fill(hx - 2, hz - 2, hx + 3, hz + 3, 0xFF6CFF8A);
     }
 
     @Override

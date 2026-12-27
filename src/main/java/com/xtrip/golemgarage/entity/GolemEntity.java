@@ -119,6 +119,8 @@ public class GolemEntity extends PathfinderMob {
     /** Spray-can finish ("" for none): flames, hazard, rust, camo, chrome or tiger. */
     private static final EntityDataAccessor<String> DATA_FINISH =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.STRING);
+    /** Set while picking up: nothing left on the ground that it can get to. */
+    public boolean nothingToFetch;
     /** Personality (see {@link Personality}), -1 until first asked for. */
     private static final EntityDataAccessor<Integer> DATA_PERSONALITY =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);

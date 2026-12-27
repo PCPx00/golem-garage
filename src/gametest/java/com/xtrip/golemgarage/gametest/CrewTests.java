@@ -54,7 +54,7 @@ public class CrewTests {
             h.spawnItem(Items.COBBLESTONE, new BlockPos(11 + i % 2, 2, 5 + i)).setDeltaMovement(Vec3.ZERO);
         }
         // One hangs out of reach right by it; it has to give up on that and fetch the rest.
-        net.minecraft.world.entity.item.ItemEntity high = h.spawnItem(Items.DIAMOND, new BlockPos(8, 7, 9));
+        net.minecraft.world.entity.item.ItemEntity high = h.spawnItem(Items.DIAMOND, new BlockPos(8, 5, 9));
         high.setNoGravity(true);
         high.setDeltaMovement(Vec3.ZERO);
         h.setBlock(board, Crew.BOARD.get());
@@ -75,7 +75,7 @@ public class CrewTests {
         h.runAfterDelay(300, () -> husk[0] = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(14, 2, 11)));
         h.succeedWhen(() -> {
             ChestBlockEntity c = h.getBlockEntity(chest);
-            h.assertTrue(c.countItem(Items.WHEAT) >= 5, "wheat in the chest: " + c.countItem(Items.WHEAT) + " / " + farmer.crewRole() + farmer.readSyncedStatus() + farmer.blockPosition().subtract(h.absolutePos(BlockPos.ZERO)) + farmer.getInventory().getItems() + " / " + hauler.crewRole() + hauler.readSyncedStatus() + hauler.getInventory().getItems() + " / " + fighter.readSyncedStatus() + h.getBlockState(new BlockPos(5,2,5)));
+            h.assertTrue(c.countItem(Items.WHEAT) >= 5, "wheat in the chest: " + c.countItem(Items.WHEAT));
             h.assertTrue(c.countItem(Items.COBBLESTONE) == 4, "litter in the chest: " + c.countItem(Items.COBBLESTONE));
             h.assertTrue(husk[0] != null && !husk[0].isAlive(), "the husk still stands");
             h.setBlock(board, Blocks.AIR);

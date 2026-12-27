@@ -282,7 +282,7 @@ public class CrewBoardBlockEntity extends BlockEntity implements BoardPayload.Bo
                 r.add(new GolemRule(Trigger.ALWAYS, 0, Action.PATROL));
             }
             case HAULER -> {
-                boolean loaded = g.readUsedSlots() * 2 >= g.getCarrySlots() || !litter;
+                boolean loaded = g.readUsedSlots() * 2 >= g.getCarrySlots() || !litter || g.nothingToFetch;
                 if (store) {
                     r.add(new GolemRule(loaded ? Trigger.ALWAYS : Trigger.INVENTORY_FULL, 0, Action.DEPOSIT_TO_B, 0, Trigger.INVENTORY_EMPTY, 0));
                 }

@@ -126,3 +126,9 @@ for i in range(5):
     yard.append('summon item %d -60 %d {Item:{id:"minecraft:cobblestone",count:1}}' % (6 + i % 3, 14 + i))
 yard += ["golemgarage owner @e[type=golemgarage:golem] Dev", "tp @p 0 -57 2 0 22", "give @p golemgarage:link_core", "give @p golemgarage:field_radio"]
 write("yard", yard)
+rivals = ["function gtest:clear", "time set noon", "setblock 0 -60 8 golemgarage:race_board[facing=north]", "setblock 3 -60 8 golemgarage:arena_bell",
+          "setblock -2 -60 8 golemgarage:race_cup", "setblock -3 -60 8 golemgarage:arena_cup", "setblock -5 -60 8 golemgarage:race_flag",
+          "setblock 6 -60 8 golemgarage:garage_radio",
+          'summon golemgarage:golem 3 -60 12 {PersistenceRequired:1b,Parts:%s}' % matched("diamond", ("sentry_head", "plated_chest", "hammer_arms", "stub_legs", "redstone_core")),
+          "golemgarage owner @e[type=golemgarage:golem] Dev", "give @p emerald 64", "give @p golemgarage:race_flag 16", "tp @p 0 -57 3 0 22"]
+write("rivals", rivals)
