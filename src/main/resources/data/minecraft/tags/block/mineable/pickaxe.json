@@ -14,6 +14,8 @@
     "golemgarage:wind_turbine",
     "golemgarage:burner_generator",
     "golemgarage:battery",
-    "golemgarage:cub_charger"
+    "golemgarage:cub_charger",
+    "golemgarage:foundry_press",
+    "golemgarage:foundry_heart"
   ]
 }

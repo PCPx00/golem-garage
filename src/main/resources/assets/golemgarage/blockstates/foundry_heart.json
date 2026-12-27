@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "golemgarage:block/foundry_heart"
+    },
+    "facing=east": {
+      "model": "golemgarage:block/foundry_heart",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "golemgarage:block/foundry_heart",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "golemgarage:block/foundry_heart",
+      "y": 270
+    }
+  }
+}

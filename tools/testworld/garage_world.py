@@ -106,3 +106,5 @@ seats.append('summon golemgarage:golem 0 -60 7 {Rotation:[130f,0f],NoAI:1b,Parts
              'Color:6},{id:"golemgarage:cub",Color:3}]}' % matched("copper"))
 seats.append("tp @p 0 -57 0 0 14")
 write("seats", seats)
+
+write("clear", ["kill @e[type=!player]", "difficulty normal", "gamerule doMobSpawning false", "gamerule doDaylightCycle false", "time set noon", "weather clear", "gamemode creative @a", "clear @a"])

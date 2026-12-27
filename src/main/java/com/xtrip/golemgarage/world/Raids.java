@@ -169,7 +169,7 @@ public final class Raids {
         return raiders.size();
     }
 
-    private static Component dir(BlockPos from, BlockPos to) {
+    public static Component dir(BlockPos from, BlockPos to) {
         double a = Math.toDegrees(Math.atan2(to.getZ() - from.getZ(), to.getX() - from.getX()));
         String[] names = {"east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"};
         int i = (int) Math.round(((a % 360) + 360) % 360 / 45) % 8;

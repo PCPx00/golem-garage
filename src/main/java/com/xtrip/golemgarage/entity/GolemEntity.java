@@ -113,6 +113,9 @@ public class GolemEntity extends PathfinderMob {
     /** Personality (see {@link Personality}), -1 until first asked for. */
     private static final EntityDataAccessor<Integer> DATA_PERSONALITY =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
+    /** The buried golem of the story's opening: which step of waking it comes next, 0 for ordinary golems. */
+    private static final EntityDataAccessor<Integer> DATA_DERELICT =
+            SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
     private boolean paused;
     @Nullable
     private BlockPos dockedAt;
@@ -187,6 +190,7 @@ public class GolemEntity extends PathfinderMob {
         builder.define(DATA_FINISH, "");
         builder.define(DATA_PERSONALITY, -1);
         builder.define(DATA_STATUS, "");
+        builder.define(DATA_DERELICT, 0);
         builder.define(DATA_FLAGS, (byte) 0);
     }
 
@@ -220,7 +224,7 @@ public class GolemEntity extends PathfinderMob {
         if (e instanceof Player p) {
             return !p.isCreative() && !p.isSpectator();
         }
-        return e instanceof GolemEntity g && !g.isRogue() || e instanceof CubEntity
+        return e instanceof GolemEntity g && !g.isRogue() && g.derelict() == 0 || e instanceof CubEntity
                 || e instanceof net.minecraft.world.entity.npc.AbstractVillager
                 || e instanceof net.minecraft.world.entity.animal.IronGolem;
     }
@@ -236,13 +240,31 @@ public class GolemEntity extends PathfinderMob {
         return getTags().contains("golemgarage_titan");
     }
 
+    /** The boss of the Foundry. */
+    public boolean isForeman() {
+        return getTags().contains(com.xtrip.golemgarage.story.Foreman.TAG);
+    }
+
+    public boolean isBoss() {
+        return isTitan() || isForeman();
+    }
+
+    public int derelict() {
+        return entityData.get(DATA_DERELICT);
+    }
+
+    public void setDerelict(int stage) {
+        entityData.set(DATA_DERELICT, stage);
+        setNoAi(stage > 0);
+    }
+
     @Nullable
     private net.minecraft.server.level.ServerBossEvent titanBar;
 
     @Override
     public void startSeenByPlayer(net.minecraft.server.level.ServerPlayer player) {
         super.startSeenByPlayer(player);
-        if (isTitan()) {
+        if (isBoss()) {
             bossBar().addPlayer(player);
         }
     }
@@ -266,12 +288,12 @@ public class GolemEntity extends PathfinderMob {
     /** Your golems never despawn; raiders left over after a raid do. */
     @Override
     public boolean isPersistenceRequired() {
-        return !isRogue() || isTitan();
+        return !isRogue() || isBoss() || getTags().contains("golemgarage_guard");
     }
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return isRogue() && !isTitan() && distance > 96 * 96;
+        return isRogue() && !isBoss() && distance > 96 * 96;
     }
 
     @Override
@@ -292,6 +314,9 @@ public class GolemEntity extends PathfinderMob {
             }
             com.xtrip.golemgarage.advancement.ModTriggers.award(p, "titan_kill");
         }
+        if (isForeman() && level() instanceof ServerLevel sl) {
+            com.xtrip.golemgarage.story.Foreman.down(sl, this);
+        }
         super.die(source);
     }
 
@@ -301,6 +326,9 @@ public class GolemEntity extends PathfinderMob {
         super.dropCustomDeathLoot(level, source, recentlyHit);
         if (!isRogue()) {
             return;
+        }
+        if (isForeman()) {
+            com.xtrip.golemgarage.story.Foreman.loot(this);
         }
         spawnAtLocation(new ItemStack(com.xtrip.golemgarage.item.ModItems.SCRAP.get(), (isTitan() ? 18 : 2) + random.nextInt(4)));
         List<PartInstance> list = new java.util.ArrayList<>(parts.values());
@@ -621,6 +649,12 @@ public class GolemEntity extends PathfinderMob {
             s.attack = 18f;
             s.speed = 0.22f;
             s.knockbackResist = 1f;
+        } else if (isForeman()) {
+            s.maxHealth = 420f;
+            s.attack = 15f;
+            s.speed = 0.25f;
+            s.knockbackResist = 1f;
+            s.vision = 32f;
         } else if (!isRogue()) {
             Veterancy.apply(this, s);
             Personality.apply(getPersonality(), s);
@@ -632,7 +666,7 @@ public class GolemEntity extends PathfinderMob {
     private int bonusKey;
 
     private int bonusKey() {
-        return (isTitan() ? 1 : 0) | (isRogue() ? 2 : 0) | (hasTrait(Veterancy.Trait.BRAWLER) ? 4 : 0)
+        return (isTitan() ? 1 : 0) | (isRogue() ? 2 : 0) | (isForeman() ? 1 << 12 : 0) | (hasTrait(Veterancy.Trait.BRAWLER) ? 4 : 0)
                 | rank() << 3 | getPersonality().ordinal() << 6;
     }
 
@@ -705,6 +739,12 @@ public class GolemEntity extends PathfinderMob {
             tickBreakdown();
             return;
         }
+        if (derelict() > 0) {
+            return;
+        }
+        if (isForeman()) {
+            com.xtrip.golemgarage.story.Foreman.tick(this);
+        }
         // Spread periodic work over ticks so golems placed together don't all do it on the same tick.
         int phase = tickCount + getId();
         if (phase % 100 == 7 && getServer() != null) {
@@ -770,7 +810,7 @@ public class GolemEntity extends PathfinderMob {
         if (stats.ender && phase % 40 == 0) {
             enderCatchUp();
         }
-        if (stats.spotter && phase % 40 == 0) {
+        if (stats.spotter && !isRogue() && phase % 40 == 0) {
             spotHostiles();
         }
         if (bonusKey != bonusKey()) {
@@ -1625,6 +1665,14 @@ public class GolemEntity extends PathfinderMob {
         if (level().isClientSide || broken) {
             return super.hurt(source, amount);
         }
+        if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (derelict() > 0 || isForeman() && isNoAi()) {
+                return false;
+            }
+            if (isForeman()) {
+                amount = com.xtrip.golemgarage.story.Foreman.soften(this, amount);
+            }
+        }
         if (getPersonality() == Personality.GRUMPY && !isRogue()) {
             amount *= 0.9f;
         }
@@ -1721,7 +1769,7 @@ public class GolemEntity extends PathfinderMob {
 
     /** 0..1 while the golem slumps before breaking down (client side). */
     public float breakdownProgress(float partialTick) {
-        return hasFlag(FLAG_BREAKING) ? Math.min(1f, (clientBreakingTicks + partialTick) / 12f) : 0f;
+        return derelict() > 0 ? 0.35f : hasFlag(FLAG_BREAKING) ? Math.min(1f, (clientBreakingTicks + partialTick) / 12f) : 0f;
     }
 
     public boolean isBreakingDown() {
@@ -1883,6 +1931,12 @@ public class GolemEntity extends PathfinderMob {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (derelict() > 0) {
+            if (hand == InteractionHand.MAIN_HAND) {
+                com.xtrip.golemgarage.story.Story.tinker(this, player, held);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         // A golem riding a rig covers most of it, so rig items (maps, spray paint, a water bucket) pass through to the rig.
         if (getVehicle() instanceof RigEntity rig && (held.is(net.minecraft.world.item.Items.MAP)
                 || held.is(net.minecraft.world.item.Items.FILLED_MAP) || held.is(net.minecraft.world.item.Items.WATER_BUCKET)
@@ -2275,6 +2329,9 @@ public class GolemEntity extends PathfinderMob {
 
     /** Picks the golem up into the player's inventory, if it's theirs (or nobody's). */
     public void tryPickUp(Player player) {
+        if (derelict() > 0 || isRogue()) {
+            return;
+        }
         if (getOwnerUuid() != null && !com.xtrip.golemgarage.golem.Trust.trusts(player, getOwnerUuid())
                 && !com.xtrip.golemgarage.Config.OTHERS_CAN_PICK_UP.get()) {
             say(player, Component.translatable("golemgarage.msg.not_yours"), ChatFormatting.RED);
@@ -2330,6 +2387,9 @@ public class GolemEntity extends PathfinderMob {
         tag.putInt("Xp", getXp());
         tag.putString("Finish", getFinish());
         tag.putInt("Personality", getPersonality().ordinal());
+        if (derelict() > 0) {
+            tag.putInt("Derelict", derelict());
+        }
         tag.putInt("ArenaWins", getPersistentData().getInt("GGArenaWins"));
         tag.putInt("XpCombat", combatXp);
         CompoundTag l = new CompoundTag();
@@ -2374,6 +2434,7 @@ public class GolemEntity extends PathfinderMob {
         paused = tag.getBoolean("Paused");
         entityData.set(DATA_XP, tag.getInt("Xp"));
         entityData.set(DATA_FINISH, tag.getString("Finish"));
+        entityData.set(DATA_DERELICT, tag.getInt("Derelict"));
         if (tag.contains("ArenaWins")) {
             getPersistentData().putInt("GGArenaWins", tag.getInt("ArenaWins"));
         }

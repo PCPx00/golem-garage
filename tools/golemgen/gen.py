@@ -371,6 +371,8 @@ def main():
     power.generate(ASSETS, DATA, lang)
     import deco  # noqa: E402  (0.27: decorations, trophies, rig gadgets, jerry can)
     deco.generate(ASSETS, DATA, lang)
+    import later  # noqa: E402  (0.32 on: story, crews, Colossus, rivals, races)
+    later.generate(ASSETS, DATA, lang)
     # Hand-written UI text (screens, chat, statuses, JEI/Jade), kept in one file for translators.
     with open(os.path.join(HERE, "strings_en.json")) as fh:
         lang.update(json.load(fh))
@@ -396,6 +398,7 @@ def main():
     import itemart  # noqa: E402  (last: needs every entity texture)
     itemart.generate(sys.modules[__name__], ASSETS)
     outfits.render_icons(ASSETS)
+    later.icons(ASSETS)
 
 
 if __name__ == "__main__":

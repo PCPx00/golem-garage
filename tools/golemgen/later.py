@@ -1,0 +1,212 @@
+"""
+Assets for 0.32 onwards: the Foundry story, crews, the Colossus, rival garages, races and leagues. Textures, models,
+blockstates, loot, recipes, names and text. Called from gen.py after deco.py; item icons come last, from icons().
+"""
+import json
+import os
+import random
+
+import paint
+from blocks import metal_panel
+from deco import _json, _save, el, GLOW, ROT, hazard, ALLF
+
+MODID = "golemgarage"
+NAMES, STRINGS, RECIPES, SELF_DROPS, ICONS = {}, {}, {}, [], {}
+PICKAXE = ["foundry_press", "foundry_heart"]
+
+
+def shaped(cat, pattern, key, result, count=1):
+    k = {c: ({"tag": v[1:]} if v.startswith("#") else {"item": v}) for c, v in key.items()}
+    return {"type": "minecraft:crafting_shaped", "category": cat, "pattern": pattern, "key": k,
+            "result": {"id": result if ":" in result else MODID + ":" + result, "count": count}}
+
+
+# ================================================================== 0.32: the story
+NAMES.update({"block.%s.black_box": "Black Box", "block.%s.foundry_press": "Foundry Press",
+              "block.%s.foundry_heart": "Foundry Heart", "item.%s.field_radio": "Field Radio",
+              "entity.%s.foreman": "The Foreman"})
+STRINGS.update({
+    "golemgarage.story.smoke": "Smoke is rising to the %s. Something is burning out there.",
+    "golemgarage.story.sign.1": "He still works.",
+    "golemgarage.story.sign.2": "Dig him out.",
+    "golemgarage.story.sign.3": "Be kind.",
+    "golemgarage.story.digging": "You dig around the golem. %s to go (a shovel is faster).",
+    "golemgarage.story.dug": "It's out! Its plating is in pieces. Use %s Scrap on it (there's some in the barrel).",
+    "golemgarage.story.needs_scrap": "Hold at least %s Scrap and use it on the golem.",
+    "golemgarage.story.patched": "It holds together. Its core is dead: use %s Redstone Dust on it.",
+    "golemgarage.story.needs_dust": "Hold at least %s Redstone Dust and use it on the golem.",
+    "golemgarage.story.awake": "He's yours now. Use an empty hand on him to see his parts and rules. He was holding a Field Radio: hold it to follow the signal.",
+    "golemgarage.story.awake.title": "Rusty wakes up",
+    "golemgarage.story.awake.sub": "A radio crackles in his hand",
+    "golemgarage.story.rusty": "Rusty",
+    "golemgarage.story.chapter": "Signal %s of 5",
+    "golemgarage.story.site.1": "The Relay",
+    "golemgarage.story.site.2": "The Lost Convoy",
+    "golemgarage.story.site.3": "Mara's Lab",
+    "golemgarage.story.site.4": "The Titan Graveyard",
+    "golemgarage.story.site.5": "The Foundry",
+    "golemgarage.story.goal.0": "Follow the smoke and find the buried golem.",
+    "golemgarage.story.goal.1": "Hold the Field Radio and follow the first signal.",
+    "golemgarage.story.goal.2": "New signal: a convoy that never arrived. Expect raiders.",
+    "golemgarage.story.goal.3": "New signal: the lab of someone called Mara.",
+    "golemgarage.story.goal.4": "New signal: a graveyard of Titans. One of them isn't dead. Bring golems.",
+    "golemgarage.story.goal.5": "Last signal: the Foundry. Bring golems, armor and repair kits. Break the presses.",
+    "golemgarage.story.goal.6": "The radio is quiet. The Foundry is closed for good.",
+    "golemgarage.story.radio.tip": "Hold it to follow the signal.",
+    "golemgarage.story.radio.tip2": "Use it to hear what comes next.",
+    "golemgarage.story.radio.static": "Only static here. Try the Overworld.",
+    "golemgarage.story.radio.quiet": "No signal.",
+    "golemgarage.story.radio.here": "It's right here",
+    "golemgarage.story.radio.signal": "%s, %s blocks",
+    "golemgarage.story.jammed": "Raiders are jamming it. %s left nearby.",
+    "golemgarage.story.tape": "Tape %s",
+    "golemgarage.story.tape.1.1": "\"This is Mara at the relay. The Foundry stopped answering a week ago. Its Foreman was built to do one thing: make golems. Nobody told it to stop.\"",
+    "golemgarage.story.tape.1.2": "\"I had to leave Rusty on the hill. If you hear this, he is a good golem. He likes music. I'm taking the convoy south. Follow us.\"",
+    "golemgarage.story.tape.2.1": "\"They came out of the dust. Our own golems, wearing our own parts. The Foreman takes whatever breaks down and builds with it.\"",
+    "golemgarage.story.tape.2.2": "\"It doesn't hate us. It's still on shift. I'm walking to my lab. There is something there I never dared to finish.\"",
+    "golemgarage.story.tape.3.1": "\"One golem can't stand up to it. Three can, if they stand as one. The Link Core works. I tested it twice, and only fell off once.\"",
+    "golemgarage.story.tape.3.2": "\"The plans are in the crate. I need to see where the Foreman's first try went wrong. That means the graveyard.\"",
+    "golemgarage.story.tape.4.1": "\"It built these first. Too big, too heavy, all of them. But look at the welds: every piece comes from the same four presses.\"",
+    "golemgarage.story.tape.4.2": "\"Break the presses and it can't build, and it can't mend its armor. I'm going in. If this is the last tape, finish it for me.\"",
+    "golemgarage.story.tape.5.1": "\"I got as far as the gate. My hands are too old for this. So I went home and buried a radio with the best golem I ever made.\"",
+    "golemgarage.story.tape.5.2": "\"If you're holding this, the Foreman's shift is over. Thank you. Look after Rusty. He'll look after you. - Mara\"",
+    "golemgarage.story.end.title": "The shift is over",
+    "golemgarage.story.end.sub": "The Foundry is closed",
+    "golemgarage.foreman.wake": "\"You are not on the roster.\"",
+    "golemgarage.foreman.hint": "The presses in the corners feed its armor and build its golems. Break them!",
+    "golemgarage.foreman.press_down": "A press is down! %s left.",
+    "golemgarage.foreman.no_presses": "All presses are down! The Foreman is reeling: hit it now!",
+})
+RECIPES["field_radio"] = shaped("tools", ["R  ", "CNC", "SDS"], {
+    "R": "minecraft:lightning_rod", "C": "#c:ingots/copper", "N": "minecraft:note_block", "S": MODID + ":scrap",
+    "D": "#c:dusts/redstone"}, "field_radio")
+SELF_DROPS += ["foundry_heart"]
+
+
+def blackbox_side():
+    c, pal = metal_panel("#d8641c", 91)
+    for x in range(1, 15):
+        c.set(x, 7, (240, 236, 220)); c.set(x, 8, (240, 236, 220))
+    return c.img
+
+
+def blackbox_front():
+    c, pal = metal_panel("#d8641c", 92)
+    for cx in (4, 11):
+        for y in range(4, 12):
+            for x in range(cx - 3, cx + 4):
+                r = ((x - cx) ** 2 + (y - 7.5) ** 2) ** 0.5
+                if r < 3.4:
+                    c.set(x, y, (28, 26, 30) if r > 1.2 else (210, 210, 214))
+    c.set(8, 13, (90, 255, 120)); c.set(7, 13, (255, 70, 60))
+    return c.img
+
+
+def press_plate():
+    c, pal = metal_panel("#4a4650", 93)
+    for i in range(3, 13):
+        for (x, y) in ((i, 3), (i, 12), (3, i), (12, i)):
+            c.set(x, y, (255, 140, 40))
+    return c.img
+
+
+def ember(seed):
+    rng = random.Random(seed)
+    c = paint.Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            c.set(x, y, rng.choice([(255, 120, 24), (255, 160, 48), (232, 84, 16), (255, 200, 90)]))
+    return c.img
+
+
+def story_blocks(tex, models, bs):
+    _save(blackbox_side(), os.path.join(tex, "black_box_side.png"))
+    _save(blackbox_front(), os.path.join(tex, "black_box_front.png"))
+    _save(press_plate(), os.path.join(tex, "foundry_press.png"))
+    _save(ember(94), os.path.join(tex, "ember.png"))
+    P = "golemgarage:block/"
+    _json(os.path.join(models, "block/black_box.json"), {
+        "parent": "minecraft:block/block",
+        "textures": {"particle": P + "black_box_side", "side": P + "black_box_side", "front": P + "black_box_front",
+                     "metal": P + "emitter_side", "lamp": "minecraft:block/redstone_block"},
+        "elements": [el([2, 0, 3], [14, 8, 13], "#side"), el([3, 1, 2.6], [13, 7, 3], "#front", faces=("north",), uv={"north": [0, 2, 16, 14]}),
+                     el([3, 8, 7], [4, 10, 9], "#metal"), el([12, 8, 7], [13, 10, 9], "#metal"), el([3, 9.5, 7.5], [13, 10.2, 8.5], "#metal"),
+                     dict(el([11, 8, 4], [12.5, 9, 5.5], "#lamp"), **GLOW), el([4, 8, 11], [4.5, 16, 11.5], "#metal")]})
+    _json(os.path.join(bs, "black_box.json"), {"variants": {"": {"model": P + "black_box"}}})
+    _json(os.path.join(models, "block/foundry_press.json"), {
+        "parent": "minecraft:block/block",
+        "textures": {"particle": P + "foundry_press", "plate": P + "foundry_press", "haz": P + "hazard_paint", "ember": P + "ember",
+                     "metal": P + "emitter_side"},
+        "elements": [el([0, 0, 0], [16, 5, 16], "#haz", uv={d: [0, 0, 16, 5] for d in ("north", "south", "east", "west")}),
+                     el([1, 5, 1], [15, 12, 15], "#metal"), el([0, 12, 0], [16, 15, 16], "#plate"),
+                     dict(el([4, 15, 4], [12, 15.6, 12], "#ember"), **GLOW)]
+                    + [dict(el(a, b, "#ember"), **GLOW) for a, b in (([0.8, 7, 5], [1, 10, 11]), ([15, 7, 5], [15.2, 10, 11]),
+                                                                    ([5, 7, 0.8], [11, 10, 1]), ([5, 7, 15], [11, 10, 15.2]))]})
+    _json(os.path.join(bs, "foundry_press.json"), {"variants": {"": {"model": P + "foundry_press"}}})
+    _json(os.path.join(models, "block/foundry_heart.json"), {
+        "parent": "minecraft:block/block",
+        "textures": {"particle": P + "ember", "ember": P + "ember", "metal": P + "titan_skin", "plinth": "minecraft:block/polished_blackstone"},
+        "elements": [el([2, 0, 2], [14, 2, 14], "#plinth"), el([4, 2, 4], [12, 3, 12], "#metal"),
+                     dict(el([5, 4, 5], [11, 12, 11], "#ember"), **GLOW)]
+                    + [el([x, 3, z], [x + 1.6, 13, z + 1.6], "#metal") for x in (4, 10.4) for z in (4, 10.4)]
+                    + [el([4, 12.5, 4], [12, 14, 12], "#metal"), el([7, 14, 7], [9, 15, 9], "#metal")]})
+    _json(os.path.join(bs, "foundry_heart.json"), {"variants": {
+        "facing=%s" % f: dict({"model": P + "foundry_heart"}, **({"y": r} if r else {})) for f, r in ROT}})
+    _json(os.path.join(models, "item/foundry_heart.json"), {"parent": P + "foundry_heart"})
+
+
+def icon_field_radio():
+    from itemkit import Scene, Paint, Draw, Faces
+    from icons2 import cyl
+    sc = Scene(k=2)
+    def front(f, r):
+        for y in range(3, f.h // 2):
+            if y % 2:
+                f.hline(y, "#1c1e22", 3, f.w - 4)
+        f.rect(4, f.h // 2 + 3, f.w - 5, f.h // 2 + 8, "#9be07a")
+        f.p(6, f.h - 5, "#ff5040"); f.p(7, f.h - 5, "#ff5040")
+        f.rect(f.w - 9, f.h - 7, f.w - 5, f.h - 4, "#e8c040")
+    sc.box((-5.5, -7, -2), (11, 15, 4.5), Faces(Paint("#5e6b34"), front=Draw("#5e6b34", front)))
+    sc.box((3, -16, -0.5), (1.2, 9, 1.2), Paint("#c8ccd2"))
+    cyl(sc, (-3, -8, 0), 1.4, 2, Paint("#2a2a2e"))
+    return sc.render(yaw=26, pitch=18)
+
+
+ICONS["field_radio"] = icon_field_radio
+
+BLOCKS = [story_blocks]
+
+
+# ================================================================== output
+def generate(assets, data, lang):
+    tex = os.path.join(assets, "textures/block")
+    models = os.path.join(assets, "models")
+    bs = os.path.join(assets, "blockstates")
+    for fn in BLOCKS:
+        fn(tex, models, bs)
+    for iid in ICONS:
+        _json(os.path.join(models, "item", iid + ".json"),
+              {"parent": "minecraft:item/generated", "textures": {"layer0": "%s:item/%s" % (MODID, iid)}})
+    for b in SELF_DROPS:
+        _json(os.path.join(data, MODID, "loot_table/blocks", b + ".json"), {"type": "minecraft:block", "pools": [{
+            "rolls": 1, "entries": [{"type": "minecraft:item", "name": "%s:%s" % (MODID, b)}],
+            "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    _json(os.path.join(data, MODID, "loot_table/blocks/foundry_press.json"), {"type": "minecraft:block", "pools": [{
+        "rolls": 1, "entries": [{"type": "minecraft:item", "name": MODID + ":scrap", "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 6, "max": 12}}]}]}]})
+    tag = os.path.join(data, "minecraft/tags/block/mineable/pickaxe.json")
+    with open(tag) as fh:
+        t = json.load(fh)
+    t["values"] += ["%s:%s" % (MODID, b) for b in PICKAXE if "%s:%s" % (MODID, b) not in t["values"]]
+    _json(tag, t)
+    for rid, recipe in RECIPES.items():
+        _json(os.path.join(data, MODID, "recipe", rid + ".json"), recipe)
+    for k, v in NAMES.items():
+        lang[k % MODID] = v
+    lang.update(STRINGS)
+
+
+def icons(assets):
+    for name, fn in ICONS.items():
+        fn().save(os.path.join(assets, "textures/item", name + ".png"))
+    print("later: %d item icons" % len(ICONS))

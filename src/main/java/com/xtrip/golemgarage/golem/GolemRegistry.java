@@ -55,7 +55,7 @@ public class GolemRegistry extends SavedData {
     }
 
     public void update(GolemEntity g) {
-        if (g.isRogue()) {
+        if (g.isRogue() || g.derelict() > 0) {
             return;
         }
         String name = g.hasCustomName() && g.getCustomName() != null ? g.getCustomName().getString() : "";

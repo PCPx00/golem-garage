@@ -63,6 +63,16 @@ public class GolemRenderer extends MobRenderer<GolemEntity, GolemModel> {
     @Override
     public void render(GolemEntity golem, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         model.choose(golem);
+        int derelict = golem.derelict();
+        if (derelict > 0) {
+            // Half buried and leaning, until someone digs it out.
+            pose.pushPose();
+            pose.translate(0, derelict == 1 ? -1.0 : derelict == 2 ? -0.35 : 0, 0);
+            pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(derelict == 1 ? 14 : derelict == 2 ? 6 : 0));
+            super.render(golem, yaw, partialTick, pose, buffers, light);
+            pose.popPose();
+            return;
+        }
         super.render(golem, yaw, partialTick, pose, buffers, light);
         if (com.xtrip.golemgarage.Config.SHOW_STATUS_ICONS.get()) {
             renderStatusIcon(golem, partialTick, pose, buffers);
@@ -209,6 +219,9 @@ public class GolemRenderer extends MobRenderer<GolemEntity, GolemModel> {
                 model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(VINES)), light, overlay, 0xFFFFFFFF);
             }
 
+            if (golem.derelict() > 0 && Mth.sin(age * 0.07f) < 0.93f) {
+                return; // dead eyes, with a flicker now and then
+            }
             // Glow: eyes, core windows and lanterns light up in the core's color.
             int rgb = golem.stats().glowColor;
             float bright = 1f;
