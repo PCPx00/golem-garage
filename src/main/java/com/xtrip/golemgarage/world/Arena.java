@@ -36,6 +36,8 @@ public final class Arena {
         final BlockPos bell;
         final ServerBossEvent barA, barB;
         int ticks;
+        @org.jetbrains.annotations.Nullable
+        java.util.function.Consumer<GolemEntity> then;
 
         Duel(GolemEntity a, GolemEntity b, BlockPos bell) {
             this.a = a;
@@ -83,7 +85,15 @@ public final class Arena {
         if (in.size() < 2) {
             return "golemgarage.arena.need_two";
         }
-        Duel d = new Duel(in.get(0), in.get(1), bell);
+        duel(level, in.get(0), in.get(1), bell, null);
+        return null;
+    }
+
+    /** Starts a bout between two golems; {@code then} gets the winner, or null for a draw. */
+    public static void duel(ServerLevel level, GolemEntity a, GolemEntity b, BlockPos bell,
+                            @org.jetbrains.annotations.Nullable java.util.function.Consumer<GolemEntity> then) {
+        Duel d = new Duel(a, b, bell);
+        d.then = then;
         DUELS.add(d);
         level.playSound(null, bell, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2f, 0.8f);
         level.playSound(null, bell, SoundEvents.RAID_HORN.value(), SoundSource.BLOCKS, 0.6f, 1.4f);
@@ -95,7 +105,6 @@ public final class Arena {
                         .withStyle(ChatFormatting.GOLD), true);
             }
         }
-        return null;
     }
 
     @SubscribeEvent
@@ -124,7 +133,23 @@ public final class Arena {
         if (!(event.getEntity() instanceof GolemEntity victim) || !(event.getSource().getEntity() instanceof GolemEntity hitter)) {
             return false;
         }
-        return opponents(victim, hitter);
+        if (opponents(victim, hitter)) {
+            return true;
+        }
+        if (offLimits(hitter, victim)) {
+            event.setCanceled(true);
+            return true;
+        }
+        return false;
+    }
+
+    /** Golems stay out of other golems' bouts, and visiting crews and yours only fight each other in the ring. */
+    public static boolean offLimits(GolemEntity x, GolemEntity y) {
+        if (x.isRogue() || y.isRogue() || opponents(x, y)) {
+            return false;
+        }
+        return dueling(x) || dueling(y) || justFought(x) || justFought(y) || com.xtrip.golemgarage.rival.Rivals.isVisitor(x)
+                || com.xtrip.golemgarage.rival.Rivals.isVisitor(y);
     }
 
     /** The hit that would take a duelling golem to a quarter health (after its armor) ends the bout instead. */
@@ -142,12 +167,21 @@ public final class Arena {
         }
     }
 
+    /** True for a second after a bout, so the last blow and anything thrown with it still count as sport. */
+    public static boolean justFought(GolemEntity g) {
+        return g.getPersistentData().contains("GGBout") && g.level().getGameTime() - g.getPersistentData().getLong("GGBout") < 20;
+    }
+
     private static void end(Duel d, GolemEntity winner) {
         DUELS.remove(d);
+        d.a.getPersistentData().putLong("GGBout", d.a.level().getGameTime());
+        d.b.getPersistentData().putLong("GGBout", d.b.level().getGameTime());
         d.barA.removeAllPlayers();
         d.barB.removeAllPlayers();
-        d.a.setTarget(null);
-        d.b.setTarget(null);
+        for (GolemEntity g : List.of(d.a, d.b)) {
+            g.setTarget(null);
+            g.setLastHurtByMob(null); // no hard feelings
+        }
         if (!(d.a.level() instanceof ServerLevel level)) {
             return;
         }
@@ -168,7 +202,7 @@ public final class Arena {
             level.playSound(null, d.bell, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1f, 1f);
             com.xtrip.golemgarage.advancement.ModTriggers.award(winner.getOwner(), "arena_win");
             int wins = winner.getPersistentData().getInt("GGArenaWins");
-            if (wins % 5 == 0) {
+            if (wins % 5 == 0 && !com.xtrip.golemgarage.rival.Rivals.isVisitor(winner)) {
                 com.xtrip.golemgarage.deco.MedalItem.award(com.xtrip.golemgarage.deco.DecoBlocks.ARENA_MEDAL.get(), winner,
                         winner.getOwner(), Component.translatable("golemgarage.medal.arena_line", wins));
             }
@@ -177,6 +211,9 @@ public final class Arena {
             if (p.distanceToSqr(d.bell.getCenter()) < 48 * 48) {
                 p.displayClientMessage(msg, false);
             }
+        }
+        if (d.then != null) {
+            d.then.accept(winner);
         }
     }
 }

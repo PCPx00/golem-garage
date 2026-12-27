@@ -340,6 +340,37 @@ def battery_hum():
 
 
 # ------------------------------------------------------------------ output
+def voice(who, v):
+    """Every personality has its own way of talking: a few vowel-like beeps through a small speaker."""
+    # base pitch, notes (ratio, length), gap, wave, vowel formants, vibrato
+    style = {
+        "cheerful": (520, [[(1, .09), (1.33, .09), (1.68, .16)], [(1.5, .08), (1.2, .08), (1.8, .18)], [(1, .07), (1.5, .07), (1, .07), (2, .16)]], .025, "square", (800, 1900), 6),
+        "grumpy": (118, [[(1, .22), (0.84, .34)], [(1.05, .12), (1, .12), (0.75, .4)], [(0.8, .5)]], .05, "saw", (420, 1000), 0),
+        "lazy": (210, [[(1.1, .5), (0.8, .5)], [(1, .7)], [(0.9, .3), (1.05, .25), (0.7, .6)]], .12, "tri", (520, 1100), 3),
+        "brave": (260, [[(1, .12), (1, .12), (1.5, .3)], [(1.5, .12), (1.5, .3)], [(1, .1), (1.25, .1), (1.5, .1), (2, .28)]], .03, "saw", (700, 1400), 0),
+        "curious": (390, [[(1, .1), (1.12, .1), (1.6, .22)], [(0.9, .08), (1.7, .26)], [(1, .08), (1.3, .08), (1.1, .08), (1.9, .2)]], .06, "tri", (600, 2300), 9),
+    }[who]
+    base, lines, gap, shape, (f1, f2), vib = style
+    line = lines[v % len(lines)]
+    out = []
+    for i, (ratio, dur) in enumerate(line):
+        t = t_of(dur)
+        last = i == len(line) - 1
+        bend = {"curious": 1.35, "grumpy": 0.86, "lazy": 0.8, "cheerful": 1.08, "brave": 1.0}[who] if last else 1.0
+        f = base * ratio * bend ** (t / dur) * (1 + 0.02 * np.sin(2 * np.pi * vib * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        x = {"square": np.sign(np.sin(ph)) * 0.6, "saw": signal.sawtooth(ph) * 0.8, "tri": signal.sawtooth(ph, 0.5)}[shape]
+        x = 0.35 * x + 1.2 * band(x, f1 * 0.8, f1 * 1.25) + 0.9 * band(x, f2 * 0.85, f2 * 1.2)
+        e = np.minimum(1, t / 0.012) * np.minimum(1, (dur - t) / 0.03)
+        out += [x * e, np.zeros(int(SR * gap))]
+    x = np.concatenate(out)
+    x = mix(x, 0.12 * servo(180, 240, len(x) / SR))
+    return norm(fade(low(x, 5200)), 0.6)
+
+
+VOICES = ("cheerful", "grumpy", "lazy", "brave", "curious")
+
+
 SOUNDS = {
     # event: ([(file, function)], subtitle)
     "golem.step": ([("golem/step%d" % i, lambda i=i: golem_step(i)) for i in range(3)], None),
@@ -367,6 +398,8 @@ SOUNDS = {
     "rig.horn": ([("rig/horn", rig_horn)], "Rig honks"),
     "battery.hum": ([("block/battery_hum", battery_hum)], None),
 }
+for _w in VOICES:
+    SOUNDS["golem.voice.%s" % _w] = ([("golem/voice_%s%d" % (_w, i), lambda w=_w, i=i: voice(w, i)) for i in range(3)], "Golem talks")
 
 
 def write_ogg(x, path):
@@ -401,6 +434,19 @@ def generate(assets, lang):
             entry["subtitle"] = key
             lang[key] = subtitle
         defs[event] = entry
+    import music
+    songs = os.path.join(assets, "../../data", MODID, "jukebox_song")
+    os.makedirs(songs, exist_ok=True)
+    for name, (_, title, power) in music.TRACKS.items():
+        ogg = os.path.join(sdir, "music", name + ".ogg")
+        if not os.path.exists(ogg):
+            music.write(name, ogg)
+        defs["music." + name] = {"sounds": [{"name": "%s:music/%s" % (MODID, name), "stream": True}]}
+        lang["jukebox_song.%s.%s" % (MODID, name)] = title
+        with open(os.path.join(songs, name + ".json"), "w") as fh:
+            json.dump({"sound_event": "%s:music.%s" % (MODID, name), "description": {"translate": "jukebox_song.%s.%s" % (MODID, name)},
+                       "length_in_seconds": music.seconds(ogg), "comparator_output": power}, fh, indent=2)
+            fh.write("\n")
     with open(os.path.join(assets, "sounds.json"), "w") as fh:
         json.dump(defs, fh, indent=2)
         fh.write("\n")

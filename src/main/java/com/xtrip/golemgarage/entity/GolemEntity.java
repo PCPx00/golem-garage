@@ -95,6 +95,8 @@ public class GolemEntity extends PathfinderMob {
     public static final int FLAG_EMITTING = 4;
     public static final int FLAG_CLIMBING = 8;
     public static final int FLAG_BREAKING = 16;
+    /** What it is, for clients: scoreboard tags stay on the server. */
+    public static final int FLAG_ROGUE = 32, FLAG_VISITOR = 64, FLAG_FOREMAN = 128;
     private static final byte EVENT_WORK = 101;
     private static final byte EVENT_WINDUP = 102, EVENT_FINISHER = 103, EVENT_BLOCK = 104;
     /** Damage multiplier for the blow being struck (finishing moves). */
@@ -249,7 +251,7 @@ public class GolemEntity extends PathfinderMob {
 
     /** The boss of the Foundry. */
     public boolean isForeman() {
-        return getTags().contains(com.xtrip.golemgarage.story.Foreman.TAG);
+        return level().isClientSide ? hasFlag(FLAG_FOREMAN) : getTags().contains(com.xtrip.golemgarage.story.Foreman.TAG);
     }
 
     public boolean isBoss() {
@@ -357,6 +359,10 @@ public class GolemEntity extends PathfinderMob {
             spawnAtLocation(new ItemStack(com.xtrip.golemgarage.deco.DecoBlocks.TITAN_HEAD_ITEM.get()));
             level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 1, getZ(), 1, 0, 0, 0, 0);
         }
+    }
+
+    public void setFinish(String finish) {
+        entityData.set(DATA_FINISH, finish);
     }
 
     public String getFinish() {
@@ -762,7 +768,12 @@ public class GolemEntity extends PathfinderMob {
             tickBreakdown();
             return;
         }
-        if (derelict() > 0) {
+        if (tickCount % 20 == 1) {
+            setFlag(FLAG_ROGUE, isRogue());
+            setFlag(FLAG_VISITOR, com.xtrip.golemgarage.rival.Rivals.isVisitor(this));
+            setFlag(FLAG_FOREMAN, isForeman());
+        }
+        if (derelict() > 0 || com.xtrip.golemgarage.rival.Rivals.leaving(this)) {
             return;
         }
         if (isForeman()) {
@@ -1327,6 +1338,9 @@ public class GolemEntity extends PathfinderMob {
         if (target instanceof GolemEntity g && com.xtrip.golemgarage.world.Arena.opponents(this, g)) {
             return true;
         }
+        if (target instanceof GolemEntity g && !level().isClientSide && com.xtrip.golemgarage.world.Arena.offLimits(this, g)) {
+            return false;
+        }
         if (isRogue()) {
             return !(target instanceof GolemEntity g && g.isRogue()) && super.canAttack(target);
         }
@@ -1706,7 +1720,7 @@ public class GolemEntity extends PathfinderMob {
 
     /** Rogue golems are wasteland raiders: no owner, hostile to players, golems and cubs. */
     public boolean isRogue() {
-        return getTags().contains("golemgarage_rogue");
+        return level().isClientSide ? hasFlag(FLAG_ROGUE) : getTags().contains("golemgarage_rogue");
     }
 
     public UUID getOwnerUuid() {
@@ -1788,6 +1802,8 @@ public class GolemEntity extends PathfinderMob {
         if (hit && amount > 0) {
             wearRandomPart(1);
             Entity attacker = source.getEntity();
+            com.xtrip.golemgarage.rival.Rivals.struck(this, attacker instanceof Player pl ? pl
+                    : attacker instanceof GolemEntity ag ? ag.getOwner() : null);
             if (getHealth() > 1.01f && getHealth() < getMaxHealth() * 0.2f && !(attacker instanceof GolemEntity g
                     && com.xtrip.golemgarage.world.Arena.opponents(this, g))) {
                 memory.closeCall(this, attacker);
@@ -2037,7 +2053,8 @@ public class GolemEntity extends PathfinderMob {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return com.xtrip.golemgarage.ModSounds.GOLEM_AMBIENT.get();
+        // Nobody home: a dead golem only ticks and hums. Otherwise it talks in its own voice.
+        return derelict() > 0 || isRogue() ? com.xtrip.golemgarage.ModSounds.GOLEM_AMBIENT.get() : com.xtrip.golemgarage.ModSounds.voice(getPersonality());
     }
 
     @Override
@@ -2092,6 +2109,12 @@ public class GolemEntity extends PathfinderMob {
         if (broken || level().isClientSide) {
             return;
         }
+        if (com.xtrip.golemgarage.rival.Rivals.isVisitor(this)) {
+            // A rival's golem goes back to its own garage, not into your pocket.
+            playSound(SoundEvents.IRON_GOLEM_DEATH, 1f, 0.8f);
+            discard();
+            return;
+        }
         broken = true;
         memory.count("breakdowns", this);
         log(com.xtrip.golemgarage.golem.GolemText.of("log.broke_down"));
@@ -2124,6 +2147,16 @@ public class GolemEntity extends PathfinderMob {
                 com.xtrip.golemgarage.story.Story.tinker(this, player, held);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (level().isClientSide ? hasFlag(FLAG_VISITOR) && !isRogue() : com.xtrip.golemgarage.rival.Rivals.isVisitor(this) && !isRogue()) {
+            if (hand == InteractionHand.MAIN_HAND && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                if (getTags().contains(com.xtrip.golemgarage.rival.Rivals.BOSS)) {
+                    com.xtrip.golemgarage.rival.Rivals.talk(sp, this);
+                } else {
+                    say(player, Component.translatable("golemgarage.rival.ask_boss", com.xtrip.golemgarage.rival.Rivals.crewOf(this).boss()), ChatFormatting.YELLOW);
+                }
+            }
+            return InteractionResult.SUCCESS;
         }
         // A golem riding a rig covers most of it, so rig items (maps, spray paint, a water bucket) pass through to the rig.
         if (getVehicle() instanceof RigEntity rig && (held.is(net.minecraft.world.item.Items.MAP)
@@ -2517,7 +2550,7 @@ public class GolemEntity extends PathfinderMob {
 
     /** Picks the golem up into the player's inventory, if it's theirs (or nobody's). */
     public void tryPickUp(Player player) {
-        if (derelict() > 0 || isRogue()) {
+        if (derelict() > 0 || isRogue() || com.xtrip.golemgarage.rival.Rivals.isVisitor(this)) {
             return;
         }
         if (getOwnerUuid() != null && !com.xtrip.golemgarage.golem.Trust.trusts(player, getOwnerUuid())

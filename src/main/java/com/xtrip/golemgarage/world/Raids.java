@@ -102,6 +102,7 @@ public final class Raids {
         int count = Math.min(12, 3 + golems / 4);
         boolean titan = forceTitan || golems >= Config.get(Config.TITAN_MIN_GOLEMS::get, 12) && rnd.nextInt(3) == 0;
         BlockPos home = player.blockPosition();
+        com.xtrip.golemgarage.rival.RivalCrew crew = com.xtrip.golemgarage.rival.Rivals.raider(player);
         BlockPos spawn = null;
         for (int tries = 0; tries < 12 && spawn == null; tries++) {
             double a = rnd.nextDouble() * Math.PI * 2;
@@ -131,6 +132,9 @@ public final class Raids {
             rig.setVariant(titan ? com.xtrip.golemgarage.entity.RigVariant.JUGGERNAUT
                     : rnd.nextInt(3) == 0 ? com.xtrip.golemgarage.entity.RigVariant.INTERCEPTOR
                     : com.xtrip.golemgarage.entity.RigVariant.WAR_RIG);
+            if (crew != null) {
+                rig.setFinish(crew.finish);
+            }
             rig.fit(RigEntity.RAM);
             rig.setFuel(20 * 60 * 3);
             rig.setRaidTarget(home);
@@ -143,6 +147,11 @@ public final class Raids {
             GolemEntity g = rogue(level, at, rnd, false);
             if (g == null) {
                 continue;
+            }
+            if (crew != null) {
+                g.setPaint(crew.paint);
+                g.setFinish(crew.finish);
+                g.setCustomName(crew.title());
             }
             g.setRaidTarget(home);
             if (i < 2 && rig != null) {
@@ -166,6 +175,7 @@ public final class Raids {
         player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable(
                 titan ? "golemgarage.raid.subtitle_titan" : "golemgarage.raid.subtitle", dir(home, spawn))));
         level.playSound(null, home, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 64f, 0.8f);
+        com.xtrip.golemgarage.rival.Rivals.sendHelp(player);
         return raiders.size();
     }
 

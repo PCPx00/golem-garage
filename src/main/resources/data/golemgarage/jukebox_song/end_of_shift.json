@@ -1,0 +1,8 @@
+{
+  "sound_event": "golemgarage:music.end_of_shift",
+  "description": {
+    "translate": "jukebox_song.golemgarage.end_of_shift"
+  },
+  "length_in_seconds": 89.2,
+  "comparator_output": 13
+}

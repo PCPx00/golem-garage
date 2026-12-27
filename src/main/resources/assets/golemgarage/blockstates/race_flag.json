@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "golemgarage:block/race_flag"
+      },
+      {
+        "model": "golemgarage:block/race_flag",
+        "y": 90
+      }
+    ]
+  }
+}

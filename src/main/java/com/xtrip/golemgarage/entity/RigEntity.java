@@ -165,6 +165,10 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         return entityData.get(FINISH);
     }
 
+    public void setFinish(String finish) {
+        entityData.set(FINISH, finish);
+    }
+
     public boolean boosting() {
         return entityData.get(BOOST) > 0;
     }
@@ -473,9 +477,12 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         if (spikeCooldown > 0) {
             spikeCooldown--;
         }
+        if (com.xtrip.golemgarage.rival.Rivals.leaving(this)) {
+            return;
+        }
         if (isRogue()) {
             tickRogue();
-        } else {
+        } else if (!com.xtrip.golemgarage.race.Race.racing(this)) {
             tickConvoy();
         }
         if (speed > 0.2) {
@@ -856,6 +863,12 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
             } else if (!client) {
                 player.displayClientMessage(Component.translatable(mayManage(player) ? "golemgarage.rig.cant_pack"
                         : "golemgarage.rig.not_yours"), true);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+        if (com.xtrip.golemgarage.rival.Rivals.isVisitor(this)) {
+            if (!client) {
+                player.displayClientMessage(Component.translatable("golemgarage.rig.not_yours"), true);
             }
             return InteractionResult.sidedSuccess(client);
         }

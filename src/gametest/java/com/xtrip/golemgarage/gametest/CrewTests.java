@@ -51,8 +51,12 @@ public class CrewTests {
             g.setGroup(3);
         }
         for (int i = 0; i < 4; i++) {
-            h.spawnItem(Items.COBBLESTONE, new BlockPos(12 + i % 2, 2, 4 + i));
+            h.spawnItem(Items.COBBLESTONE, new BlockPos(11 + i % 2, 2, 5 + i)).setDeltaMovement(Vec3.ZERO);
         }
+        // One hangs out of reach right by it; it has to give up on that and fetch the rest.
+        net.minecraft.world.entity.item.ItemEntity high = h.spawnItem(Items.DIAMOND, new BlockPos(8, 7, 9));
+        high.setNoGravity(true);
+        high.setDeltaMovement(Vec3.ZERO);
         h.setBlock(board, Crew.BOARD.get());
         CrewBoardBlockEntity b = h.getBlockEntity(board);
         CompoundTag t = b.saveWithoutMetadata(h.getLevel().registryAccess());

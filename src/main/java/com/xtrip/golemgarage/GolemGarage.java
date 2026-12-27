@@ -24,6 +24,7 @@ public class GolemGarage {
         com.xtrip.golemgarage.deco.DecoBlocks.init();
         com.xtrip.golemgarage.story.StoryContent.init();
         com.xtrip.golemgarage.crew.Crew.init();
+        com.xtrip.golemgarage.race.RaceContent.init();
         com.xtrip.golemgarage.colossus.Colossus.init(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);

@@ -337,6 +337,8 @@
   "key.golemgarage.rig_spikes": "Vehículo: soltar pinchos",
   "key.golemgarage.rig_lights": "Vehículo: encender/apagar faros",
   "key.golemgarage.rig_rack": "Vehículo: abrir baca",
+  "golemgarage.rig.not_yours": "Ese vehículo no es tuyo",
+  "golemgarage.arena.busy": "Ya hay un combate en curso.",
   "config.jade.plugin_golemgarage.cub": "Detalles del cachorro",
   "config.jade.plugin_golemgarage.golem": "Detalles del gólem",
   "golemgarage.cmd.bad_give": "Material, preajuste o color desconocido.",
@@ -1056,7 +1058,6 @@
   "golemgarage.trip.get_out": "Bájate primero: los gólems van solos.",
   "golemgarage.trip.left": "El vehículo sale a rebuscar. Volverá en unos %s minutos.",
   "golemgarage.trip.back": "¡Tu tripulación de chatarreros ha vuelto a %s, %s, %s con un barril de restos!",
-  "golemgarage.arena.busy": "Ya hay un combate en curso.",
   "golemgarage.arena.need_two": "Tiene que haber dos gólems dentro del círculo.",
   "golemgarage.arena.start": "%s contra %s: ¡a luchar!",
   "golemgarage.arena.draw": "El combate termina en empate.",
@@ -1084,6 +1085,5 @@
   "jei.golemgarage.scrap_burner": "Quemador de Chatarra",
   "jei.golemgarage.scrap_burner.total": "%s FE",
   "jei.golemgarage.scrap_burner.rate": "%s FE/t, %ss",
-  "item.golemgarage.golem.broken_named": "%s (averiado)",
-  "golemgarage.rig.not_yours": "Ese vehículo no es tuyo"
+  "item.golemgarage.golem.broken_named": "%s (averiado)"
 }

@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "golemgarage:tyre"
+    },
+    "title": {
+      "translate": "advancement.golemgarage.rival_beaten"
+    },
+    "description": {
+      "translate": "advancement.golemgarage.rival_beaten.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "golemgarage:golem_event",
+      "conditions": {
+        "event": "rival_beaten"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "parent": "golemgarage:rival_met"
+}

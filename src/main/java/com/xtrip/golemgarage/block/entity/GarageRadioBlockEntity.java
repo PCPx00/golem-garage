@@ -42,6 +42,15 @@ public class GarageRadioBlockEntity extends BlockEntity {
         if (pick == song && n > 1) {
             pick = (pick + 1) % n;
         }
+        // Half the time it's one of the garage's own tapes, or they'd rarely come up among all the discs.
+        if (level.random.nextBoolean()) {
+            int last = song;
+            var tapes = registry.holders().filter(h -> h.key().location().getNamespace().equals(com.xtrip.golemgarage.GolemGarage.MOD_ID))
+                    .map(h -> registry.getId(h.value())).filter(i -> i != last).toList();
+            if (!tapes.isEmpty()) {
+                pick = tapes.get(level.random.nextInt(tapes.size()));
+            }
+        }
         JukeboxSong s = registry.byId(pick);
         if (s == null) {
             return;

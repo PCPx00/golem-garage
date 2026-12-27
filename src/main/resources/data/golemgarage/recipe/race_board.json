@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "PMP",
+    "S S"
+  ],
+  "key": {
+    "F": {
+      "item": "golemgarage:race_flag"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "M": {
+      "item": "minecraft:map"
+    },
+    "S": {
+      "item": "golemgarage:scrap"
+    }
+  },
+  "result": {
+    "id": "golemgarage:race_board",
+    "count": 1
+  }
+}

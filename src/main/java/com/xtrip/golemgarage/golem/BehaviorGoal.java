@@ -46,6 +46,9 @@ public class BehaviorGoal extends Goal {
     private String stoppedReason;
     private int stoppedAt;
     private static final int RETRY = 600;
+    /** Dropped items it couldn't get to, and when to try them again. */
+    private final java.util.Map<Integer, Integer> outOfReach = new java.util.HashMap<>();
+    private int chasing = -1, chaseUntil;
     private int seenRulesVersion = -1;
     private int waitUntil;
     private int opCooldown;
@@ -642,13 +645,15 @@ public class BehaviorGoal extends Goal {
     }
 
     private String pickUp(boolean check) {
+        outOfReach.values().removeIf(until -> until < golem.tickCount);
         if (golem.isInventoryFull()) {
             return GolemText.of("fail.inventory_full");
         }
         double radius = golem.stats().collect ? 10 : 5;
         // A crew's hauler covers the whole yard.
         List<ItemEntity> items = golem.level().getEntitiesOfClass(ItemEntity.class,
-                golem.crewRole() != null && golem.area() != null ? golem.area() : golem.getBoundingBox().inflate(radius), e -> e.isAlive() && !e.hasPickUpDelay() && golem.inArea(e.position()));
+                golem.crewRole() != null && golem.area() != null ? golem.area() : golem.getBoundingBox().inflate(radius), e -> e.isAlive() && !e.hasPickUpDelay() && golem.inArea(e.position())
+                        && !outOfReach.containsKey(e.getId()));
         ItemEntity nearest = null;
         double best = Double.MAX_VALUE;
         for (ItemEntity e : items) {
@@ -668,6 +673,14 @@ public class BehaviorGoal extends Goal {
         if (best > reach * reach) {
             if (check) {
                 golem.getNavigation().moveTo(nearest, 1.0);
+            }
+            // One item down a hole mustn't keep it from all the others.
+            if (chasing != nearest.getId()) {
+                chasing = nearest.getId();
+                chaseUntil = golem.tickCount + 160 + (int) (Math.sqrt(best) * 12);
+            } else if (golem.tickCount > chaseUntil) {
+                outOfReach.put(chasing, golem.tickCount + 1200);
+                chasing = -1;
             }
             return null;
         }

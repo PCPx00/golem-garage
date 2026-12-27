@@ -195,6 +195,10 @@ public final class GolemCommands {
                                     ctx.getSource().sendSuccess(() -> Component.translatable("golemgarage.storm.started", sec), true);
                                     return 1;
                                 })))
+                .then(Commands.literal("rival").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("crew", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 3))
+                                .executes(ctx -> com.xtrip.golemgarage.rival.Rivals.visit(ctx.getSource().getPlayerOrException(),
+                                        com.xtrip.golemgarage.rival.RivalCrew.of(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "crew") - 1)) ? 1 : 0)))
                 .then(Commands.literal("story").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("chapter", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 6))
                                 .executes(ctx -> com.xtrip.golemgarage.story.Story.jump(ctx.getSource().getPlayerOrException(),

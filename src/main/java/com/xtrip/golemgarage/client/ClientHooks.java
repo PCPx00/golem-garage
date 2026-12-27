@@ -28,6 +28,18 @@ public final class ClientHooks {
         net.minecraft.client.Minecraft.getInstance().setScreen(new GaragePlannerScreen(pos));
     }
 
+    public static void openRaceBoard(net.minecraft.core.BlockPos pos) {
+        Minecraft.getInstance().setScreen(new RaceBoardScreen(pos));
+    }
+
+    public static void openArena(net.minecraft.core.BlockPos pos) {
+        Minecraft.getInstance().setScreen(new ArenaScreen(pos));
+    }
+
+    public static void openRival(com.xtrip.golemgarage.rival.RivalPayloads.Open info) {
+        Minecraft.getInstance().setScreen(new RivalScreen(info));
+    }
+
     public static void openCrewBoard(net.minecraft.core.BlockPos pos) {
         Minecraft.getInstance().setScreen(new CrewBoardScreen(pos));
     }

@@ -198,5 +198,122 @@
     "sounds": [
       "golemgarage:block/battery_hum"
     ]
+  },
+  "golem.voice.cheerful": {
+    "sounds": [
+      {
+        "name": "golemgarage:golem/voice_cheerful0",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_cheerful1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_cheerful2",
+        "attenuation_distance": 12
+      }
+    ],
+    "subtitle": "subtitles.golemgarage.golem.voice.cheerful"
+  },
+  "golem.voice.grumpy": {
+    "sounds": [
+      {
+        "name": "golemgarage:golem/voice_grumpy0",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_grumpy1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_grumpy2",
+        "attenuation_distance": 12
+      }
+    ],
+    "subtitle": "subtitles.golemgarage.golem.voice.grumpy"
+  },
+  "golem.voice.lazy": {
+    "sounds": [
+      {
+        "name": "golemgarage:golem/voice_lazy0",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_lazy1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_lazy2",
+        "attenuation_distance": 12
+      }
+    ],
+    "subtitle": "subtitles.golemgarage.golem.voice.lazy"
+  },
+  "golem.voice.brave": {
+    "sounds": [
+      {
+        "name": "golemgarage:golem/voice_brave0",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_brave1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_brave2",
+        "attenuation_distance": 12
+      }
+    ],
+    "subtitle": "subtitles.golemgarage.golem.voice.brave"
+  },
+  "golem.voice.curious": {
+    "sounds": [
+      {
+        "name": "golemgarage:golem/voice_curious0",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_curious1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "golemgarage:golem/voice_curious2",
+        "attenuation_distance": 12
+      }
+    ],
+    "subtitle": "subtitles.golemgarage.golem.voice.curious"
+  },
+  "music.rust_road": {
+    "sounds": [
+      {
+        "name": "golemgarage:music/rust_road",
+        "stream": true
+      }
+    ]
+  },
+  "music.night_shift": {
+    "sounds": [
+      {
+        "name": "golemgarage:music/night_shift",
+        "stream": true
+      }
+    ]
+  },
+  "music.redline": {
+    "sounds": [
+      {
+        "name": "golemgarage:music/redline",
+        "stream": true
+      }
+    ]
+  },
+  "music.end_of_shift": {
+    "sounds": [
+      {
+        "name": "golemgarage:music/end_of_shift",
+        "stream": true
+      }
+    ]
   }
 }

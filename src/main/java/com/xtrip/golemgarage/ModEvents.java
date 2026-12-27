@@ -41,7 +41,8 @@ public final class ModEvents {
     public static void onDatapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
         var payload = new com.xtrip.golemgarage.network.MaterialsPayload(com.xtrip.golemgarage.data.DatapackMaterials.write(
                 com.xtrip.golemgarage.golem.GolemMaterials.extras()));
-        event.getRelevantPlayers().forEach(p -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, payload));
+        // Fake players that other mods log in have no mod channels.
+        event.getRelevantPlayers().filter(p -> p.connection.hasChannel(payload)).forEach(p -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, payload));
     }
 
     /** Golems earn veterancy from kills: more for rogues, a lot for a Junk Titan. */
@@ -115,6 +116,8 @@ public final class ModEvents {
         LATER.clear();
         com.xtrip.golemgarage.world.Arena.reset();
         com.xtrip.golemgarage.world.Raids.reset();
+        com.xtrip.golemgarage.rival.Rivals.reset();
+        com.xtrip.golemgarage.race.Race.reset();
         com.xtrip.golemgarage.world.DustStorms.reset();
         com.xtrip.golemgarage.command.GolemCommands.reset();
     }

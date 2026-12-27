@@ -337,6 +337,8 @@
   "key.golemgarage.rig_spikes": "Fahrzeug: Nagelband abwerfen",
   "key.golemgarage.rig_lights": "Fahrzeug: Scheinwerfer an/aus",
   "key.golemgarage.rig_rack": "Fahrzeug: Dachgepäckträger öffnen",
+  "golemgarage.rig.not_yours": "Dieses Gefährt gehört dir nicht",
+  "golemgarage.arena.busy": "Es läuft bereits ein Kampf.",
   "config.jade.plugin_golemgarage.cub": "Jungtier-Details",
   "config.jade.plugin_golemgarage.golem": "Golem-Details",
   "golemgarage.cmd.bad_give": "Unbekanntes Material, Preset oder unbekannte Farbe.",
@@ -1056,7 +1058,6 @@
   "golemgarage.trip.get_out": "Steig erst aus: Die Golems fahren allein.",
   "golemgarage.trip.left": "Das Fahrzeug bricht zur Plündertour auf. Es ist in etwa %s Minuten zurück.",
   "golemgarage.trip.back": "Deine Plünder-Crew ist zurück bei %s, %s, %s mit einem Fass voller Beute!",
-  "golemgarage.arena.busy": "Es läuft bereits ein Kampf.",
   "golemgarage.arena.need_two": "Zwei Golems müssen im Ring stehen.",
   "golemgarage.arena.start": "%s gegen %s: Kampf!",
   "golemgarage.arena.draw": "Der Kampf endet unentschieden.",
@@ -1084,6 +1085,5 @@
   "jei.golemgarage.scrap_burner": "Schrottbrenner",
   "jei.golemgarage.scrap_burner.total": "%s FE",
   "jei.golemgarage.scrap_burner.rate": "%s FE/t, %ss",
-  "item.golemgarage.golem.broken_named": "%s (kaputt)",
-  "golemgarage.rig.not_yours": "Dieses Gefährt gehört dir nicht"
+  "item.golemgarage.golem.broken_named": "%s (kaputt)"
 }

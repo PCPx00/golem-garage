@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "golemgarage:block/race_board"
+    },
+    "facing=east": {
+      "model": "golemgarage:block/race_board",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "golemgarage:block/race_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "golemgarage:block/race_board",
+      "y": 270
+    }
+  }
+}

@@ -27,6 +27,11 @@ public final class GolemNetwork {
                                 com.xtrip.golemgarage.data.DatapackMaterials.read(payload.data()));
                     }
                 }));
+        registrar.playToServer(com.xtrip.golemgarage.rival.RivalPayloads.Choose.TYPE,
+                com.xtrip.golemgarage.rival.RivalPayloads.Choose.STREAM_CODEC, com.xtrip.golemgarage.rival.RivalPayloads::handle);
+        registrar.playToClient(com.xtrip.golemgarage.rival.RivalPayloads.Open.TYPE,
+                com.xtrip.golemgarage.rival.RivalPayloads.Open.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> com.xtrip.golemgarage.client.ClientHooks.openRival(payload)));
         registrar.playToServer(BoardPayload.TYPE, BoardPayload.STREAM_CODEC, BoardPayload::handle);
         registrar.playToServer(ColossusPayload.TYPE, ColossusPayload.STREAM_CODEC, ColossusPayload::handle);
         registrar.playToClient(DiaryPayload.TYPE, DiaryPayload.STREAM_CODEC, (payload, context) ->

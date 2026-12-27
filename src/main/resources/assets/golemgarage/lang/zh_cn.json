@@ -337,6 +337,8 @@
   "key.golemgarage.rig_spikes": "战车：投放钉刺",
   "key.golemgarage.rig_lights": "战车：开关车灯",
   "key.golemgarage.rig_rack": "战车：打开车顶行李架",
+  "golemgarage.rig.not_yours": "那辆车不是你的",
+  "golemgarage.arena.busy": "已经有一场对决在进行。",
   "config.jade.plugin_golemgarage.cub": "小傀儡详情",
   "config.jade.plugin_golemgarage.golem": "傀儡详情",
   "golemgarage.cmd.bad_give": "未知的材料、预设或颜色。",
@@ -1056,7 +1058,6 @@
   "golemgarage.trip.get_out": "请先下车：傀儡们会自己去。",
   "golemgarage.trip.left": "战车出发去搜刮了。大约%s分钟后回来。",
   "golemgarage.trip.back": "你的搜刮小队带着一桶战利品回到了%s, %s, %s！",
-  "golemgarage.arena.busy": "已经有一场对决在进行。",
   "golemgarage.arena.need_two": "需要两个傀儡站在圈内。",
   "golemgarage.arena.start": "%s对%s：开战！",
   "golemgarage.arena.draw": "对决以平局结束。",
@@ -1084,6 +1085,5 @@
   "jei.golemgarage.scrap_burner": "废料燃烧炉",
   "jei.golemgarage.scrap_burner.total": "%s FE",
   "jei.golemgarage.scrap_burner.rate": "%s FE/t，%s秒",
-  "item.golemgarage.golem.broken_named": "%s（损坏）",
-  "golemgarage.rig.not_yours": "那辆车不是你的"
+  "item.golemgarage.golem.broken_named": "%s（损坏）"
 }

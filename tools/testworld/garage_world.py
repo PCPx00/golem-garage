@@ -117,3 +117,12 @@ for i, arms in enumerate(("golem_fists", "hammer_arms", "scythe_arms", "shield_a
     fight.append("summon minecraft:ravager %d -60 13 {NoAI:1b,Health:100f}" % x)
 fight.append("tp @p 0 -58.5 2 0 12")
 write("fight", fight)
+
+yard = ["function gtest:clear", "setblock 0 -60 12 golemgarage:crew_board[facing=north]", "setblock 1 -60 12 chest",
+        "fill -8 -61 16 -2 -61 20 farmland[moisture=7]", "fill -8 -60 16 -2 -60 20 wheat[age=7]", "fill -10 -61 15 -1 -61 15 water"]
+for i, arms in enumerate(("scythe_arms", "grabber_claws", "hammer_arms", "golem_fists")):
+    yard.append('summon golemgarage:golem %d -60 9 {PersistenceRequired:1b,Group:1,Parts:%s}' % (-6 + i * 3, matched(("gold", "copper", "steel", "iron")[i], ("sentry_head", "plated_chest", arms, "stub_legs", "redstone_core"))))
+for i in range(5):
+    yard.append('summon item %d -60 %d {Item:{id:"minecraft:cobblestone",count:1}}' % (6 + i % 3, 14 + i))
+yard += ["golemgarage owner @e[type=golemgarage:golem] Dev", "tp @p 0 -57 2 0 22", "give @p golemgarage:link_core", "give @p golemgarage:field_radio"]
+write("yard", yard)

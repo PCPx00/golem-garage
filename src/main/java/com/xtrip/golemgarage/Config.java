@@ -47,6 +47,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue WORLDGEN;
     public static final ModConfigSpec.BooleanValue RAIDS;
     public static final ModConfigSpec.BooleanValue STORY;
+    public static final ModConfigSpec.BooleanValue RIVALS;
     public static final ModConfigSpec.DoubleValue RAID_CHANCE;
     public static final ModConfigSpec.BooleanValue DUST_STORMS;
     public static final ModConfigSpec.IntValue RAID_MIN_GOLEMS;
@@ -132,6 +133,8 @@ public final class Config {
                 .define("dustStorms", true);
         STORY = b.comment("The Foundry story: a buried golem near where each player starts, and radio signals to follow.")
                 .define("story", true);
+        RIVALS = b.comment("Rival garages drive up some mornings to trade, race and duel.")
+                .define("rivals", true);
         RAIDS = b.comment("Raider convoys of rogue golems can attack players' bases at nightfall.")
                 .define("raids", true);
         RAID_CHANCE = b.comment("Chance each night that a player who qualifies is raided (0 to 1).")

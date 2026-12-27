@@ -55,7 +55,7 @@ public class GolemRegistry extends SavedData {
     }
 
     public void update(GolemEntity g) {
-        if (g.isRogue() || g.derelict() > 0) {
+        if (g.isRogue() || g.derelict() > 0 || com.xtrip.golemgarage.rival.Rivals.isVisitor(g)) {
             return;
         }
         String name = g.hasCustomName() && g.getCustomName() != null ? g.getCustomName().getString() : "";

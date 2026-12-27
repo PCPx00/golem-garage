@@ -34,6 +34,18 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> RIG_FAN = reg("rig.fan");
     public static final DeferredHolder<SoundEvent, SoundEvent> RIG_HORN = reg("rig.horn");
 
+    /** One voice per personality, in the order of {@link com.xtrip.golemgarage.entity.Personality}. */
+    private static final java.util.List<DeferredHolder<SoundEvent, SoundEvent>> VOICES = java.util.Arrays
+            .stream(com.xtrip.golemgarage.entity.Personality.values()).map(p -> reg("golem.voice." + p.name().toLowerCase(java.util.Locale.ROOT))).toList();
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_RUST_ROAD = reg("music.rust_road");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_NIGHT_SHIFT = reg("music.night_shift");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_REDLINE = reg("music.redline");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_END_OF_SHIFT = reg("music.end_of_shift");
+
+    public static SoundEvent voice(com.xtrip.golemgarage.entity.Personality p) {
+        return VOICES.get(p.ordinal()).get();
+    }
+
     private static DeferredHolder<SoundEvent, SoundEvent> reg(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(
                 ResourceLocation.fromNamespaceAndPath(GolemGarage.MOD_ID, name)));

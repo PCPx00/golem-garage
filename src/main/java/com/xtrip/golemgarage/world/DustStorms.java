@@ -117,7 +117,10 @@ public final class DustStorms {
     private static void sync(ServerLevel level) {
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
             boolean on = p.level() == level && at(level, p.blockPosition());
-            PacketDistributor.sendToPlayer(p, new com.xtrip.golemgarage.network.StormPayload(on));
+            var storm = new com.xtrip.golemgarage.network.StormPayload(on);
+            if (p.connection.hasChannel(storm)) {
+                PacketDistributor.sendToPlayer(p, storm);
+            }
         }
     }
 }
