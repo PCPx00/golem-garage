@@ -1,6 +1,6 @@
 {
  "title": "Golem Engineer's Manual",
- "subtitle": "Version 0.31.0, by xTrip",
+ "subtitle": "Version 0.32.0, by xTrip",
  "categories": [
   {
    "id": "start",
@@ -10982,6 +10982,233 @@
        "recipe": "golemgarage:scrap",
        "text": "Iron and gravel make 3. Also found in scrapyards and taken from raiders.",
        "title": "Scrap"
+      }
+     ]
+    },
+    {
+     "id": "foundry_story",
+     "title": "The Foundry",
+     "icon": "golemgarage:field_radio",
+     "pages": [
+      {
+       "type": "text",
+       "text": "On your first day, smoke rises not far from you. §lFollow it§r and dig out the golem buried there. Scrap from the barrel and some redstone get him going again. His name is Rusty, he's yours, and he's holding a §lField Radio§r.",
+       "title": "Smoke on the Hill"
+      },
+      {
+       "type": "text",
+       "text": "Hold the radio and it shows the way to the next signal, and how far. Use it to hear what comes next. There are five signals, each with a §lBlack Box§r to play. Raiders jam some of them: deal with them first.",
+       "title": "Five Signals"
+      },
+      {
+       "type": "crafting",
+       "recipe": "golemgarage:field_radio",
+       "text": "If you lose yours: copper, a note block, a lightning rod, scrap and redstone.",
+       "title": "Field Radio"
+      },
+      {
+       "type": "text",
+       "text": "The last signal is the Foundry, and its §lForeman§r is still on shift. Four presses feed its armor and build it more golems while you fight. §lBreak the presses§r, then hit it while it reels. Bring golems, armor and repair kits.",
+       "title": "The Foreman"
+      }
+     ]
+    },
+    {
+     "id": "fighting",
+     "title": "How Golems Fight",
+     "icon": "golemgarage:hammer_arms",
+     "pages": [
+      {
+       "type": "text",
+       "text": "Golems wind up before they swing, so you can see a blow coming and step out of it. Hammers are slowest, claws quickest. §lShield Arms§r block half of the hits that come from the front.",
+       "title": "Weight"
+      },
+      {
+       "type": "table",
+       "rows": [
+        [
+         "Golem Fists",
+         "Uppercut: launches the target."
+        ],
+        [
+         "Grabber Claws",
+         "Grabs the target and throws it."
+        ],
+        [
+         "Hammer Arms",
+         "Ground slam: hurts everything close."
+        ],
+        [
+         "Scythe Arms",
+         "Spins with both blades out."
+        ],
+        [
+         "Shield Arms",
+         "Shield bash: leaves the target dazed."
+        ]
+       ],
+       "title": "Finishing Moves"
+      },
+      {
+       "type": "text",
+       "text": "A golem finishes a fight when its target has only a hit or two left. Rogue golems lose arms and plating as they take damage, and the pieces fly.",
+       "title": "Finishers"
+      }
+     ]
+    },
+    {
+     "id": "memories",
+     "title": "Memories",
+     "icon": "minecraft:writable_book",
+     "pages": [
+      {
+       "type": "text",
+       "text": "Every golem has a name of its own and keeps a §lDiary§r: open its panel and click the Diary tab. It writes down its first day, big fights, breakdowns, road trips and ranks.",
+       "title": "The Diary"
+      },
+      {
+       "type": "text",
+       "text": "A golem that nearly breaks down in a fight keeps a §lscar§r from it, up to five.\n\nGolems that spend time together become §lfriends§r. Some become rivals. Either way they hit 10% harder with the other one watching.",
+       "title": "Scars and Friends"
+      }
+     ]
+    },
+    {
+     "id": "crews",
+     "title": "Crews",
+     "icon": "golemgarage:crew_board",
+     "pages": [
+      {
+       "type": "crafting",
+       "recipe": "golemgarage:crew_board",
+       "text": "Paper, planks, a Rule Card and scrap.",
+       "title": "Crew Board"
+      },
+      {
+       "type": "text",
+       "text": "Set golems to a group with a Golem Linker, then pick that group on a Crew Board. The board shares out the work: §lfarming§r, §lhauling§r and §lguarding§r. No rules needed.",
+       "title": "One Job, Many Hands"
+      },
+      {
+       "type": "text",
+       "text": "Put a chest or barrel within 4 blocks for what they bring in. Farmers need Grabber Claws or Scythe Arms. When monsters come, more of the crew joins the guards. Switch jobs off on the board; take a golem out of the group and its own rules come back.",
+       "title": "Running a Crew"
+      }
+     ]
+    },
+    {
+     "id": "colossus",
+     "title": "The Colossus",
+     "icon": "golemgarage:link_core",
+     "pages": [
+      {
+       "type": "crafting",
+       "recipe": "golemgarage:link_core",
+       "text": "Steel, diamonds, module casings and an Eye of Ender. There's one in Mara's lab too.",
+       "title": "Link Core"
+      },
+      {
+       "type": "text",
+       "text": "Use it with three of your golems within 10 blocks, each with at least four parts. They lock together into a §lColossus§r 7 blocks tall, built from their materials. You ride it.",
+       "title": "Three as One"
+      },
+      {
+       "type": "text",
+       "text": "§lLeft click§r: punch. §lRight click§r: stomp, hurting everything around. §lZ§r (the harpoon key): a beam from the core.\n\nIt has power for 4 minutes of action. Sneak and use it to take it apart. The three golems step out again.",
+       "title": "Driving It"
+      }
+     ]
+    },
+    {
+     "id": "rivals",
+     "title": "Rival Garages",
+     "icon": "minecraft:emerald",
+     "pages": [
+      {
+       "type": "table",
+       "rows": [
+        [
+         "Rust Vultures",
+         "Hammers and rams. Led by Mother Ruin."
+        ],
+        [
+         "Chrome Saints",
+         "Shields and polish. Led by Deacon Shine."
+        ],
+        [
+         "Dune Rats",
+         "Scythes and wheels. Led by Skitter."
+        ]
+       ],
+       "title": "Three Crews"
+      },
+      {
+       "type": "text",
+       "text": "Once you have two golems, one of them parks near you some mornings and stays a few minutes. §lTalk to the boss§r to trade, race or duel. Races and duels cost 8 emeralds each, and the winner takes both stakes.",
+       "title": "Visits"
+      },
+      {
+       "type": "text",
+       "text": "They remember you. Friends sell cheaper and §lsend golems§r when raiders come. Hit one of them, or pick a fight, and the whole crew attacks. If they come to hate you, the next raiders are them.",
+       "title": "Reputation"
+      }
+     ]
+    },
+    {
+     "id": "races",
+     "title": "Races",
+     "icon": "golemgarage:race_flag",
+     "pages": [
+      {
+       "type": "crafting",
+       "recipe": "golemgarage:race_flag",
+       "text": "Wool and sticks make 6.",
+       "title": "Race Flag"
+      },
+      {
+       "type": "crafting",
+       "recipe": "golemgarage:race_board",
+       "text": "Three flags, planks, a map and scrap.",
+       "title": "Race Board"
+      },
+      {
+       "type": "text",
+       "text": "Use flags on the board, then place at least three along the track §lin driving order§r. On the board, choose laps, rivals (up to 3) and the stake.",
+       "title": "Laying a Track"
+      },
+      {
+       "type": "text",
+       "text": "Sit in a rig near the board and start. Friends in rigs nearby race too. A pillar of light marks your next flag, and the arrow at the bottom points to it. First place takes the pot and a §lRace Cup§r. The board keeps the best time.",
+       "title": "Racing"
+      }
+     ]
+    },
+    {
+     "id": "cups",
+     "title": "Arena Cups",
+     "icon": "golemgarage:arena_cup",
+     "pages": [
+      {
+       "type": "text",
+       "text": "Right-click an §lArena Bell§r and start a cup. Up to eight golems within 16 blocks enter, and rival crews fill the draw up to four. They duel until one is left. Sneak + right-click rings a quick bout, as before.",
+       "title": "Cups"
+      },
+      {
+       "type": "text",
+       "text": "You have 30 seconds to §lbet§r. Each bet is 4 emeralds, and the number beside a golem is what it pays: the weaker it looks, the more you win.\n\nEach win is a point in the bell's league, and the cup is 3 more. If your golem wins, it gets an §lArena Cup§r with its name on it.",
+       "title": "Bets and the League"
+      }
+     ]
+    },
+    {
+     "id": "tapes",
+     "title": "Voices and Tapes",
+     "icon": "golemgarage:garage_radio",
+     "pages": [
+      {
+       "type": "text",
+       "text": "The Garage Radio has four tapes of its own among the music discs: §lRust Road§r, §lNight Shift§r, §lRedline§r and §lEnd of Shift§r.\n\nGolems talk in a voice that fits their personality. Cheerful, grumpy, lazy, brave and curious golems all sound different.",
+       "title": "Listen"
       }
      ]
     },

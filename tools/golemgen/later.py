@@ -176,7 +176,7 @@ ICONS["field_radio"] = icon_field_radio
 
 BLOCKS = [story_blocks]
 
-# ================================================================== 0.33: memories
+# ================================================================== 0.32: memories
 STRINGS.update({
     "screen.golemgarage.golem.diary_tab": "Diary",
     "screen.golemgarage.diary.life": "Life so far",
@@ -214,7 +214,7 @@ STRINGS.update({
     "golemgarage.diary.duel_lost": "%s beat me in the arena. Next time.",
 })
 
-# ================================================================== 0.34: crews and the Colossus
+# ================================================================== 0.32: crews and the Colossus
 NAMES.update({"block.%s.crew_board": "Crew Board", "item.%s.link_core": "Link Core", "entity.%s.colossus": "Colossus"})
 STRINGS.update({
     "screen.golemgarage.crew.farm": "Farming: %s", "screen.golemgarage.crew.haul": "Hauling: %s",
@@ -299,7 +299,7 @@ def icon_link_core():
 ICONS["link_core"] = icon_link_core
 
 
-# ================================================================== 0.35: rival garages, races and cups
+# ================================================================== 0.32: rival garages, races and cups
 NAMES.update({"block.%s.race_board": "Race Board", "block.%s.race_flag": "Race Flag", "block.%s.race_cup": "Race Cup",
               "block.%s.arena_cup": "Arena Cup"})
 STRINGS.update({

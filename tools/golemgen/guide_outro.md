@@ -291,6 +291,58 @@ things, and they can't be hurt.
 Every piece is crafted from a few everyday items (wool, leather, dyes, feathers and so on); JEI and the manual show
 each recipe.
 
+## The Foundry story
+
+On your first day in a world, smoke rises near you. Follow it, dig out the buried golem, patch him with scrap and
+redstone, and Rusty is yours. He holds a **Field Radio** that points to five signals, one after another: the Relay, a
+lost convoy, Mara's lab, a graveyard of Titans and the Foundry. Play the Black Box at each.
+
+The Foundry's **Foreman** builds golems while you fight it. The four presses in the corners feed its armor (it takes
+40% of normal damage while any still stand) and make its golems. Break all four, then hit it while it reels.
+
+## Fighting
+
+Golems wind up before they swing and can block; Shield Arms block half of what comes from the front. When a target has
+a hit or two left they use a finishing move:
+
+| Arms | Finisher |
+|---|---|
+| Golem Fists | Uppercut that launches the target |
+| Grabber Claws | Grabs the target and throws it |
+| Hammer Arms | Ground slam that hurts everything close |
+| Scythe Arms | Full spin with both blades |
+| Shield Arms | Shield bash that dazes |
+
+## Diaries, scars and friends
+
+The **Diary** tab in a golem's panel lists what it has been through, its friends and its rivals. A golem that nearly
+breaks down keeps a scar. Friends and rivals both hit 10% harder when the other is within 12 blocks.
+
+## Crews
+
+Set golems to a group with the Golem Linker, then choose that group on a **Crew Board**. The board gives each of them
+a role (farmer, hauler, guard or resting) and changes roles as work comes up. Put a chest or barrel within 4 blocks of
+the board. Golems that leave the group go back to their own rules.
+
+## The Colossus
+
+Use a **Link Core** with three of your golems within 10 blocks (four or more parts each) and they join into a giant you
+ride: left click punches, right click stomps, Z fires a beam. It has 4 minutes of power. Sneak + use takes it apart.
+
+## Rival garages
+
+The **Rust Vultures**, **Chrome Saints** and **Dune Rats** visit some mornings once you have two golems. Talk to the
+boss (the one with the name) to trade, race or duel for 8 emeralds each. Winning, losing with grace and trading raise
+your standing. At 40 they are friends: they send two golems each when you're raided and sell Link Cores. Insulting or
+hitting them lowers it. At -30 they become your raiders.
+
+## Races and cups
+
+- **Race Board and Race Flags:** use flags on the board, place three or more in driving order, sit in a rig and start.
+  Up to 9 laps, 3 rivals and a stake of 32 emeralds each. Rivals out of sight keep racing.
+- **Arena cups:** right-click an Arena Bell. Up to eight golems enter, rivals fill the draw to four, and you can bet for
+  30 seconds. Losing golems are repaired. Sneak + right-click still rings a quick bout.
+
 ## Multiplayer
 
 Golems and cubs belong to the player who placed them. Other players can't open, edit, link, paint or pick them up
@@ -313,6 +365,8 @@ how many golems each player has out.
 | give &lt;players&gt; cub [color] | operators | a cub in any dye color |
 | repair &lt;golems&gt; | operators | full repair, health and power |
 | owner &lt;golems&gt; &lt;player&gt; | operators | hands golems to another player |
+| story &lt;0-6&gt; | operators | jumps your Foundry story to a chapter |
+| rival &lt;1-3&gt; | operators | calls a rival garage: 1 Vultures, 2 Saints, 3 Rats |
 | count | operators | golems on the server, by owner |
 | purge &lt;player&gt; | operators | removes all of a player's golems, even unloaded ones |
 | debug &lt;golem&gt; | operators | parts, links, rules and recent activity |
@@ -346,6 +400,8 @@ how many golems each player has out.
 | magnetRange | 3 | how far a cub's item magnet reaches (0 = off) |
 | maxCubsPerPlayer | 0 | cubs one player can have out (0 = no limit) |
 | giveManualOnJoin | true | new players get the manual |
+| story | true | the Foundry story: the buried golem and the radio signals |
+| rivals | true | rival garages visit |
 | playerCommands | true | players can use the /golemgarage player commands |
 | recallCooldownSeconds | 60 | wait between recalls (operators skip it) |
 
@@ -368,7 +424,7 @@ the Friendly Creatures slider).
 - **Sounds:** soft footsteps (feet, wheels or treads), a quiet whirr while working, gentle beeps, and hurt, attack and
   breakdown sounds; the Garage hums, zaps and chimes; cubs chirp. Golem sounds fade out within 12 blocks and get
   quieter when many golems are close together, so a busy base stays calm. All have subtitles.
-- **Advancements:** a Golem Garage tab with 19 goals, from placing your first golem to dressing a cub in a matching
+- **Advancements:** a Golem Garage tab with 49 goals, from placing your first golem to dressing a cub in a matching
   set and having a golem take down a Warden.
 - **JEI:** part materials, golem builds and cub colors each show separately, every item has an info page, and the
   Garage Controller shows Garage Repair recipes.

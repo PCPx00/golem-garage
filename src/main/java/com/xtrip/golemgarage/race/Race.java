@@ -310,7 +310,7 @@ public final class Race {
         RigEntity rig = x.rig;
         rig.getPersistentData().putBoolean("GGParked", false);
         double behind = racers.stream().filter(o -> o.player != null).mapToDouble(this::left).min().orElse(left(x)) - left(x);
-        float pace = 1.62f * x.skill * (behind < -9000 ? 1.12f : behind > 15000 ? 0.86f : 1f);
+        float pace = 1.12f * x.skill * (behind < -9000 ? 1.12f : behind > 15000 ? 0.8f : 1f);
         if (ticks % 5 == 0 || rig.getNavigation().isDone()) {
             Vec3 step = RogueMarchGoal.hop(rig, next(x), 16);
             rig.getNavigation().moveTo(step.x, step.y, step.z, pace);

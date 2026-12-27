@@ -2,6 +2,55 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.32.0
+
+The biggest update so far: a story, better fights, golems with memories, crews, a giant you can drive, rival garages,
+races, arena cups and music.
+
+### New: the Foundry story
+- Smoke rises near you on your first day, or the first time you load an existing world. Dig out the buried golem, fix him, and Rusty is yours.
+- His Field Radio leads to five places, each with a tape to play, and ends at the Foundry.
+- The Foreman boss builds golems during the fight. Break its four presses to stop it.
+
+### New: fighting with weight
+- Golems wind up, swing, block and lean into it. Each kind of arms has its own finishing move.
+- Rogue golems lose arms and plating as you hit them, and the pieces fly off.
+
+### New: golems remember
+- Every golem has a name and a Diary tab: first day, big fights, breakdowns, road trips and ranks.
+- Close calls leave scars you can see. Golems make friends and rivals, and fight harder near them.
+
+### New: crews and the Colossus
+- Crew Board: a group of golems shares farming, hauling and guarding with no rules to write.
+- Link Core: three golems lock together into a Colossus 7 blocks tall that you drive. It punches, stomps and
+  fires a beam.
+
+### New: rival garages
+- The Rust Vultures, Chrome Saints and Dune Rats visit to trade, race and duel.
+- They remember how you treat them. Friends send help against raiders; enemies are the raiders.
+
+### New: races and arena cups
+- Race Board and Race Flags: lay out your own track, set laps, rivals and stake, and win a Race Cup.
+- The Arena Bell now opens a menu. Cups take up to eight golems, with betting, a league table and an Arena Cup for
+  the winner. Sneak + right-click still rings a quick bout.
+
+### New: sound
+- Four tapes for the Garage Radio, and a theme for the Foreman fight.
+- Golems talk, with a different voice for each personality.
+
+### Fixed
+- **Rigs could launch or kill nearby mobs when they loaded in**, and sometimes crash the game.
+- Golems picking up items could stop just short of one and stand there. They now take the last step, and skip items
+  they can't get to.
+- Golems nearby no longer join in someone else's arena bout.
+- Boss health bars show for everyone near the fight, whenever they arrive.
+- Rank chevrons no longer cover a golem's name.
+- Fake players from other mods no longer cause an error when they log in.
+
+### Also
+- 33 automatic in-game tests (18 before). New manual pages and advancements for everything above.
+- Spanish, German and Chinese texts for all of it. The in-game manual itself is still in English.
+
 ## 0.31.0
 
 A full check of the mod's code, with every fix below covered by an automatic in-game test or checked in the game.

@@ -275,8 +275,15 @@ public class GolemEntity extends PathfinderMob {
     @Override
     public void startSeenByPlayer(net.minecraft.server.level.ServerPlayer player) {
         super.startSeenByPlayer(player);
-        if (isBoss()) {
+        watchBoss(player);
+    }
+
+    /** Checked again as it goes: a boss can get its title just after players first see it, and the Foreman sleeps at first. */
+    private void watchBoss(net.minecraft.server.level.ServerPlayer player) {
+        if (isBoss() && !isNoAi() && player.distanceToSqr(this) < 64 * 64) {
             bossBar().addPlayer(player);
+        } else if (titanBar != null) {
+            titanBar.removePlayer(player);
         }
     }
 
@@ -774,6 +781,9 @@ public class GolemEntity extends PathfinderMob {
             setFlag(FLAG_ROGUE, isRogue());
             setFlag(FLAG_VISITOR, com.xtrip.golemgarage.rival.Rivals.isVisitor(this));
             setFlag(FLAG_FOREMAN, isForeman());
+            if (isBoss() && level() instanceof ServerLevel sl) {
+                sl.players().forEach(this::watchBoss);
+            }
         }
         if (derelict() > 0 || com.xtrip.golemgarage.rival.Rivals.leaving(this)) {
             return;

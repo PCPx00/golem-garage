@@ -256,4 +256,114 @@ def decor():
     ])
 
 
-EXTRA = [rig_variants, gadgets, road_trips, arena, decor, finds, cards, raids, veterans, horn, workshop]
+def story():
+    return entry("foundry_story", "The Foundry", MODID + ":field_radio", [
+        text("On your first day, smoke rises not far from you. " + B("Follow it") + " and dig out the golem buried "
+             "there. Scrap from the barrel and some redstone get him going again. His name is Rusty, he's yours, and "
+             "he's holding a " + B("Field Radio") + ".", "Smoke on the Hill"),
+        text("Hold the radio and it shows the way to the next signal, and how far. Use it to hear what comes next. "
+             "There are five signals, each with a " + B("Black Box") + " to play. Raiders jam some of them: deal "
+             "with them first.", "Five Signals"),
+        craft(MODID + ":field_radio", "If you lose yours: copper, a note block, a lightning rod, scrap and redstone.", "Field Radio"),
+        text("The last signal is the Foundry, and its " + B("Foreman") + " is still on shift. Four presses feed its "
+             "armor and build it more golems while you fight. " + B("Break the presses") + ", then hit it while it "
+             "reels. Bring golems, armor and repair kits.", "The Foreman"),
+    ])
+
+
+def fighting():
+    return entry("fighting", "How Golems Fight", MODID + ":hammer_arms", [
+        text("Golems wind up before they swing, so you can see a blow coming and step out of it. Hammers are slowest, "
+             "claws quickest. " + B("Shield Arms") + " block half of the hits that come from the front.", "Weight"),
+        table([
+            ("Golem Fists", "Uppercut: launches the target."),
+            ("Grabber Claws", "Grabs the target and throws it."),
+            ("Hammer Arms", "Ground slam: hurts everything close."),
+            ("Scythe Arms", "Spins with both blades out."),
+            ("Shield Arms", "Shield bash: leaves the target dazed."),
+        ], "Finishing Moves"),
+        text("A golem finishes a fight when its target has only a hit or two left. Rogue golems lose arms and plating "
+             "as they take damage, and the pieces fly.", "Finishers"),
+    ])
+
+
+def memories():
+    return entry("memories", "Memories", "minecraft:writable_book", [
+        text("Every golem has a name of its own and keeps a " + B("Diary") + ": open its panel and click the Diary "
+             "tab. It writes down its first day, big fights, breakdowns, road trips and ranks.", "The Diary"),
+        text("A golem that nearly breaks down in a fight keeps a " + B("scar") + " from it, up to five.\n\n"
+             "Golems that spend time together become " + B("friends") + ". Some become rivals. Either way they hit "
+             "10% harder with the other one watching.", "Scars and Friends"),
+    ])
+
+
+def crews():
+    return entry("crews", "Crews", MODID + ":crew_board", [
+        craft(MODID + ":crew_board", "Paper, planks, a Rule Card and scrap.", "Crew Board"),
+        text("Set golems to a group with a Golem Linker, then pick that group on a Crew Board. The board shares out "
+             "the work: " + B("farming") + ", " + B("hauling") + " and " + B("guarding") + ". No rules needed.", "One Job, Many Hands"),
+        text("Put a chest or barrel within 4 blocks for what they bring in. Farmers need Grabber Claws or Scythe "
+             "Arms. When monsters come, more of the crew joins the guards. Switch jobs off on the board; take a "
+             "golem out of the group and its own rules come back.", "Running a Crew"),
+    ])
+
+
+def colossus():
+    return entry("colossus", "The Colossus", MODID + ":link_core", [
+        craft(MODID + ":link_core", "Steel, diamonds, module casings and an Eye of Ender. There's one in Mara's lab too.", "Link Core"),
+        text("Use it with three of your golems within 10 blocks, each with at least four parts. They lock together "
+             "into a " + B("Colossus") + " 7 blocks tall, built from their materials. You ride it.", "Three as One"),
+        text(B("Left click") + ": punch.\n" + B("Right click") + ": stomp, hurting everything around.\n" + B("Z")
+             + " (the harpoon key): a beam from the core.\n\nIt has power for 4 minutes of action. Sneak and use it to take it "
+             "apart. The three golems step out again.", "Driving It"),
+    ])
+
+
+def rivals():
+    return entry("rivals", "Rival Garages", "minecraft:emerald", [
+        table([
+            ("Rust Vultures", "Hammers and rams. Led by Mother Ruin."),
+            ("Chrome Saints", "Shields and polish. Led by Deacon Shine."),
+            ("Dune Rats", "Scythes and wheels. Led by Skitter."),
+        ], "Three Crews"),
+        text("Once you have two golems, one of them parks near you some mornings and stays a few minutes. "
+             + B("Talk to the boss") + " to trade, race or duel. Races and duels cost 8 emeralds each, and the winner "
+             "takes both stakes.", "Visits"),
+        text("They remember you. Friends sell cheaper and " + B("send golems") + " when raiders come. Hit one of "
+             "them, or pick a fight, and the whole crew attacks. If they come to hate you, the next raiders are "
+             "them.", "Reputation"),
+    ])
+
+
+def races():
+    return entry("races", "Races", MODID + ":race_flag", [
+        craft(MODID + ":race_flag", "Wool and sticks make 6.", "Race Flag"),
+        craft(MODID + ":race_board", "Three flags, planks, a map and scrap.", "Race Board"),
+        text("Use flags on the board, then place at least three along the track " + B("in driving order") + ". On the "
+             "board, choose laps, rivals (up to 3) and the stake.", "Laying a Track"),
+        text("Sit in a rig near the board and start. Friends in rigs nearby race too. A pillar of light marks your "
+             "next flag, and the arrow at the bottom points to it. First place takes the pot and a " + B("Race Cup")
+             + ". The board keeps the best time.", "Racing"),
+    ])
+
+
+def cups():
+    return entry("cups", "Arena Cups", MODID + ":arena_cup", [
+        text("Right-click an " + B("Arena Bell") + " and start a cup. Up to eight golems within 16 blocks enter, and "
+             "rival crews fill the draw up to four. They duel until one is left. Sneak + right-click rings a quick bout, "
+             "as before.", "Cups"),
+        text("You have 30 seconds to " + B("bet") + ". Each bet is 4 emeralds, and the number beside a golem is what "
+             "it pays: the weaker it looks, the more you win.\n\nEach win is a point in the bell's league, and the "
+             "cup is 3 more. If your golem wins, it gets an " + B("Arena Cup") + " with its name on it.", "Bets and the League"),
+    ])
+
+
+def radio_tapes():
+    return entry("tapes", "Voices and Tapes", MODID + ":garage_radio", [
+        text("The Garage Radio has four tapes of its own among the music discs: " + B("Rust Road") + ", " + B("Night Shift")
+             + ", " + B("Redline") + " and " + B("End of Shift") + ".\n\nGolems talk in a voice that fits their "
+             "personality. Cheerful, grumpy, lazy, brave and curious golems all sound different.", "Listen"),
+    ])
+
+
+EXTRA = [story, fighting, memories, crews, colossus, rivals, races, cups, radio_tapes, rig_variants, gadgets, road_trips, arena, decor, finds, cards, raids, veterans, horn, workshop]
