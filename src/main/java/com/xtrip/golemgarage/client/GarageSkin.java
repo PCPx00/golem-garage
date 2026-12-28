@@ -47,14 +47,17 @@ final class GarageSkin {
 
     /** The tiles a Garage style uses for each part of its skin (see tools/golemgen/vehicles.py style_tiles). */
     record Palette(int floor, int floorCorner, int ceiling, int ceilingBeam, int pillar, int kick, int plates, int vent,
-                   int brick, int sheet, int outer, int outerPillar, int outerBase, int outerBand, int roof, int frame) {
+                   int brick, int sheet, int outer, int outerBase, int outerBand, int roof, int frame) {
     }
 
     static final Palette WASTELAND = new Palette(CONCRETE, GRATE, PLANKS, BEAM_PLANKS, PILLAR, KICK, PLATES, VENT,
-            BRICK, CORRUGATED, OUTER, OUTER_PILLAR, RUST, OUTER_HAZARD, ROOF, PILLAR);
-    static final Palette SHOWROOM = new Palette(45, 45, 46, 46, 44, 48, 43, 43, 43, 43, 47, 44, 49, 48, 49, 44);
-    static final Palette BUNKER = new Palette(52, GRATE, 51, 51, 51, 54, 51, VENT, 50, 50, 53, 51, 50, 54, 55, 51);
-    static final Palette BARN = new Palette(58, 58, 60, 61, 61, 61, 60, 60, 60, 60, 56, 57, 61, 57, 59, 57);
+            BRICK, CORRUGATED, GarageShell.IRON, RUST, GarageShell.IRON, ROOF, PILLAR);
+    static final Palette SHOWROOM = new Palette(45, 45, 46, 46, GarageShell.GRAPHITE, GarageShell.GRAPHITE, GarageShell.CLAD, GarageShell.CLAD,
+            GarageShell.CLAD, GarageShell.CLAD, GarageShell.CLAD, GarageShell.GRAPHITE, GarageShell.CLAD, GarageShell.GRAPHITE, GarageShell.DARK);
+    static final Palette BUNKER = new Palette(52, GRATE, 51, 51, 51, 54, 51, VENT, 50, 50, GarageShell.CAMO, GarageShell.CONCRETE,
+            GarageShell.CAMO, GarageShell.CONCRETE, 51);
+    static final Palette BARN = new Palette(58, 58, 60, 61, 61, 61, 60, 60, 60, 60, GarageShell.BARN_RED, GarageShell.STONE,
+            GarageShell.BARN_RED, GarageShell.SHINGLE, GarageShell.WHITE);
 
     static Palette palette(com.xtrip.golemgarage.block.GarageStyle style) {
         return switch (style) {
@@ -66,7 +69,7 @@ final class GarageSkin {
     }
 
     private static final float EPS = 0.004f;
-    private static final int REBUILD_TICKS = 20;
+    private static final int REBUILD_TICKS = 20, SHELL_TICKS = 60;
     private static final float PANEL_TICKS = 14f;
     private static final float WAVE = 4.5f;
 
@@ -79,6 +82,8 @@ final class GarageSkin {
         BlockPos min;
         BlockPos max;
         final List<Face> faces = new ArrayList<>();
+        GarageShell shell;
+        long shellAt;
     }
 
     private static final Map<GarageControllerBlockEntity, Cache> CACHE = new WeakHashMap<>();
@@ -106,6 +111,11 @@ final class GarageSkin {
                 || !garage.getBayMin().equals(c.min) || !garage.getBayMax().equals(c.max) || c.style != garage.style()) {
             build(c, garage, level);
             c.builtAt = now;
+            if (c.shell == null || now - c.shellAt >= SHELL_TICKS || now < c.shellAt || c.shell.style != garage.style()
+                    || c.shell.h != garage.getBayMax().getY() - garage.getBayMin().getY() + 1) {
+                c.shell = shellOf(garage, level);
+                c.shellAt = now;
+            }
         }
         return c;
     }
@@ -165,7 +175,7 @@ final class GarageSkin {
                     if (d == Direction.DOWN) {
                         continue;
                     }
-                    tile = d == Direction.UP ? pal.roof() : outerWall(pal, p, d, sMin, sMax, min, max);
+                    tile = d == Direction.UP ? pal.roof() : outerWall(pal, p, d, min, max);
                 } else {
                     continue;
                 }
@@ -196,20 +206,14 @@ final class GarageSkin {
         return p.getY() == max.getY() - 1 && max.getY() - min.getY() >= 3 ? pal.brick() : pal.sheet();
     }
 
-    /** Outside: rusty pillars at the corners and every third block, a hazard band at the base, ribbed sheet above. */
-    private static int outerWall(Palette pal, BlockPos p, Direction d, BlockPos sMin, BlockPos sMax, BlockPos min, BlockPos max) {
-        boolean alongX = d.getAxis() == Direction.Axis.Z;
-        int a = alongX ? p.getX() : p.getZ();
-        int a0 = alongX ? sMin.getX() : sMin.getZ();
-        int a1 = alongX ? sMax.getX() : sMax.getZ();
-        if (a == a0 || a == a1 || (a - a0) % 3 == 0 && a1 - a >= 2) {
-            return pal.outerPillar();
-        }
+    /** Outside, the shell brings the posts and trim, so the wall itself stays plain; scrap iron is a patchwork. */
+    private static int outerWall(Palette pal, BlockPos p, Direction d, BlockPos min, BlockPos max) {
         if (p.getY() < min.getY() || p.getY() > max.getY()) {
-            return pal.outerBase();
+            return p.getY() > max.getY() ? pal.outer() : pal.outerBase();
         }
-        if (p.getY() == min.getY()) {
-            return pal.outerBand();
+        if (pal == WASTELAND) {
+            int along = d.getAxis() == Direction.Axis.Z ? p.getX() : p.getZ();
+            return Math.floorMod(Math.floorDiv(along, 2) * 7 + Math.floorDiv(p.getY(), 3) * 5 + d.ordinal(), 5) == 0 ? GarageShell.RUSTED : GarageShell.IRON;
         }
         return pal.outer();
     }
@@ -236,10 +240,124 @@ final class GarageSkin {
             face(vc, p, f.x + 0.5f + f.dir.getStepX() * off, f.y + 0.5f + f.dir.getStepY() * off,
                     f.z + 0.5f + f.dir.getStepZ() * off, f.dir, 0.5f * e, f.tile, f.light);
         }
+        float raised = Mth.clamp((since - propsAt(garage) + 6) / 16f, 0f, 1f);
+        if (raised > 0f) {
+            shell(c, garage, blocks, level, easeOut(raised), pose, buffers);
+        }
         float props = Mth.clamp((since - propsAt(garage)) / 10f, 0f, 1f);
         if (props > 0f) {
             props(garage, blocks, time, easeOut(props), pose, buffers);
         }
+    }
+
+    /** Moves the pose into the shell's room space: x along the front wall, z into the room, 0 at the floor. */
+    static void toRoom(GarageControllerBlockEntity garage, PoseStack pose) {
+        BlockPos o = garage.getBlockPos(), min = garage.getBayMin(), max = garage.getBayMax();
+        net.minecraft.world.phys.Vec3 f = front(garage.inward(), min, max);
+        pose.translate(f.x - o.getX(), f.y - o.getY(), f.z - o.getZ());
+        pose.mulPose(Axis.YP.rotationDegrees(-garage.inward().toYRot()));
+    }
+
+    /** The middle of the front wall's outer face, at the floor. */
+    private static net.minecraft.world.phys.Vec3 front(Direction in, BlockPos min, BlockPos max) {
+        double x = (min.getX() + max.getX() + 1) / 2.0, z = (min.getZ() + max.getZ() + 1) / 2.0;
+        return switch (in) {
+            case EAST -> new net.minecraft.world.phys.Vec3(min.getX() - 1, min.getY(), z);
+            case WEST -> new net.minecraft.world.phys.Vec3(max.getX() + 2, min.getY(), z);
+            case NORTH -> new net.minecraft.world.phys.Vec3(x, min.getY(), max.getZ() + 2);
+            default -> new net.minecraft.world.phys.Vec3(x, min.getY(), min.getZ() - 1);
+        };
+    }
+
+    private static GarageShell shellOf(GarageControllerBlockEntity garage, Level level) {
+        BlockPos min = garage.getBayMin(), max = garage.getBayMax();
+        Direction in = garage.inward(), r = in.getCounterClockWise();
+        boolean alongX = r.getAxis() == Direction.Axis.X;
+        int sx = max.getX() - min.getX() + 1, sz = max.getZ() - min.getZ() + 1, h = max.getY() - min.getY() + 1;
+        int w = alongX ? sx : sz, d = alongX ? sz : sx;
+        net.minecraft.world.phys.Vec3 f = front(in, min, max);
+        return new GarageShell(garage.style(), w, d, h, new GarageShell.Room() {
+            private BlockPos block(float x, float y, float z) {
+                return BlockPos.containing(f.x + r.getStepX() * x + in.getStepX() * z, f.y + y, f.z + r.getStepZ() * x + in.getStepZ() * z);
+            }
+
+            private BlockPos cell(int side, int i, int y) {
+                return switch (side) {
+                    case GarageShell.FRONT -> block(i - w / 2f + 0.5f, y + 0.5f, 0.5f);
+                    case GarageShell.BACK -> block(i - w / 2f + 0.5f, y + 0.5f, d + 1.5f);
+                    case GarageShell.LEFT -> block(-w / 2f - 0.5f, y + 0.5f, i + 1.5f);
+                    default -> block(w / 2f + 0.5f, y + 0.5f, i + 1.5f);
+                };
+            }
+
+            @Override
+            public boolean filled(int side, int i, int y) {
+                BlockPos p = cell(side, i, y);
+                return level.getBlockState(p).isSolidRender(level, p);
+            }
+
+            @Override
+            public int at(int side, int i, int y) {
+                BlockPos p = cell(side, i, y);
+                BlockState s = level.getBlockState(p);
+                return s.getBlock() instanceof GarageDoorBlock ? 2 : s.getBlock() instanceof GarageControllerBlock ? 3
+                        : s.isSolidRender(level, p) ? 0 : 1;
+            }
+
+            @Override
+            public int light(float x, float y, float z) {
+                BlockPos p = block(x, y, z);
+                for (int k = 0; k < 3 && level.getBlockState(p).isSolidRender(level, p); k++) {
+                    p = p.above();
+                }
+                return LevelRenderer.getLightColor(level, p);
+            }
+
+            @Override
+            public float entry() {
+                BlockPos c = garage.getBlockPos();
+                return (float) ((c.getX() + 0.5 - f.x) * r.getStepX() + (c.getZ() + 0.5 - f.z) * r.getStepZ());
+            }
+
+            @Override
+            public boolean roofRoom() {
+                for (BlockPos p : BlockPos.betweenClosed(min.offset(-1, h + 1, -1), max.offset(1, 3, 1))) {
+                    BlockState s = level.getBlockState(p);
+                    if (!s.isAir() && !s.canBeReplaced()) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }, false);
+    }
+
+    /** The roof and trim, lowered into place once the panels are on. */
+    private static void shell(Cache c, GarageControllerBlockEntity garage, BlockRenderDispatcher blocks, Level level, float s,
+                              PoseStack pose, MultiBufferSource buffers) {
+        if (c.shell == null) {
+            return;
+        }
+        GarageShell sh = c.shell;
+        pose.pushPose();
+        toRoom(garage, pose);
+        sh.draw(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEX)), (1 - s) * 2.5f);
+        if (sh.style == com.xtrip.golemgarage.block.GarageStyle.WASTELAND && s >= 1f) {
+            // Spikes along the high edge of the roof.
+            boolean roof = sh.peak > sh.top;
+            float y = roof ? sh.top + 1.42f : sh.top + 0.1f, z = roof ? -0.42f : 0.2f;
+            int light = LevelRenderer.getLightColor(level, garage.getBayMax().above(3));
+            for (float x = -sh.a - (roof ? 0.35f : 0); x <= sh.a + 0.4f; x += 0.8f) {
+                float k = 0.55f + 0.18f * Mth.sin(x * 5.3f);
+                pose.pushPose();
+                pose.translate(x, y - 0.03f, z);
+                pose.scale(k, k, k);
+                pose.translate(-0.5, 0, -0.5);
+                blocks.renderSingleBlock(Blocks.POINTED_DRIPSTONE.defaultBlockState(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
+                pose.popPose();
+            }
+        }
+        pose.popPose();
     }
 
     private static float easeOut(float t) {
@@ -342,29 +460,6 @@ final class GarageSkin {
             }
         }
 
-        // Spikes along the roof edge.
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        int top = max.getY() + 2;
-        BlockState spike = Blocks.POINTED_DRIPSTONE.defaultBlockState();
-        for (int x = min.getX() - 1; x <= max.getX() + 1; x++) {
-            for (int z = min.getZ() - 1; z <= max.getZ() + 1; z++) {
-                boolean edge = x == min.getX() - 1 || x == max.getX() + 1 || z == min.getZ() - 1 || z == max.getZ() + 1;
-                if (!edge || ((x + z) & 1) != 0) {
-                    continue;
-                }
-                m.set(x, top, z);
-                if (!level.getBlockState(m).isAir() || !level.getBlockState(m.below()).isSolidRender(level, m.below())) {
-                    continue;
-                }
-                pose.pushPose();
-                pose.translate(x - origin.getX() + 0.5, top - origin.getY(), z - origin.getZ() + 0.5);
-                pose.scale(0.8f * s, 0.9f * s, 0.8f * s);
-                pose.translate(-0.5, 0, -0.5);
-                blocks.renderSingleBlock(spike, pose, buffers, LevelRenderer.getLightColor(level, m), OverlayTexture.NO_OVERLAY);
-                pose.popPose();
-            }
-        }
-
         // Exhaust stack on the far roof corner (its smoke comes from the controller's client tick).
         BlockPos stack = garage.exhaustBase();
         if (stack != null && level.getBlockState(stack).isAir()) {
@@ -373,9 +468,11 @@ final class GarageSkin {
             int sl = LevelRenderer.getLightColor(level, stack);
             vc = buffers.getBuffer(RenderType.entityCutoutNoCull(TEX));
             p = pose.last();
-            box(vc, p, sx - 0.3f, sy, sz - 0.3f, sx + 0.3f, sy + 0.3f, sz + 0.3f, RUST, RUST, sl);
-            box(vc, p, sx - 0.17f, sy, sz - 0.17f, sx + 0.17f, sy + hgt, sz + 0.17f, SOOT, SOOT, sl);
-            box(vc, p, sx - 0.22f, sy + hgt - 0.12f, sz - 0.22f, sx + 0.22f, sy + hgt, sz + 0.22f, RUST, SOOT, sl);
+            boolean clean = garage.style() == com.xtrip.golemgarage.block.GarageStyle.SHOWROOM;
+            int foot = clean ? GarageShell.DARK : RUST, pipe = clean ? GarageShell.GRAPHITE : SOOT;
+            box(vc, p, sx - 0.3f, sy, sz - 0.3f, sx + 0.3f, sy + 0.3f, sz + 0.3f, foot, foot, sl);
+            box(vc, p, sx - 0.17f, sy, sz - 0.17f, sx + 0.17f, sy + hgt, sz + 0.17f, pipe, pipe, sl);
+            box(vc, p, sx - 0.22f, sy + hgt - 0.12f, sz - 0.22f, sx + 0.22f, sy + hgt, sz + 0.22f, foot, SOOT, sl);
         }
 
         // The working parts: car, hoist trolley, gears, gauge, fan and grinder.

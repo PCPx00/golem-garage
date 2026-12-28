@@ -2,6 +2,29 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.33.0
+
+New buildings and a new screen for the Golem Garage.
+
+### New: garages look like real buildings
+- Every style has a proper shape now: corner posts, a foundation, and frames around windows and doors.
+- **Wasteland:** patched scrap iron under a sloping roof, with a water tank, tyres, spikes and a string of bulbs.
+- **Showroom:** white cladding, a deep roof edge with light strips, and an entrance canopy.
+- **Bunker:** buttresses, battlements, sandbags, a blast hood, searchlights and a turning radar.
+- **Barn:** a shingled barn roof with a hayloft, a cupola and a golem weather vane that swings in the wind.
+- Each style has its own sign colors. Finished garages in your world change by themselves; nothing needs rebuilding.
+- If something is built right on top of a Wasteland or Barn garage, it keeps a flat roof.
+
+### New: the Garage screen
+- A 3D model of your garage that you can drag to turn. It changes as you change the size or style.
+- Styles are picked from little buildings, and **you can restyle a finished garage** with one click.
+- Size sliders, and a bar for each kind of block showing what you have and what's short.
+- A Garage page: the golem being repaired and the time left, repair speed, power, and showcase golems.
+
+### Changed
+- Auto Build fits Garage Doors in the doorway if you carry a full set (always in creative). Otherwise it's walled up as
+  before.
+
 ## 0.32.1
 
 Charging golems now just works.

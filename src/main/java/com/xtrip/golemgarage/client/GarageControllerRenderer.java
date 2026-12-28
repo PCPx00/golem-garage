@@ -396,14 +396,15 @@ public class GarageControllerRenderer implements BlockEntityRenderer<GarageContr
         // Outside: a neon sign on the wall above the controller.
         pose.pushPose();
         faceWall(pose, out, 2.05f);
-        // A rusty scrap-metal board, bolted on, with flickering fire-orange neon.
+        // A board that suits the building, with flickering neon.
+        SignLook look = SignLook.of(garage.style());
         GarageSkin.box(buffers.getBuffer(RenderType.entityCutoutNoCull(GarageSkin.TEX)), pose.last(),
-                -1.5f, -0.52f, 0.004f, 1.5f, 0.52f, 0.055f, GarageSkin.SIGN, GarageSkin.RUST, 0xD000D0);
+                -1.5f, -0.52f, 0.004f, 1.5f, 0.52f, 0.055f, look.board, look.edge, 0xD000D0);
         float neon = flickerOn ? 0.8f + 0.2f * Mth.sin(time * 0.9f) * Mth.sin(time * 0.31f) : 0.12f;
         frame(buffers.getBuffer(GlowRenderType.GLOW), pose.last().pose(), -1.4f, -0.45f, 1.4f, 0.45f, 0.06f, 0.035f,
-                1f * neon, 0.42f * neon, 0.1f * neon, 0.9f);
+                (look.lit >> 16 & 255) / 255f * neon, (look.lit >> 8 & 255) / 255f * neon, (look.lit & 255) / 255f * neon, 0.9f);
         text(pose, buffers, Component.translatable("golemgarage.sign.title"), 0f, 0.1f, 2.5f, 0.06f,
-                flickerOn ? 0xFF8A2A : 0x4A2410, flickerOn ? 0x5A1400 : 0x1A0A04);
+                flickerOn ? look.lit : 0x3A3436, flickerOn ? look.halo : 0x120E10);
         Component status = busy ? Component.translatable("golemgarage.sign.repairing", pct)
                 : Component.translatable("golemgarage.sign.open_tier", Component.translatable("golemgarage.tier." + garage.tier()));
         boolean blink = !busy || ((int) (time / 10)) % 2 == 0;
@@ -430,6 +431,18 @@ public class GarageControllerRenderer implements BlockEntityRenderer<GarageContr
             beacon(pose, buffers, 0f, 1.05f, 0.12f, time + 20);
         }
         pose.popPose();
+    }
+
+    /** The sign's board and the colour of its neon, by style. */
+    private record SignLook(int board, int edge, int lit, int halo) {
+        static SignLook of(com.xtrip.golemgarage.block.GarageStyle s) {
+            return switch (s) {
+                case SHOWROOM -> new SignLook(GarageShell.DARK, GarageShell.GRAPHITE, 0x7FE4FF, 0x0A3A5C);
+                case BUNKER -> new SignLook(GarageShell.DARK, GarageShell.CONCRETE, 0xFFC93C, 0x4A3000);
+                case BARN -> new SignLook(GarageSkin.BEAM_PLANKS, GarageShell.WHITE, 0xFFF0CC, 0x5A1E14);
+                default -> new SignLook(GarageSkin.SIGN, GarageSkin.RUST, 0xFF8A2A, 0x5A1400);
+            };
+        }
     }
 
     /** Moves the pose onto the outer face of the wall block above the controller, looking out along dir. */
@@ -602,7 +615,7 @@ public class GarageControllerRenderer implements BlockEntityRenderer<GarageContr
     public AABB getRenderBoundingBox(GarageControllerBlockEntity garage) {
         if (garage.getBayMin() != null && garage.getBayMax() != null) {
             return new AABB(Vec3.atLowerCornerOf(garage.getBayMin()), Vec3.atLowerCornerOf(garage.getBayMax()).add(1, 1, 1))
-                    .minmax(new AABB(garage.getBlockPos())).inflate(3);
+                    .minmax(new AABB(garage.getBlockPos())).inflate(3).expandTowards(0, 6, 0);
         }
         return new AABB(garage.getBlockPos()).inflate(10);
     }

@@ -150,10 +150,41 @@ public final class GaragePlan {
     // =================================================================== materials
     /** What still has to be placed, what's blocking, and what the player has to hand. */
     public record Needs(int walls, int windows, int solid, int emitters, int blocked, int haveWalls, int haveWindows,
-                        int haveSolid, int haveEmitters, boolean canBuild) {
-        public int total() {
-            return walls + windows + solid + emitters;
+                        int haveSolid, int haveEmitters, int doors, int haveDoors, boolean canBuild) {
+        /** Whether the doorway will get Garage Doors. */
+        public boolean fitDoors() {
+            return doors > 0 && haveDoors >= doors;
         }
+
+        public int total() {
+            return walls + windows + solid + emitters + (fitDoors() ? doors : 0);
+        }
+    }
+
+    /** Doorway spots still empty. */
+    public static int doorway(List<Cell> cells) {
+        return (int) cells.stream().filter(c -> c.kind() == Kind.DOOR && !c.done()).count();
+    }
+
+    public static int garageDoors(Player player) {
+        int n = 0;
+        for (ItemStack s : stacks(player)) {
+            if (s.is(ModBlocks.GARAGE_DOOR.get().asItem())) {
+                n += s.getCount();
+            }
+        }
+        return n;
+    }
+
+    public static void takeDoors(Player player, int n) {
+        for (ItemStack s : stacks(player)) {
+            if (n > 0 && s.is(ModBlocks.GARAGE_DOOR.get().asItem())) {
+                int k = Math.min(n, s.getCount());
+                s.shrink(k);
+                n -= k;
+            }
+        }
+        player.getInventory().setChanged();
     }
 
     public static boolean windowBlock(Item item, Level level) {
@@ -189,6 +220,9 @@ public final class GaragePlan {
 
     public static Needs needs(List<Cell> cells, Player player) {
         int walls = 0, windows = 0, solid = 0, emitters = 0, blocked = 0;
+        int doors = doorway(cells), haveDoors = garageDoors(player);
+        // With a full set of Garage Doors the doorway gets them; otherwise it's walled up.
+        boolean fit = doors > 0 && (player.getAbilities().instabuild || haveDoors >= doors);
         for (Cell c : cells) {
             if (c.wrong()) {
                 blocked++;
@@ -197,7 +231,8 @@ public final class GaragePlan {
                 continue;
             }
             switch (c.kind()) {
-                case WALL, DOOR -> walls++;
+                case WALL -> walls++;
+                case DOOR -> walls += fit ? 0 : 1;
                 case FLOOR, CEILING -> solid++;
                 case WINDOW -> windows++;
                 case EMITTER -> emitters++;
@@ -222,8 +257,8 @@ public final class GaragePlan {
         boolean creative = player.getAbilities().instabuild;
         boolean placed = cells.stream().anyMatch(c -> c.kind() == Kind.CONTROLLER && c.done());
         boolean enough = creative || allocate(player, walls, windows, solid, emitters, true) != null;
-        return new Needs(walls, windows, solid, emitters, blocked, hw, hg, hs, he, placed && blocked == 0 && enough
-                && walls + windows + solid + emitters + (int) cells.stream().filter(c -> c.kind() == Kind.CLEAR).count() > 0);
+        return new Needs(walls, windows, solid, emitters, blocked, hw, hg, hs, he, doors, creative ? doors : haveDoors, placed && blocked == 0 && enough
+                && walls + windows + solid + emitters + doors + (int) cells.stream().filter(c -> c.kind() == Kind.CLEAR).count() > 0);
     }
 
     /** The blocks a build will use, in order, for walls, for floor and roof, and for emitters. */

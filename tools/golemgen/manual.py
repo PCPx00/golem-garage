@@ -579,17 +579,17 @@ def garage_chapter(sizes):
                  "anything in the way. Sneak + scroll changes its size.", "The Build Plan"),
             text("Place the controller: the room goes the way you're facing, at the size you previewed. The plan "
                  "only shows while you hold a controller nearby. To keep it up while you build, switch it on in the "
-                 "Garage Planner (" + B("Plan: Shown") + "); each block vanishes from it as you place it, and it "
+                 "Garage screen (" + B("Plan: Shown") + "); each block vanishes from it as you place it, and it "
                  "hides itself when the Garage is finished.", "Keeping It Up"),
-            text(B("Right-click the controller") + " to open the " + B("Garage Planner") + ":\n\n- Set the "
-                 "width, depth and height inside.\n- Show or hide the plan.\n- See how many wall blocks, floor "
-                 "and roof blocks and emitters it still needs, against what you carry.", "Garage Planner"),
+            text(B("Right-click the controller") + " to open the Garage screen. Drag the model to turn it.\n\nOn the "
+                 + B("Build") + " page, slide the size and see the blocks it needs against what you carry. Green is enough, "
+                 "red is short.\n\nThe " + B("Garage") + " page shows repairs, speed, power and the showcase.", "The Garage Screen"),
             text(B("Auto Build") + " lights up when you carry everything and nothing is in the way. Beams shoot "
                  "out of the controller and the room builds itself: floor, walls course by course, roof, then the "
-                 "emitters. It uses the blocks you carry most of. In creative it's free.", "Auto Build"),
-            text("Pick a " + B("style") + " in the Planner before you build:\n\n- " + B("Wasteland") + ": rusty iron, "
-                 "no windows.\n- " + B("Showroom") + ": big windows and a glass roof, so you can see in.\n- "
-                 + B("Bunker") + ": concrete and steel, slit windows.\n- " + B("Barn") + ": red boards, white trim.",
+                 "emitters. With a full set of Garage Doors on you, it fits those too.", "Auto Build"),
+            text("Click a " + B("style") + " to change it, even on a finished Garage:\n\n- " + B("Wasteland") + ": scrap iron, "
+                 "sloping roof, no windows.\n- " + B("Showroom") + ": big windows, glass roof.\n- "
+                 + B("Bunker") + ": concrete, slit windows.\n- " + B("Barn") + ": red boards, barn roof.",
                  "Styles"),
             text("Each style plans its own windows (light blue in the plan) and needs glass, panes or Garage "
                  "Windows for them. When the room transforms, it takes that style's look, and you can see through "

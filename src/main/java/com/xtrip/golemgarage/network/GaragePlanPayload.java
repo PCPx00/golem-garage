@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /** Client to server, from the Garage Planner: set the size and plan visibility, auto-build, or report on the room. */
 public record GaragePlanPayload(BlockPos pos, int action, int w, int d, int h, boolean show, int style)
         implements CustomPacketPayload {
-    public static final int SET = 0, BUILD = 1, CHECK = 2, SHOWCASE = 3;
+    public static final int SET = 0, BUILD = 1, CHECK = 2, SHOWCASE = 3, REFRESH = 4;
     public static final Type<GaragePlanPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(GolemGarage.MOD_ID, "garage_plan"));
 
@@ -52,6 +52,7 @@ public record GaragePlanPayload(BlockPos pos, int action, int w, int d, int h, b
                     garage.setStyle(com.xtrip.golemgarage.block.GarageStyle.of(p.style()));
                     garage.setPlan(p.w(), p.d(), p.h(), p.show());
                 }
+                case REFRESH -> garage.refresh();
                 case SHOWCASE -> garage.openShowcase(player);
                 case BUILD -> {
                     String err = garage.autoBuild(player);

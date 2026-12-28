@@ -1,6 +1,6 @@
 {
  "title": "Golem Engineer's Manual",
- "subtitle": "Version 0.32.1, by xTrip",
+ "subtitle": "Version 0.33.0, by xTrip",
  "categories": [
   {
    "id": "start",
@@ -9320,22 +9320,22 @@
       },
       {
        "type": "text",
-       "text": "Place the controller: the room goes the way you're facing, at the size you previewed. The plan only shows while you hold a controller nearby. To keep it up while you build, switch it on in the Garage Planner (§lPlan: Shown§r); each block vanishes from it as you place it, and it hides itself when the Garage is finished.",
+       "text": "Place the controller: the room goes the way you're facing, at the size you previewed. The plan only shows while you hold a controller nearby. To keep it up while you build, switch it on in the Garage screen (§lPlan: Shown§r); each block vanishes from it as you place it, and it hides itself when the Garage is finished.",
        "title": "Keeping It Up"
       },
       {
        "type": "text",
-       "text": "§lRight-click the controller§r to open the §lGarage Planner§r:\n\n- Set the width, depth and height inside.\n- Show or hide the plan.\n- See how many wall blocks, floor and roof blocks and emitters it still needs, against what you carry.",
-       "title": "Garage Planner"
+       "text": "§lRight-click the controller§r to open the Garage screen. Drag the model to turn it.\n\nOn the §lBuild§r page, slide the size and see the blocks it needs against what you carry. Green is enough, red is short.\n\nThe §lGarage§r page shows repairs, speed, power and the showcase.",
+       "title": "The Garage Screen"
       },
       {
        "type": "text",
-       "text": "§lAuto Build§r lights up when you carry everything and nothing is in the way. Beams shoot out of the controller and the room builds itself: floor, walls course by course, roof, then the emitters. It uses the blocks you carry most of. In creative it's free.",
+       "text": "§lAuto Build§r lights up when you carry everything and nothing is in the way. Beams shoot out of the controller and the room builds itself: floor, walls course by course, roof, then the emitters. With a full set of Garage Doors on you, it fits those too.",
        "title": "Auto Build"
       },
       {
        "type": "text",
-       "text": "Pick a §lstyle§r in the Planner before you build:\n\n- §lWasteland§r: rusty iron, no windows.\n- §lShowroom§r: big windows and a glass roof, so you can see in.\n- §lBunker§r: concrete and steel, slit windows.\n- §lBarn§r: red boards, white trim.",
+       "text": "Click a §lstyle§r to change it, even on a finished Garage:\n\n- §lWasteland§r: scrap iron, sloping roof, no windows.\n- §lShowroom§r: big windows, glass roof.\n- §lBunker§r: concrete, slit windows.\n- §lBarn§r: red boards, barn roof.",
        "title": "Styles"
       },
       {

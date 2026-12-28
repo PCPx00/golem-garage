@@ -235,6 +235,11 @@ public class GarageControllerBlockEntity extends BlockEntity {
         }
     }
 
+    /** Sends clients the latest numbers, for the garage's status page. */
+    public void refresh() {
+        sync();
+    }
+
     public void setStyle(com.xtrip.golemgarage.block.GarageStyle s) {
         style = s;
         setChanged();
@@ -284,6 +289,11 @@ public class GarageControllerBlockEntity extends BlockEntity {
         if (supply == null) {
             return "golemgarage.planner.err.materials";
         }
+        if (needs.fitDoors() && !player.getAbilities().instabuild) {
+            com.xtrip.golemgarage.block.GaragePlan.takeDoors(player, needs.doors());
+        }
+        BlockState door = com.xtrip.golemgarage.block.ModBlocks.GARAGE_DOOR.get().defaultBlockState()
+                .setValue(com.xtrip.golemgarage.block.GarageDoorBlock.FACING, inward());
         // Order: clear the room, lay the floor, raise the walls course by course, close the roof, fit the emitters.
         List<com.xtrip.golemgarage.block.GaragePlan.Cell> todo = new ArrayList<>(cells.stream().filter(c -> !c.done()
                 && c.kind() != com.xtrip.golemgarage.block.GaragePlan.Kind.CONTROLLER).toList());
@@ -305,7 +315,8 @@ public class GarageControllerBlockEntity extends BlockEntity {
             BlockState st = switch (c.kind()) {
                 case CLEAR -> Blocks.AIR.defaultBlockState();
                 case FLOOR, CEILING -> solid.next();
-                case WALL, DOOR -> walls.next();
+                case WALL -> walls.next();
+                case DOOR -> needs.fitDoors() ? door : walls.next();
                 case WINDOW -> glass.next();
                 default -> emit.next();
             };

@@ -34,6 +34,7 @@ final class GarageProps {
             return;
         }
         trolley(garage, blocks, time, s, pose, buffers, light, origin, min, max);
+        roofPieces(garage, time, s, pose, buffers);
         if (!garage.roomyEnough()) {
             return;
         }
@@ -47,6 +48,61 @@ final class GarageProps {
             default -> {
             }
         }
+    }
+
+    /** The barn's weather vane, swinging with the wind, and the bunker's radar, going round. */
+    private static void roofPieces(GarageControllerBlockEntity garage, float time, float s, PoseStack pose, MultiBufferSource buffers) {
+        BlockPos min = garage.getBayMin(), max = garage.getBayMax();
+        boolean depthX = garage.inward().getAxis() == Direction.Axis.X;
+        int w = (depthX ? max.getZ() - min.getZ() : max.getX() - min.getX()) + 1, d = (depthX ? max.getX() - min.getX() : max.getZ() - min.getZ()) + 1;
+        int h = max.getY() - min.getY() + 1;
+        int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(garage.getLevel(), max.above(3));
+        pose.pushPose();
+        GarageSkin.toRoom(garage, pose);
+        switch (garage.style()) {
+            case BARN -> {
+                if (!garage.getLevel().getBlockState(max.above(2)).isAir()) {
+                    break;
+                }
+                pose.translate(0, GarageShell.vaneHeight(w, h), d / 2f + 1);
+                pose.scale(s, s, s);
+                box(buffers, pose, -0.03f, -0.1f, -0.03f, 0.03f, 1.1f, 0.03f, GarageShell.DARK, GarageShell.DARK, light);
+                box(buffers, pose, -0.4f, 0.36f, -0.02f, 0.4f, 0.4f, 0.02f, GarageShell.DARK, GarageShell.DARK, light);
+                box(buffers, pose, -0.02f, 0.36f, -0.4f, 0.02f, 0.4f, 0.4f, GarageShell.DARK, GarageShell.DARK, light);
+                pose.mulPose(Axis.YP.rotationDegrees(40f * Mth.sin(time * 0.011f) + 9f * Mth.sin(time * 0.057f)));
+                int b = GarageShell.BRASS;
+                box(buffers, pose, -0.6f, 0.7f, -0.02f, 0.55f, 0.75f, 0.02f, b, b, light);
+                box(buffers, pose, 0.45f, 0.64f, -0.02f, 0.58f, 0.81f, 0.02f, b, b, light);
+                box(buffers, pose, 0.58f, 0.69f, -0.02f, 0.68f, 0.76f, 0.02f, b, b, light);
+                box(buffers, pose, -0.68f, 0.6f, -0.02f, -0.48f, 0.85f, 0.02f, b, b, light);
+                // A little golem stands on it.
+                box(buffers, pose, -0.14f, 0.75f, -0.03f, -0.05f, 0.93f, 0.03f, b, b, light);
+                box(buffers, pose, 0.05f, 0.75f, -0.03f, 0.14f, 0.93f, 0.03f, b, b, light);
+                box(buffers, pose, -0.17f, 0.93f, -0.04f, 0.17f, 1.17f, 0.04f, b, b, light);
+                box(buffers, pose, -0.27f, 0.84f, -0.03f, -0.18f, 1.15f, 0.03f, b, b, light);
+                box(buffers, pose, 0.18f, 0.84f, -0.03f, 0.27f, 1.15f, 0.03f, b, b, light);
+                box(buffers, pose, -0.1f, 1.18f, -0.04f, 0.12f, 1.35f, 0.04f, b, b, light);
+            }
+            case BUNKER -> {
+                pose.translate(w / 2f + 0.25f, h + 1, 0.75f);
+                pose.scale(s, s, s);
+                int k = GarageShell.DARK;
+                box(buffers, pose, -0.09f, 0, -0.09f, 0.09f, 1.35f, 0.09f, k, k, light);
+                pose.translate(0, 1.4f, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(time * 2.4f));
+                box(buffers, pose, -0.12f, -0.08f, -0.12f, 0.12f, 0.08f, 0.12f, k, k, light);
+                pose.mulPose(Axis.XP.rotationDegrees(-12));
+                for (int i = -3; i <= 3; i++) {
+                    float x = i * 0.2f, z = 0.12f + i * i * 0.022f;
+                    box(buffers, pose, x - 0.1f, -0.05f, z, x + 0.1f, 0.5f, z + 0.05f, GRILLE, k, light);
+                }
+                box(buffers, pose, -0.03f, 0.12f, 0.15f, 0.03f, 0.17f, 0.6f, k, k, light);
+                box(buffers, pose, -0.07f, 0.08f, 0.56f, 0.07f, 0.21f, 0.68f, GarageSkin.JERRY, k, light);
+            }
+            default -> {
+            }
+        }
+        pose.popPose();
     }
 
     /** Showroom: the car sits on a two-post lift that slowly raises it and lets it down again. */
@@ -329,15 +385,15 @@ final class GarageProps {
     /** Bunker: two searchlights on the roof, sweeping the yard. */
     private static void searchlights(GarageControllerBlockEntity garage, float time, PoseStack pose,
                                      MultiBufferSource buffers, BlockPos origin, BlockPos min, BlockPos max) {
-        float top = max.getY() + 2 - origin.getY();
+        float top = max.getY() + 2.75f - origin.getY();
         float[][] spots = {{min.getX() + 0.5f, min.getZ() + 0.5f}, {max.getX() + 0.5f, max.getZ() + 0.5f}};
         int light = 0xF000F0;
         for (int i = 0; i < 2; i++) {
             float x = spots[i][0] - origin.getX(), z = spots[i][1] - origin.getZ();
             pose.pushPose();
             pose.translate(x, top, z);
-            box(buffers, pose, -0.2f, 0, -0.2f, 0.2f, 0.08f, 0.2f, GarageSkin.SOOT, GarageSkin.SOOT, light);
-            box(buffers, pose, -0.04f, 0.08f, -0.04f, 0.04f, 0.32f, 0.04f, GarageSkin.SOOT, GarageSkin.SOOT, light);
+            box(buffers, pose, -0.2f, -0.75f, -0.2f, 0.2f, -0.67f, 0.2f, GarageSkin.SOOT, GarageSkin.SOOT, light);
+            box(buffers, pose, -0.04f, -0.67f, -0.04f, 0.04f, 0.32f, 0.04f, GarageSkin.SOOT, GarageSkin.SOOT, light);
             pose.mulPose(Axis.YP.rotationDegrees(time * 1.2f + i * 180f));
             pose.translate(0, 0.4f, 0);
             pose.mulPose(Axis.ZP.rotationDegrees(18f));

@@ -505,6 +505,8 @@ def generate(assets):
     vehicles.tiles(img, Tile, rivets, PANEL, RUST)
     vehicles.style_tiles(img, Tile, rivets, PANEL, RUST)
     vehicles.finish_tiles(img, Tile, rivets, PANEL, RUST)
+    import shell_tiles  # noqa: E402  (roofs, posts and trim)
+    shell_tiles.tiles(img, Tile)
 
     path = os.path.join(assets, "textures/entity/garage_skin.png")
     os.makedirs(os.path.dirname(path), exist_ok=True)

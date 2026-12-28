@@ -132,3 +132,8 @@ rivals = ["function gtest:clear", "time set noon", "setblock 0 -60 8 golemgarage
           'summon golemgarage:golem 3 -60 12 {PersistenceRequired:1b,Parts:%s}' % matched("diamond", ("sentry_head", "plated_chest", "hammer_arms", "stub_legs", "redstone_core")),
           "golemgarage owner @e[type=golemgarage:golem] Dev", "give @p emerald 64", "give @p golemgarage:race_flag 16", "tp @p 0 -57 3 0 22"]
 write("rivals", rivals)
+write("styles", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "styles.txt")).read().splitlines())
+write("plots", ["function gtest:clear", "setblock 60 -60 10 golemgarage:garage_controller[facing=south]{Style:'bunker',PlanW:7,PlanD:7,PlanH:5,PlanVersion:2,Configured:1b}",
+                "setblock 80 -60 10 golemgarage:garage_controller[facing=east]{Style:'barn',PlanW:5,PlanD:6,PlanH:4,PlanVersion:2,Configured:1b}",
+                "setblock 100 -60 10 golemgarage:garage_controller[facing=north]{Style:'wasteland',PlanW:9,PlanD:9,PlanH:5,PlanVersion:2,Configured:1b}",
+                "setblock 120 -60 10 golemgarage:garage_controller[facing=west]{Style:'showroom',PlanW:3,PlanD:3,PlanH:4,PlanVersion:2,Configured:1b}"])
