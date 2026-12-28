@@ -64,7 +64,7 @@ public class RuleEditor {
                 Trigger.PART_BROKEN, Trigger.INVENTORY_FULL, Trigger.INVENTORY_EMPTY));
         TRIGGER_GROUPS.put("rule.golemgarage.group.you", List.of(Trigger.OWNER_WITHIN, Trigger.OWNER_BEYOND, Trigger.OWNER_ATTACKED));
         TRIGGER_GROUPS.put("rule.golemgarage.group.around_it", List.of(Trigger.HOSTILE_WITHIN, Trigger.AWAY_FROM_POST, Trigger.OUTSIDE_AREA,
-                Trigger.CROP_READY));
+                Trigger.CROP_READY, Trigger.ITEMS_NEAR, Trigger.GOLEM_HURT));
         TRIGGER_GROUPS.put("rule.golemgarage.group.chests", List.of(Trigger.CHEST_A_HAS, Trigger.CHEST_A_BELOW, Trigger.CHEST_B_FULL));
         TRIGGER_GROUPS.put("rule.golemgarage.group.time_and_weather", List.of(Trigger.DAY, Trigger.SUNSET, Trigger.NIGHT, Trigger.RAINING,
                 Trigger.THUNDER));
@@ -77,7 +77,7 @@ public class RuleEditor {
                 Action.DEPOSIT_TO_NEAREST, Action.PICK_UP_ITEMS, Action.GIVE_TO_GOLEM));
         ACTION_GROUPS.put("rule.golemgarage.group.farming", List.of(Action.HARVEST_CROPS, Action.FISH, Action.KEEP_BEES));
         ACTION_GROUPS.put("rule.golemgarage.group.trade", List.of(Action.SMELT_AT_FURNACE, Action.TRADE));
-        ACTION_GROUPS.put("rule.golemgarage.group.upkeep", List.of(Action.RECHARGE, Action.REPAIR_SELF, Action.GO_TO_GARAGE,
+        ACTION_GROUPS.put("rule.golemgarage.group.upkeep", List.of(Action.RECHARGE, Action.REPAIR_SELF, Action.REPAIR_GOLEMS, Action.GO_TO_GARAGE,
                 Action.GO_HOME));
         ACTION_GROUPS.put("rule.golemgarage.group.redstone", List.of(Action.EMIT_SIGNAL));
     }

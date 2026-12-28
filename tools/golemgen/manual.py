@@ -293,10 +293,10 @@ def getting_started():
                   "25% slower. A Redstone Core needs a redstone block in the middle.", "Redstone Core"),
             golem(starter, "Fit a head, torso, arms and legs too. Here is a stone golem with an iron core: "
                   "cheap, slow, and a fine helper for your first night.", "A Starter Golem"),
-            text("Right-click the golem with an empty hand to open its " + B("panel") + ".\n\nThe " + B("Status")
+            text("Right-click the golem with an empty hand to open its " + B("panel") + ".\n\nThe " + B("Body")
                  + " tab shows a 3D view, each part with its durability bar and a button to remove it, health, "
                  "power, armor, damage, speed, sight and carrying space, what it's doing right now, and its "
-                 "recent activity.\n\nThe " + B("Rules") + " tab is where you teach it jobs.", "The Panel"),
+                 "recent activity.\n\nThe " + B("Job") + " tab is where you tell it what to do.", "The Panel"),
             text(B("Press G") + " while looking at a golem (or shift + right-click it with an empty hand) to "
                  "pick it up as an item. It keeps its parts, wear, rules, links, name and everything it carries. "
                  "Right-click the ground to place it again.\n\n" + B("Upgrading") + " is just fitting a better part: the old one "
@@ -698,6 +698,8 @@ def behaviors_chapter():
         ("raining / thunderstorm", "The weather."),
         ("redstone on / off", "A redstone signal at the golem or at its post."),
         ("outside its area", "It has left the work area marked with the Linker."),
+        ("items on the ground", "There's an item nearby it can pick up."),
+        ("a golem is damaged", "One of your golems within 16 blocks is below 70% health, or has a part below 50%."),
     ]
     acts = [
         ("follow owner", "Walks with you."),
@@ -717,6 +719,7 @@ def behaviors_chapter():
         ("emit redstone", "Powers a Golem Signal Plate it stands on."),
         ("give to a golem", "Hands its items to the nearest of your golems with room, within 12 blocks."),
         ("patrol its area", "Walks between random spots inside its work area."),
+        ("repair other golems", "Uses a Repair Kit it carries on a damaged golem of yours."),
         ("rest at its dock", "Walks onto its Golem Dock and rests, slowly recharging and healing."),
         ("fish", "Fishes at water within sight, like a player with a rod."),
         ("collect honey", "Empties full beehives: honey bottles if it carries glass bottles, honeycomb with shears."),
@@ -732,18 +735,51 @@ def behaviors_chapter():
         ])
 
     return category("behaviors", "Jobs and Rules", MODID + ":golem_linker",
-                    "Teach a golem a job with WHEN / DO / UNLESS rules, or start from a preset.", [
-        entry("modes", "Simple Modes", "minecraft:iron_sword", [
-            text("Don't want to write rules? Click " + B("Mode") + " under the golem's picture on the Status tab:\n\n"
-                 + B("Aggressive") + ": follows you and attacks every hostile mob within 12 blocks.\n"
-                 + B("Peaceful") + ": follows you and never attacks anything, even if it's hit.\n"
-                 + B("Guard") + ": follows you and only fights mobs that attack you.\n"
-                 + B("Rules") + ": runs its rules (the default).", "Modes"),
-            text("Any mode but Rules overrides the rules completely. The rules aren't lost: switch back to Rules and "
-                 "they run again.\n\nYou can also use " + B("/golemgarage mode <golem> <mode>") + ".", "Modes and Rules"),
+                    "Pick a job, point at a place, done. Advanced: write your own rules.", [
+        entry("jobs", "Giving a Job", "minecraft:lead", [
+            text("Right-click your golem with an empty hand. On the " + B("Job") + " tab, click a picture and it "
+                 "starts. That's all.\n\nIt works where it's standing and uses the nearest chest. It charges "
+                 "itself, uses a Repair Kit it carries when it's worn, and empties its own pockets.", "One Click"),
+            table([
+                ("Follow me", "Stays by your side. Every new golem starts like this."),
+                ("Guard", "Holds a spot and fights monsters that come near."),
+                ("Stay", "Stands in one spot and waits."),
+                ("Farm", "Harvests, replants, and puts the harvest in a chest. Needs Scythe Arms or Grabber Claws."),
+                ("Haul", "Carries things to a chest: from another chest, or whatever lies on the ground."),
+                ("Fish", "Fishes at the nearest water."),
+                ("Bees", "Gets glass bottles or shears from a chest and empties full hives."),
+                ("Trade", "Sells what villagers want from a chest and brings back emeralds."),
+                ("Medic", "Fixes your other golems with Repair Kits from a chest."),
+            ], "The Jobs"),
         ]),
-        entry("rules_intro", "How Rules Work", "minecraft:comparator", [
-            text("Open the golem's panel and go to " + B("Rules") + ". Each rule reads:\n\n" + B("WHEN")
+        entry("pointing", "Point and Click", "minecraft:spyglass", [
+            text("Look at a golem, press " + B("O") + ", then right-click what it should work on, up to 32 blocks "
+                 "away. The words under the crosshair say what it will do.\n\nLeft-click cancels. Sneak + "
+                 "right-click means " + B("follow me") + ".", "Pointing"),
+            table([
+                ("A field", "Farm here."), ("A chest", "Put things here."), ("Water", "Fish here."),
+                ("A beehive", "Look after these bees."), ("The ground", "Guard this spot, or move its job here."),
+                ("A Golem Dock", "Sleep here at night."), ("A Garage Controller", "Come here when a part breaks."),
+            ], "What It Means"),
+            text("On the Job tab, " + B("Show it") + " next to a place lets you point at just that one, such as the "
+                 "chest to take from. The x forgets it.", "Show It"),
+        ]),
+        entry("switches", "Switches and Area", "minecraft:lever", [
+            table([
+                ("Protect me", "Fights whatever attacks you. With Fight monsters off too, it never fights."),
+                ("Fight monsters", "Attacks monsters that come near."),
+                ("Pick up items", "Collects items lying around."),
+                ("Go home at night", "Sleeps on the Golem Dock in its area, or waits at its spot."),
+                ("Walk around", "A guard that patrols."),
+                ("Stay with me", "A medic that follows you."),
+                ("Area", "Small, medium or large: 6, 12 or 20 blocks from its spot."),
+            ], "On the Job Tab"),
+            text("Carry a golem more than 64 blocks away and put it down, and it starts its job again there.\n\nA "
+                 + B("Rule Card") + " copies a job from one golem to another.\n\n" + B("/golemgarage job <golem> <job>")
+                 + " sets one from the chat.", "Moving and Copying"),
+        ]),
+        entry("rules_intro", "Advanced: Own Rules", "minecraft:comparator", [
+            text("Jobs do all this for you. To write your own, click " + B("Advanced") + " on the Job tab. Each rule reads:\n\n" + B("WHEN")
                  + " something is true\n" + B("DO") + " an action\n" + B("UNLESS") + " something else (optional)"
                  "\n\nUp to 8 rules, checked top to bottom twice a second. The " + B("first that applies")
                  + " runs and is highlighted. If none do, it follows you.",
@@ -751,7 +787,7 @@ def behaviors_chapter():
             text("Each rule reads like a sentence: \"When " + B("power is below 20%") + " \u2192 " + B("recharge")
                  + "\". Click any colored part to pick from a list of choices with explanations. Click a yellow "
                  "number to raise it, right-click to lower it, or scroll.\n\nThe arrows move a rule up or down; "
-                 "the x deletes it. Quick jobs at the top load a ready-made set. Undo puts back your last change."
+                 "the x deletes it. Examples at the top load a ready-made set. Undo puts back your last change."
                  "\n\nChanges save when you close the panel.", "Editing"),
             text(B("Order matters.") + " Put urgent rules first: \"power below 20%: recharge\" above the job, and "
                  "\"always\" last as the fallback.\n\n" + B("UNLESS") + " stops a rule even when its WHEN is "
@@ -764,28 +800,28 @@ def behaviors_chapter():
             text("If an action can't run, the panel says why, such as \"Stuck: no path to chest B\" or "
                  "\"Stuck: chest A is empty\".\n\nIf the "
                  "same rule fails " + B("five times") + " in a row, the golem stops running rules "
-                 "and shows \"Stopped: ...\". With linked places it waits there; without, it follows you. It "
+                 "and says it's taking a break. With linked places it waits there; without, it follows you. It "
                  "tries again every 30 seconds, or at once when you edit its rules.", "Stuck and Stopped"),
             text("The panel's activity list shows its last few jobs, so you can see what it has been up to.\n\n"
                  "Work has a short pause built in between items, shorter with faster arms.\n\n" + TIP("a big "
                  "golem can't squeeze into a 1-wide gap. Leave 2 blocks of room around chests and crops."),
                  "Activity"),
         ]),
-        preset("preset_follower", "Follower", MODID + ":golem@iron",
+        preset("preset_follower", "Example: Follower", MODID + ":golem@iron",
                [("owner attacked", "defend owner"), ("always", "follow owner")],
                "The default: stays by your side and fights back for you.",
-               "Nothing to set up. Every new golem starts as a Follower.", matched("iron")),
-        preset("preset_guard", "Guard", "minecraft:iron_sword",
+               "Nothing to set up. The Follow me job does the same.", matched("iron")),
+        preset("preset_guard", "Example: Guard", "minecraft:iron_sword",
                [("hostile within 10", "attack hostile"), ("owner attacked", "defend owner"),
                 ("away from post 2", "go to post"), ("always", "wait 5 s")],
                "Holds a spot and attacks anything hostile that comes near.",
                "1. Shift + right-click the air with a Golem Linker until it says Post.\n2. Right-click the spot to "
-               "guard.\n3. Right-click the golem with the Linker.\n4. Choose Guard in its Rules tab.\n\n" +
+               "guard.\n3. Right-click the golem with the Linker.\n4. Choose Guard under Advanced.\n\n" +
                TIP("Hammer Arms hit every enemy nearby; a Scope Head spots them early."),
                build({"HEAD": ("scope_head", "iron"), "TORSO": ("plated_chest", "iron"),
                       "ARMS": ("hammer_arms", "iron"), "LEGS": ("stub_legs", "iron"),
                       "CORE": ("redstone_core", "iron")})),
-        preset("preset_hauler", "Hauler", "minecraft:chest",
+        preset("preset_hauler", "Example: Hauler", "minecraft:chest",
                [("power below 20", "recharge"), ("inventory full", "deposit to chest B"),
                 ("chest A has 1 (unless inventory full)", "take from chest A"),
                 ("inventory empty", "go to post"), ("always", "deposit to chest B")],
@@ -797,7 +833,7 @@ def behaviors_chapter():
                build({"HEAD": ("sentry_head", "iron"), "TORSO": ("cargo_barrel", "iron"),
                       "ARMS": ("grabber_claws", "iron"), "LEGS": ("wheel_legs", "iron"),
                       "CORE": ("redstone_core", "iron")})),
-        preset("preset_harvester", "Harvester", "minecraft:wheat",
+        preset("preset_harvester", "Example: Harvester", "minecraft:wheat",
                [("power below 20", "recharge"), ("inventory full", "deposit to chest"),
                 ("crop ready within 10", "harvest crops"), ("always", "pick up items")],
                "Harvests and replants ripe crops, and stores them in the nearest chest.",
@@ -808,7 +844,7 @@ def behaviors_chapter():
                build({"HEAD": ("lantern_head", "iron"), "TORSO": ("cargo_barrel", "iron"),
                       "ARMS": ("scythe_arms", "iron"), "LEGS": ("strider_legs", "iron"),
                       "CORE": ("solar_core", "iron")})),
-        preset("preset_medic", "Medic", MODID + ":repair_kit",
+        preset("preset_medic", "Example: Medic", MODID + ":repair_kit",
                [("a part is broken", "go to Garage"), ("health below 50", "go to Garage"),
                 ("a part below 40", "repair self"), ("always", "follow owner")],
                "Looks after itself: patches up with Repair Kits and walks to the Garage when badly hurt.",
@@ -816,7 +852,7 @@ def behaviors_chapter():
                "it some Repair Kits and the materials its parts need.\n4. Choose Medic.\n\nCombine with other "
                "jobs: copy the top two rules into any golem's list.",
                matched("steel")),
-        preset("preset_night_guard", "Night Guard", "minecraft:lantern",
+        preset("preset_night_guard", "Example: Night Guard", "minecraft:lantern",
                [("power below 20", "recharge"), ("hostile within 8", "attack hostile"),
                 ("night", "go to post"), ("always", "follow owner")],
                "Follows you by day and stands watch at its post by night.",
@@ -852,7 +888,7 @@ def behaviors_chapter():
                  "right-click the air with the Linker until it says Group.\n" + B("2.") + " Shift + scroll to pick a "
                  "group, 1 to 9.\n" + B("3.") + " Right-click golems to add them; shift + right-click takes one out.",
                  "Making a Group"),
-            text("In a grouped golem's Rules tab, " + B("Copy to group") + " saves its rules and gives a copy to every "
+            text("In a grouped golem's Advanced rules, " + B("Copy to group") + " saves its rules and gives a copy to every "
                  "one of your golems in that group. Teach one harvester, and the whole crew knows the job.\n\n"
                  "The group number shows in the panel, in Jade and in /golemgarage list.", "Sharing Rules"),
         ]),
@@ -886,7 +922,7 @@ def tools_chapter():
                  " Right-click a block to mark it. Any storage block works for A and B; Garage needs a Garage "
                  "Controller; Post and area corners mark the spot you click.\n" + B("3.") + " Right-click a golem "
                  "to give it every mark.\n\nWhile you hold it, links and areas show as outlines.", "Using It"),
-            text("The panel's Status tab lists each link and has " + B("Post here") + " (sets its post where it "
+            text("The panel's Body tab lists each link and has " + B("Post here") + " (sets its post where it "
                  "stands) and " + B("Clear links") + ".\n\nOne Linker can hold every mark at once, so you "
                  "can set up a hauler in one go. Shift + right-click a golem with the Linker to clear its links.",
                  "From the Panel"),
@@ -900,8 +936,8 @@ def tools_chapter():
         ]),
         entry("dock", "Golem Dock", MODID + ":golem_dock", [
             craft(MODID + ":golem_dock", "Copper, a redstone block and iron.", "Golem Dock"),
-            text("A charging pad that gives a golem a home. Link it with the Linker in " + B("Home") + " mode, then "
-                 "give the golem a " + B("rest at its dock") + " rule, for example \"night: rest at its dock\".\n\n"
+            text("A charging pad that gives a golem a home. Put it in the golem's work area and turn on "
+                 + B("Go home at night") + " on its Job tab, or point the golem at it.\n\n"
                  "While it stands on the dock it slowly recharges and heals, and the pad lights up.", "Home Sweet Home"),
             text("The dock also takes " + B("Forge Energy") + " (FE) from other mods' cables and generators, and "
                  "stores up to 100,000 FE. A golem resting on a charged dock tops up " + B("five times as fast") +
@@ -1040,7 +1076,7 @@ def modules_chapter():
             craft(MODID + ":module_casing", "Iron, copper and redstone make two casings.", "Module Casing"),
             text("Every golem has " + B("two module sockets") + ". Right-click a golem with a module to install "
                  "it. A golem can't hold two of the same module.\n\nTo take one out, open the golem's panel: "
-                 "the Status tab shows both sockets with an x to remove each. The module comes back to you.\n\n"
+                 "the Body tab shows both sockets with an x to remove each. The module comes back to you.\n\n"
                  "Modules stay in the golem when you pick it up.", "Sockets"),
             table([(MODULE_NAMES[m], d) for m, d in mods], "Every Module"),
         ]),
@@ -1103,7 +1139,7 @@ def settings_chapter():
                 ("find <golem>", "Where it is, how far and which way. Loaded golems glow for 10 seconds."),
                 ("recall <golem>", "Brings it to you, even from unloaded areas or another dimension."),
                 ("rename <golem> <name>", "Gives it a new name."),
-                ("mode <golem> <mode>", "rules, aggressive, peaceful or guard."),
+                ("job <golem> <job>", "Give a golem a job, such as farm or guard."),
                 ("stop / resume <golem>", "Pauses its jobs, and starts them again."),
                 ("trust <player>", "Lets a friend open, edit, link and pick up your golems and cubs. "
                                    "/gg trust on its own lists who you trust."),

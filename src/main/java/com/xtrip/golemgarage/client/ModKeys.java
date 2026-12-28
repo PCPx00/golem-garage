@@ -28,6 +28,9 @@ public final class ModKeys {
     public static final String CATEGORY = "key.categories.golemgarage";
     public static final KeyMapping PICK_UP = new KeyMapping("key.golemgarage.pick_up", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
+    /** Look at a golem and press it, then point at what it should do. */
+    public static final KeyMapping ORDER = new KeyMapping("key.golemgarage.order", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, CATEGORY);
     /** Rig gadgets, only while riding a rig: harpoon, smoke, spike strips, headlights and the roof rack. */
     public static final KeyMapping RIG_HARPOON = rigKey("harpoon", GLFW.GLFW_KEY_Z);
     public static final KeyMapping RIG_SMOKE = rigKey("smoke", GLFW.GLFW_KEY_V);
@@ -45,6 +48,7 @@ public final class ModKeys {
         @SubscribeEvent
         public static void register(RegisterKeyMappingsEvent event) {
             event.register(PICK_UP);
+            event.register(ORDER);
             for (KeyMapping k : RIG_KEYS) {
                 event.register(k);
             }
@@ -100,6 +104,16 @@ public final class ModKeys {
                             && mc.player.getVehicle() instanceof com.xtrip.golemgarage.entity.RigEntity) {
                         PacketDistributor.sendToServer(new com.xtrip.golemgarage.network.RigActionPayload(i));
                     }
+                }
+            }
+            while (ORDER.consumeClick()) {
+                if (mc.player == null || mc.screen != null) {
+                    continue;
+                }
+                if (lookedAt(mc, 24.0) instanceof GolemEntity g && g.canEdit(mc.player) && g.derelict() == 0 && !g.isRogue()) {
+                    PointMode.start(g, com.xtrip.golemgarage.golem.JobPoint.Kind.ANY, false);
+                } else {
+                    mc.player.displayClientMessage(Component.translatable("golemgarage.point.look"), true);
                 }
             }
             while (PICK_UP.consumeClick()) {

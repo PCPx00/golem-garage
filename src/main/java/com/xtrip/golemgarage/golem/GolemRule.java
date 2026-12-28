@@ -44,6 +44,13 @@ public record GolemRule(Trigger trigger, int param, Action action, int actionPar
         REDSTONE_ON("redstone on"),
         REDSTONE_OFF("redstone off"),
         OUTSIDE_AREA("outside its area"),
+        ITEMS_NEAR("items on the ground"),
+        GOLEM_HURT("a golem is damaged"),
+        // Only used by the ready-made jobs.
+        HAS_GOODS("has goods", 1, 27, 1, 1),
+        NEEDS_SUPPLIES("needs supplies"),
+        HONEY_READY("honey ready"),
+        CAN_SELL("has a buyer"),
         NONE("-");
 
         public final String label;
@@ -94,7 +101,10 @@ public record GolemRule(Trigger trigger, int param, Action action, int actionPar
         FISH("fish"),
         KEEP_BEES("collect honey"),
         SMELT_AT_FURNACE("use a furnace"),
-        TRADE("trade with villagers");
+        TRADE("trade with villagers"),
+        REPAIR_GOLEMS("repair other golems"),
+        /** Only used by the ready-made jobs: gets what its job needs from a chest. */
+        FETCH_SUPPLIES("fetch supplies");
 
         public final String label;
         public final boolean hasParam;

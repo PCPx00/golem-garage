@@ -22,8 +22,8 @@ and a search box. Hover any item to see it; items with a "Click to read" line op
    R = redstone. Right-click the frame with a part to fit it. The part appears on the golem at once.
 3. **Give it a core.** A Redstone Core (`·M· / MRM / ·M·`, R = redstone block) powers the golem. Without a core it
    works, but slowly.
-4. **Right-click it with an empty hand** to open its panel. The Status tab shows every part, health, power and
-   what it's doing; the Rules tab is where you teach it jobs.
+4. **Right-click it with an empty hand** to open its panel. The Job tab is where you tell it what to do;
+   the Body tab shows every part, its health and power.
 5. **Upgrade.** Swap any part for a better shape or material at any time; the old part comes back to you with its
    wear intact.
 

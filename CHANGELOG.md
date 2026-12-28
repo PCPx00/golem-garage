@@ -2,6 +2,35 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.34.0
+
+Telling a golem what to do is simple now. Pick a job, point at a place, done.
+
+### New: jobs instead of rules
+- Right-click a golem and pick from nine pictures: **Follow me, Guard, Stay, Farm, Haul, Fish, Bees, Trade, Medic**.
+- One click is enough. It works where it's standing and uses the nearest chest.
+- On a job, a golem charges itself, uses a Repair Kit it carries when it's worn, and empties its own pockets.
+- **Medic** is new: it fixes your other golems with Repair Kits, and gets the kits from a chest.
+- Beekeepers get their own glass bottles or shears from a chest. Traders take only what the villagers want and bring
+  back the emeralds. Haulers empty everything in one trip.
+- The panel says what's wrong in plain words, like "no chest or storage nearby".
+
+### New: point and click
+- Look at a golem, press **O**, and right-click a field, chest, water, beehive, dock or the ground. It gets to work there.
+- The words under the crosshair tell you what it will do. Sneak + right-click means "follow me". Works up to 32 blocks away.
+- "Show it" buttons on the Job tab do the same for one place, such as the chest to take from.
+
+### New: a few switches
+- Protect me, Fight monsters, Pick up items, Go home at night, Walk around, Stay with me, and a small, medium or large area.
+
+### Changed
+- The rule editor is behind the **Advanced** button. **Golems with rules you wrote keep running them.**
+- The Aggressive, Peaceful and Guard modes are gone. Golems using them now have the Follow me job with matching switches.
+- `/golemgarage mode` is now `/golemgarage job`.
+- Rule Cards, blueprints and "Copy to group" copy the job too.
+- The Status tab is called Body. The Golem Linker is only needed for your own rules.
+- The manual and guide are rewritten around jobs.
+
 ## 0.33.1
 
 Cubs and golems don't get lost any more.

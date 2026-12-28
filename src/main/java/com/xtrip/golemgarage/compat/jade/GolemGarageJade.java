@@ -89,9 +89,8 @@ public class GolemGarageJade implements IWailaPlugin {
                 t.add(Component.translatable("golemgarage.rank.jade", Component.translatable(
                         com.xtrip.golemgarage.entity.Veterancy.rankKey(golem.rank())), golem.getXp()).withStyle(ChatFormatting.GOLD));
             }
-            if (golem.getMode() != com.xtrip.golemgarage.golem.GolemMode.RULES) {
-                t.add(Component.translatable("screen.golemgarage.golem.mode", golem.getMode().title()).withStyle(ChatFormatting.GOLD));
-            }
+            t.add(Component.translatable("golemgarage.job.line", golem.inCrew() ? Component.translatable("golemgarage.job.crew")
+                    : golem.jobOrder().job().title()).withStyle(ChatFormatting.GOLD));
             if (golem.getGroup() > 0) {
                 t.add(Component.translatable("screen.golemgarage.golem.group", golem.getGroup()).withStyle(ChatFormatting.YELLOW));
             }

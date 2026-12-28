@@ -1,6 +1,6 @@
 # Golem Garage: Player Guide
 
-Version 0.33.1 for Minecraft 1.21.1 (NeoForge). By xTrip.
+Version 0.34.0 for Minecraft 1.21.1 (NeoForge). By xTrip.
 
 Build golems from parts. Every golem has five slots (head, torso, arms, legs and core), and every
 part is a **shape** made from a **material**. Iron arms look like iron and gold legs look like gold, and each
@@ -22,8 +22,8 @@ and a search box. Hover any item to see it; items with a "Click to read" line op
    R = redstone. Right-click the frame with a part to fit it. The part appears on the golem at once.
 3. **Give it a core.** A Redstone Core (`·M· / MRM / ·M·`, R = redstone block) powers the golem. Without a core it
    works, but slowly.
-4. **Right-click it with an empty hand** to open its panel. The Status tab shows every part, health, power and
-   what it's doing; the Rules tab is where you teach it jobs.
+4. **Right-click it with an empty hand** to open its panel. The Job tab is where you tell it what to do;
+   the Body tab shows every part, its health and power.
 5. **Upgrade.** Swap any part for a better shape or material at any time; the old part comes back to you with its
    wear intact.
 
@@ -280,27 +280,73 @@ Cores also charge in their own way:
 | Solar Core | Daylight under open sky, 2 a second. |
 | Soul Core | Slowly, anywhere. It mends the golem's health too. |
 
-## Behaviors: teaching a golem a job
+## Jobs: telling a golem what to do
 
-Open the golem's panel and go to **Rules**. Each rule reads like a sentence: "When **its power is below
-20%** -> **recharge at a redstone block**, unless **...**". Click any colored part to choose from a grouped
-list with explanations; click a yellow number to raise it, right-click to lower it, or scroll. Arrows move
-rules up and down, x deletes, and Undo puts back your last change. **Quick jobs** at the top load a
-ready-made set of rules. Rules are checked top to bottom twice a second; the first one that's true runs
-and is highlighted in green. If none apply, the golem follows you.
+Right-click your golem with an empty hand. The **Job** tab opens with nine pictures. Click one and it starts:
 
-### Simple modes
-
-Don't want rules? Click **Mode** under the golem's picture on the Status tab (or use `/golemgarage mode`):
-
-| Mode | What it does |
+| Job | What it does |
 |---|---|
-| Rules | runs its rules (the default) |
-| Aggressive | follows you and attacks every hostile mob within 12 blocks |
-| Peaceful | follows you and never attacks anything, even if it's hit |
-| Guard | follows you and only fights mobs that attack you |
+| Follow me | stays by your side (every new golem starts like this) |
+| Guard | holds a spot and fights monsters that come near |
+| Stay | stands in one spot and waits |
+| Farm | harvests ripe crops, replants them, puts the harvest in a chest (needs Scythe Arms or Grabber Claws) |
+| Haul | carries things to a chest: from another chest, or whatever lies on the ground |
+| Fish | fishes at the nearest water and puts the catch in a chest |
+| Bees | takes glass bottles or shears from a chest nearby and empties full hives |
+| Trade | takes what the villagers around it buy from a chest, sells it, and brings back emeralds |
+| Medic | fixes your other golems with Repair Kits, which it fetches from a chest |
 
-Any mode but Rules overrides the rules completely; switch back to Rules and they run again.
+It works where it's standing when you pick the job, and uses the nearest chest. You don't have to set anything else.
+On a job it also charges itself, uses a Repair Kit it carries when it's badly worn, and empties its pockets.
+
+### Pointing
+
+Look at a golem and press **O** (or click **Point at something** on the Job tab), then right-click:
+
+| Right-click | It will |
+|---|---|
+| a field | farm there |
+| a chest, barrel or other storage | put things there |
+| water | fish there |
+| a beehive or bee nest | look after those bees |
+| the ground | guard that spot (a golem with a job moves its work there) |
+| a Golem Dock | sleep there at night |
+| a Garage Controller | come there when a part breaks |
+| anything, while sneaking | follow you |
+
+The words under the crosshair say what it will do before you click. It works up to 32 blocks away. Left-click cancels.
+
+On the Job tab, **Show it** next to a place does the same for just that place, such as the chest to take from. The x
+forgets it, and the golem goes back to the nearest chest.
+
+### Switches and area
+
+- **Protect me** (Follow me): fights whatever attacks you. With Fight monsters off too, it never fights at all.
+- **Fight monsters**: attacks monsters that come near.
+- **Pick up items**: collects items lying around.
+- **Go home at night**: sleeps on the Golem Dock in its area, or waits at its spot if there's none.
+- **Walk around** (Guard): patrols instead of standing still.
+- **Stay with me** (Medic): follows you and fixes golems near you. Off, it works around one spot.
+- **Area**: small, medium or large; 6, 12 or 20 blocks from its spot.
+
+Pick a golem up and put it down more than 64 blocks away, and it starts its job again at the new place. A
+**Rule Card** copies a job from one golem to another, and `/golemgarage job <golem> <job>` sets one from the chat.
+
+### If something's wrong
+
+The Job tab says so in plain words at the bottom right, such as "Stuck: no chest or storage nearby". It tries again
+every few seconds, so put the chest down and it carries on.
+
+## Advanced: writing your own rules
+
+Nobody needs this for the jobs above. Click **Advanced** on the Job tab to write rules yourself. Each one reads like
+a sentence: "When **its power is below 20%** -> **recharge at a redstone block**, unless **...**". Click any colored
+part to choose from a list with explanations; click a yellow number to raise it, right-click to lower it, or scroll.
+Arrows move rules up and down, x deletes, and Undo puts back your last change. **Examples** load a ready-made set.
+Rules are checked top to bottom twice a second; the first one that's true runs. If none apply, the golem follows you.
+
+Changing a rule switches the golem to its own rules. Pick a job to switch back; the rules are kept. Rules use places
+marked with the Golem Linker.
 
 ### Triggers
 
@@ -320,6 +366,8 @@ Any mode but Rules overrides the rules completely; switch back to Rules and they
 | day / sunset / night, raining, thunderstorm | the time and weather |
 | redstone on / redstone off | a redstone signal at the golem or its post |
 | outside its area | it has left the work area marked with the Linker |
+| items on the ground | there is an item nearby it can pick up |
+| a golem is damaged | one of your golems within 16 blocks is below 70% health or has a part below 50% |
 
 ### Actions
 
@@ -336,15 +384,16 @@ Any mode but Rules overrides the rules completely; switch back to Rules and they
 | harvest crops | harvests ripe wheat, carrots, potatoes, beetroot, nether wart, pumpkins and melons and replants them; needs Scythe Arms (3x3 at a time) or Grabber Claws |
 | recharge | walks to a redstone block and charges |
 | repair self | uses a Repair Kit from its inventory |
+| repair other golems | walks to a damaged golem of yours and uses a Repair Kit it carries |
 | go to Garage | walks into its linked Garage for a full repair |
 | emit redstone | powers a Golem Signal Plate it stands on |
 | give to a golem | hands its items to the nearest of your golems with room (within 12 blocks) |
 | patrol its area | walks between random spots inside its work area |
 | rest at its dock | walks onto its Golem Dock and rests there, slowly recharging and healing |
 
-### Presets
+### Examples
 
-| Preset | Rules |
+| Example | Rules |
 |---|---|
 | Follower | defend owner when attacked; otherwise follow |
 | Guard | attack hostiles within 10; defend owner; return to post; otherwise wait |
@@ -353,16 +402,17 @@ Any mode but Rules overrides the rules completely; switch back to Rules and they
 | Medic | broken part or health below 50: go to Garage; worn part: repair self; otherwise follow |
 | Night guard | recharge when low; attack hostiles within 8; at night go to post; otherwise follow |
 
-### When a golem gets stuck
+### When a rule can't run
 
 If an action can't run, the panel says why ("Stuck: no path to chest B", "chest A is empty",
 "needs Scythe Arms or Grabber Claws to harvest"). If the same rule fails five times in a row, the golem stops
-running rules, follows you, and shows "Stopped: ...". Editing its rules starts it again. The panel also keeps
+running rules, follows you, and says it's taking a break. It tries again after 30 seconds, or at once when you edit its rules. The panel also keeps
 a log of its last ten activities. Repeated work has a short pause built in, shorter for faster arms.
 
 ## Golem Linker
 
-The Linker (`··A / ·S· / S··`, A = amethyst shard, S = stick) tells golems where things are.
+The Linker (`··A / ·S· / S··`, A = amethyst shard, S = stick) tells golems where things are when you write your own rules. Jobs don't need it:
+point at places instead.
 
 1. **Shift + right-click the air** to choose a mode: Post, Chest A, Chest B, Garage, Area corner 1, Area corner 2,
    Home or Group.
@@ -377,10 +427,10 @@ areas show as colored outlines, along with the marks the Linker is holding.
 ## Golem Dock and groups
 
 - **Golem Dock** (`CRC / III`, C = copper ingot, R = redstone block, I = iron ingot): a charging pad that gives a golem
-  a home. Link it with the Linker in Home mode and give the golem a "rest at its dock" rule (for example "night: rest
-  at its dock"). On the dock it slowly recharges and heals, and the pad lights up.
+  a home. Put it in a golem's work area and turn on **Go home at night**, or point the golem at it. (With your own
+  rules: link it with the Linker in Home mode and use "rest at its dock"). On the dock it slowly recharges and heals, and the pad lights up.
 - **Groups:** put the Linker in Group mode, shift + scroll to pick a group from 1 to 9, and right-click golems to add
-  them (shift + right-click takes one out). In a grouped golem's Rules tab, "Copy to group" saves its rules and gives a
+  them (shift + right-click takes one out). In a grouped golem's Advanced rules, "Copy to group" saves its rules and gives a
   copy to every one of your golems in that group.
 
 ## Work areas, teamwork and storage
@@ -398,7 +448,7 @@ areas show as colored outlines, along with the marks the Linker is holding.
 
 Every golem has **two module sockets**. Craft a Module Casing (`ICI / CRC / ICI`, I = iron ingot, C = copper ingot,
 R = redstone; makes 2), then combine it with the items below. Right-click a golem with a module to install it; take
-it out again from the Modules row of the golem's Status tab. A golem can't hold two of the same module, and modules
+it out again from the Modules row of the golem's Body tab. A golem can't hold two of the same module, and modules
 stay in the golem when you pick it up.
 
 | Module | Casing plus | Effect |
@@ -538,7 +588,7 @@ how many golems each player has out.
 | cubs | everyone | brings all your cubs to you and searches the world for lost ones (shares the recall cooldown) |
 | recall &lt;golem&gt; | everyone | brings it to you, even from unloaded areas or another dimension (60 s cooldown) |
 | rename &lt;golem&gt; &lt;name&gt; | everyone | renames it |
-| mode &lt;golem&gt; &lt;mode&gt; | everyone | rules, aggressive, peaceful or guard |
+| job &lt;golem&gt; &lt;job&gt; | everyone | follow, guard, stay, farm, haul, fish, bees, trade, medic or custom (its own rules) |
 | stop / resume &lt;golem&gt; | everyone | pauses its jobs / starts them again |
 | give &lt;players&gt; golem &lt;material&gt; [preset] | operators | a ready-built golem; presets: standard, guard, hauler, harvester, medic, night_guard |
 | give &lt;players&gt; cub [color] | operators | a cub in any dye color |

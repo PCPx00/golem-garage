@@ -9,7 +9,6 @@ import com.xtrip.golemgarage.entity.RigEntity;
 import com.xtrip.golemgarage.entity.RigVariant;
 import com.xtrip.golemgarage.golem.GolemData;
 import com.xtrip.golemgarage.golem.GolemMaterials;
-import com.xtrip.golemgarage.golem.GolemMode;
 import com.xtrip.golemgarage.golem.GolemRegistry;
 import com.xtrip.golemgarage.golem.GolemRule;
 import com.xtrip.golemgarage.race.Race;
@@ -304,7 +303,6 @@ public final class Rivals {
             g.removeTag(VISITOR);
             g.removeTag(BOSS);
             g.addTag("golemgarage_rogue");
-            g.setMode(GolemMode.RULES);
             g.refresh();
         }
     }
@@ -340,10 +338,7 @@ public final class Rivals {
             for (int i = 0; i < 2; i++) {
                 double a = level.random.nextDouble() * Math.PI * 2;
                 BlockPos q = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset((int) (Math.cos(a) * 6), 0, (int) (Math.sin(a) * 6)));
-                GolemEntity g = member(level, c, Vec3.atBottomCenterOf(q), false, 20 * 60 * 5);
-                if (g != null) {
-                    g.setMode(GolemMode.AGGRESSIVE);
-                }
+                member(level, c, Vec3.atBottomCenterOf(q), false, 20 * 60 * 5);
             }
             p.sendSystemMessage(Component.translatable("golemgarage.rival.help", c.title()).withStyle(ChatFormatting.GREEN));
         }

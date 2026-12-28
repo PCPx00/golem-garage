@@ -45,7 +45,9 @@ public class BehaviorGoal extends Goal {
     private int failStreak;
     private String stoppedReason;
     private int stoppedAt;
-    private static final int RETRY = 600;
+    private static final int RETRY = 600, JOB_RETRY = 100;
+    /** On a job, it empties its pockets completely once it has started, instead of going back for more after one stack. */
+    private boolean unloading;
     /** Dropped items it couldn't get to, and when to try them again. */
     private final java.util.Map<Integer, Integer> outOfReach = new java.util.HashMap<>();
     private int chasing = -1, chaseUntil;
@@ -114,15 +116,14 @@ public class BehaviorGoal extends Goal {
         if (seekPower((golem.tickCount + golem.getId()) % CHECK == 0)) {
             return;
         }
-        if (golem.getMode() != GolemMode.RULES) {
-            runMode(golem.getMode(), (golem.tickCount + golem.getId()) % CHECK == 0);
-            return;
+        if (golem.onJob()) {
+            lookAfterItself();
         }
         if (stoppedReason != null) {
             golem.setStatus(GolemText.of("stopped", stoppedReason));
             golem.setActiveRule(-1);
             // Chests get emptied and paths get cleared: have another go every half minute.
-            if (golem.tickCount - stoppedAt >= RETRY) {
+            if (golem.tickCount - stoppedAt >= (golem.onJob() ? JOB_RETRY : RETRY)) {
                 stoppedReason = null;
                 failStreak = 0;
                 active = null;
@@ -150,7 +151,8 @@ public class BehaviorGoal extends Goal {
             }
         }
 
-        if (check || active == null) {
+        unloading &= active != null && golem.onJob() && isDeposit(active.action()) && jobs.goods() > 0 && golem.getTarget() == null;
+        if (check && !unloading || active == null) {
             int[] idx = new int[1];
             active = evaluate(idx);
             activeIndex = idx[0];
@@ -178,6 +180,7 @@ public class BehaviorGoal extends Goal {
             return;
         }
         failStreak++;
+        unloading = false;
         golem.setStatus(GolemText.of("stuck", failure));
         if (failStreak >= MAX_FAILURES) {
             stoppedReason = failure;
@@ -233,6 +236,23 @@ public class BehaviorGoal extends Goal {
         return true;
     }
 
+    private static boolean isDeposit(GolemRule.Action a) {
+        return a == GolemRule.Action.DEPOSIT_TO_B || a == GolemRule.Action.DEPOSIT_TO_NEAREST;
+    }
+
+    /** On a job it patches itself up when it's worn, if it carries a Repair Kit. */
+    private void lookAfterItself() {
+        if (repairCooldown > 0 || (golem.tickCount + golem.getId()) % CHECK != 0) {
+            return;
+        }
+        if (golem.worstCondition() < 0.4f || golem.getHealth() < golem.getMaxHealth() * 0.4f) {
+            repairCooldown = 100;
+            if (golem.consumeRepairKit()) {
+                golem.useRepairKit();
+            }
+        }
+    }
+
     private boolean hasWorkplace() {
         for (Mode m : Mode.MARKS) {
             if (golem.getLink(m) != null) {
@@ -240,73 +260,6 @@ public class BehaviorGoal extends Goal {
             }
         }
         return false;
-    }
-
-    /** Guard mode: the mob that last attacked the owner, until it's dead or gone. */
-    private LivingEntity guardTarget;
-
-    /** Aggressive, Peaceful and Guard: follow the owner and fight (or not) by the mode's simple rule. */
-    private void runMode(GolemMode mode, boolean check) {
-        golem.setActiveRule(-1);
-        active = null;
-        LivingEntity target = golem.getTarget();
-        if (mode != GolemMode.GUARD) {
-            guardTarget = null;
-        }
-        switch (mode) {
-            case PEACEFUL -> {
-                golem.setTarget(null);
-                follow(check, true);
-                golem.setStatus(GolemText.of("mode_peaceful"));
-                return;
-            }
-            case AGGRESSIVE -> {
-                if (target == null || !target.isAlive() || golem.distanceToSqr(target) > 16 * 16) {
-                    target = null;
-                    if (check) {
-                        target = nearestThreat(GolemMode.AGGRO_RANGE);
-                    }
-                    golem.setTarget(target);
-                }
-            }
-            case GUARD -> {
-                // Only mobs that attack its owner. Being hit itself doesn't start a fight.
-                LivingEntity attacker = ownerAttacker();
-                if (attacker != null && !(attacker instanceof net.minecraft.world.entity.player.Player)
-                        && golem.canAttack(attacker)) {
-                    guardTarget = attacker;
-                }
-                if (guardTarget != null && (!guardTarget.isAlive() || golem.distanceToSqr(guardTarget) > 24 * 24)) {
-                    guardTarget = null;
-                }
-                target = guardTarget;
-                golem.setTarget(guardTarget);
-            }
-            default -> {
-            }
-        }
-        if (target != null && target.isAlive()) {
-            golem.setStatus(GolemText.of(mode == GolemMode.GUARD ? "defending" : "attacking", GolemText.name(target)));
-            return; // the melee goal closes in and fights
-        }
-        follow(check, true);
-        golem.setStatus(GolemText.of("mode_" + mode.id()));
-    }
-
-    /** The nearest hostile mob in sight within the range, ignoring work areas (modes don't use them). */
-    private net.minecraft.world.entity.Mob nearestThreat(float radius) {
-        net.minecraft.world.entity.Mob nearest = null;
-        double best = Double.MAX_VALUE;
-        for (net.minecraft.world.entity.Mob m : golem.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
-                golem.getBoundingBox().inflate(radius),
-                m -> com.xtrip.golemgarage.entity.GolemEntity.isHostile(m) && golem.canAttack(m) && golem.hasLineOfSight(m))) {
-            double d = golem.distanceToSqr(m);
-            if (d < best && d <= radius * radius) {
-                best = d;
-                nearest = m;
-            }
-        }
-        return nearest;
     }
 
     private boolean ownerTooFar;
@@ -375,6 +328,12 @@ public class BehaviorGoal extends Goal {
                 net.minecraft.world.phys.AABB area = golem.area();
                 yield area != null && !area.contains(golem.position().add(0, 0.1, 0));
             }
+            case ITEMS_NEAR -> !golem.isInventoryFull() && nearestItem() != null;
+            case GOLEM_HURT -> jobs.patient() != null;
+            case HAS_GOODS -> jobs.goods() >= p;
+            case NEEDS_SUPPLIES -> jobs.supplyChest() != null;
+            case HONEY_READY -> jobs.honeyReady();
+            case CAN_SELL -> jobs.hasBuyer();
         };
     }
 
@@ -438,6 +397,8 @@ public class BehaviorGoal extends Goal {
             case KEEP_BEES -> jobs.keepBees();
             case SMELT_AT_FURNACE -> jobs.smeltAtFurnace();
             case TRADE -> jobs.trade();
+            case REPAIR_GOLEMS -> jobs.repairGolems();
+            case FETCH_SUPPLIES -> jobs.fetchSupplies();
             case EMIT_SIGNAL -> {
                 golem.emitSignal();
                 golem.getNavigation().stop();
@@ -480,7 +441,8 @@ public class BehaviorGoal extends Goal {
         Vec3 c = Vec3.atBottomCenterOf(post);
         int a = approach(c, 2.25, check);
         if (a == ARRIVED) {
-            golem.setStatus(GolemText.of("at_post"));
+            boolean idle = golem.onJob() && golem.jobOrder().job() != GolemJob.GUARD && golem.jobOrder().job() != GolemJob.STAY;
+            golem.setStatus(GolemText.of(idle ? "all_done" : golem.onJob() && golem.jobOrder().job() == GolemJob.GUARD ? "guarding" : "at_post"));
             return null;
         }
         golem.setStatus(GolemText.of("to_post"));
@@ -589,8 +551,8 @@ public class BehaviorGoal extends Goal {
         if (storage == null) {
             return GolemText.of("fail.storage_missing");
         }
-        String name = GolemText.key(link == null ? "golemgarage.status.chest" : (link == Mode.CHEST_A ? "golemgarage.status.chest_a" : "golemgarage.status.chest_b"));
-        if (!take && golem.isInventoryEmpty()) {
+        String name = GolemText.key(link == null || golem.onJob() ? "golemgarage.status.chest" : (link == Mode.CHEST_A ? "golemgarage.status.chest_a" : "golemgarage.status.chest_b"));
+        if (!take && (golem.isInventoryEmpty() || golem.onJob() && jobs.goods() == 0)) {
             golem.setStatus(GolemText.of("nothing_to_store"));
             golem.getNavigation().stop();
             return null;
@@ -619,6 +581,7 @@ public class BehaviorGoal extends Goal {
                 return GolemText.of("fail.full", name);
             }
             golem.setStatus(GolemText.of("storing", name));
+            unloading = true;
         }
         golem.onWorkDone();
         return null;
@@ -628,7 +591,7 @@ public class BehaviorGoal extends Goal {
         var inv = golem.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
-            if (s.isEmpty()) {
+            if (s.isEmpty() || golem.onJob() && jobs.keeps(s)) {
                 continue;
             }
             ItemStack rest = Storage.insert(into, s.copy());
@@ -695,25 +658,23 @@ public class BehaviorGoal extends Goal {
             return GolemText.of("fail.no_area");
         }
         golem.setStatus(GolemText.of("patrolling"));
+        double floor = golem.onJob() ? golem.getLink(Mode.POST).getY() : area.minY;
         if (golem.getNavigation().isDone() && check) {
             double x = area.minX + golem.getRandom().nextDouble() * (area.maxX - area.minX);
             double z = area.minZ + golem.getRandom().nextDouble() * (area.maxZ - area.minZ);
-            if (!golem.getNavigation().moveTo(x, area.minY, z, 0.9)) {
-                golem.getNavigation().moveTo(area.getCenter().x, area.minY, area.getCenter().z, 0.9);
+            if (!golem.getNavigation().moveTo(x, floor, z, 0.9)) {
+                golem.getNavigation().moveTo(area.getCenter().x, floor, area.getCenter().z, 0.9);
             }
         }
         return null;
     }
 
-    private String pickUp(boolean check) {
+    private ItemEntity nearestItem() {
         outOfReach.values().removeIf(until -> until < golem.tickCount);
-        if (golem.isInventoryFull()) {
-            return GolemText.of("fail.inventory_full");
-        }
         double radius = golem.stats().collect ? 10 : 5;
-        // A crew's hauler covers the whole yard.
+        // A crew's hauler covers the whole yard, and a golem on a job its whole area.
         List<ItemEntity> items = golem.level().getEntitiesOfClass(ItemEntity.class,
-                golem.crewRole() != null && golem.area() != null ? golem.area() : golem.getBoundingBox().inflate(radius), e -> e.isAlive() && !e.hasPickUpDelay() && golem.inArea(e.position())
+                (golem.crewRole() != null || golem.onJob()) && golem.area() != null ? golem.area() : golem.getBoundingBox().inflate(radius), e -> e.isAlive() && !e.hasPickUpDelay() && golem.inArea(e.position())
                         && !outOfReach.containsKey(e.getId()));
         ItemEntity nearest = null;
         double best = Double.MAX_VALUE;
@@ -724,6 +685,15 @@ public class BehaviorGoal extends Goal {
                 nearest = e;
             }
         }
+        return nearest;
+    }
+
+    private String pickUp(boolean check) {
+        if (golem.isInventoryFull()) {
+            return GolemText.of("fail.inventory_full");
+        }
+        ItemEntity nearest = nearestItem();
+        double best = nearest == null ? 0 : golem.distanceToSqr(nearest);
         golem.nothingToFetch = nearest == null;
         if (nearest == null) {
             golem.setStatus(GolemText.of("no_items"));
@@ -777,7 +747,7 @@ public class BehaviorGoal extends Goal {
             return GolemText.of("fail.inventory_full");
         }
         if (check || cachedPos == null || !isRipe(golem.level().getBlockState(cachedPos), cachedPos)) {
-            cachedPos = findCrop((int) Math.max(8, stats.vision));
+            cachedPos = findCrop(golem.onJob() ? golem.jobOrder().reach() : (int) Math.max(8, stats.vision));
         }
         if (cachedPos == null) {
             golem.setStatus(GolemText.of("no_crops"));
@@ -791,7 +761,7 @@ public class BehaviorGoal extends Goal {
             if (a == NO_PATH) {
                 // Skip this crop for a while and try another before giving up.
                 unreachable.put(cachedPos, golem.tickCount + 600);
-                cachedPos = findCrop((int) Math.max(8, stats.vision));
+                cachedPos = findCrop(golem.onJob() ? golem.jobOrder().reach() : (int) Math.max(8, stats.vision));
                 return cachedPos == null ? GolemText.of("fail.no_path_crops") : null;
             }
             return null;
@@ -1010,7 +980,9 @@ public class BehaviorGoal extends Goal {
         net.minecraft.world.phys.AABB area = golem.area();
         List<net.minecraft.world.entity.Mob> found = golem.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
                 golem.getBoundingBox().inflate(radius), m -> com.xtrip.golemgarage.entity.GolemEntity.isHostile(m)
-                        && (area == null || area.contains(m.position())));
+                        && (area == null || area.contains(m.position()))
+                        // On a job it leaves the ones in the caves below alone.
+                        && (!golem.onJob() || m == golem.getTarget() || golem.hasLineOfSight(m)));
         net.minecraft.world.entity.Mob nearest = null;
         double best = Double.MAX_VALUE;
         for (net.minecraft.world.entity.Mob m : found) {
@@ -1045,10 +1017,13 @@ public class BehaviorGoal extends Goal {
 
     /** The nearest storage block within 8 blocks. Walks only the block entities of nearby chunks. */
     private BlockPos nearestContainer() {
-        BlockPos origin = golem.blockPosition();
+        // On a job it looks around its spot, as far as its area goes.
+        boolean job = golem.onJob() && golem.jobOrder().stationed() && golem.getLink(Mode.POST) != null;
+        BlockPos origin = job ? golem.getLink(Mode.POST) : golem.blockPosition();
+        int r = job ? Math.max(8, golem.jobOrder().reach()) : 8;
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
-        int minX = origin.getX() - 8, maxX = origin.getX() + 8, minZ = origin.getZ() - 8, maxZ = origin.getZ() + 8;
+        int minX = origin.getX() - r, maxX = origin.getX() + r, minZ = origin.getZ() - r, maxZ = origin.getZ() + r;
         int minY = origin.getY() - 2, maxY = origin.getY() + 3;
         for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
             for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
@@ -1064,7 +1039,8 @@ public class BehaviorGoal extends Goal {
                         continue;
                     }
                     double d = p.distSqr(origin);
-                    if (d < bestD && Storage.at(golem.level(), p) != null) {
+                    if (d < bestD && Storage.at(golem.level(), p) != null
+                            && !(job && (p.equals(golem.getLink(Mode.CHEST_A)) || golem.level().getBlockState(p).is(net.minecraft.tags.BlockTags.BEEHIVES)))) {
                         bestD = d;
                         best = p.immutable();
                     }

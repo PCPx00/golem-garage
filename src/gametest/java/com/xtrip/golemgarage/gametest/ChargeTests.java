@@ -5,7 +5,7 @@ import com.xtrip.golemgarage.entity.GolemEntity;
 import com.xtrip.golemgarage.entity.ModEntities;
 import com.xtrip.golemgarage.golem.GolemData;
 import com.xtrip.golemgarage.golem.GolemMaterials;
-import com.xtrip.golemgarage.golem.GolemMode;
+import com.xtrip.golemgarage.golem.JobOrder;
 import com.xtrip.golemgarage.golem.GolemRule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -85,7 +85,7 @@ public class ChargeTests {
         h.setBlock(new BlockPos(14, 2, 8), Blocks.REDSTONE_BLOCK);
         GolemEntity a = golem(h, "solar_core", "tread_legs", UUID.randomUUID(), new BlockPos(3, 2, 5));
         GolemEntity b = golem(h, "furnace_core", "strider_legs", UUID.randomUUID(), new BlockPos(3, 2, 11));
-        b.setMode(GolemMode.GUARD);
+        b.setJobOrder(JobOrder.DEFAULT);
         h.succeedWhen(() -> {
             h.assertTrue(a.getPowerPercent() >= 95, "rules golem at " + a.getPowerPercent() + "%");
             h.assertTrue(b.getPowerPercent() >= 95, "guard golem at " + b.getPowerPercent() + "%");

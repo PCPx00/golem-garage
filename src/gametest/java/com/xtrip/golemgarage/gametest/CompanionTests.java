@@ -6,7 +6,7 @@ import com.xtrip.golemgarage.companion.LostCubs;
 import com.xtrip.golemgarage.entity.CubEntity;
 import com.xtrip.golemgarage.entity.GolemEntity;
 import com.xtrip.golemgarage.entity.ModEntities;
-import com.xtrip.golemgarage.golem.GolemMode;
+import com.xtrip.golemgarage.golem.JobOrder;
 import com.xtrip.golemgarage.golem.GolemRule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -84,7 +84,7 @@ public class CompanionTests {
         UUID cub = cub(h.getLevel(), me, h.absoluteVec(new Vec3(10.5, 2, 8.5))).getUUID();
         GolemEntity g = CombatTests.golem(h, "hammer_arms", new BlockPos(6, 2, 6), GolemRule.Action.WAIT);
         g.setOwnerUuid(me);
-        g.setMode(GolemMode.GUARD);
+        g.setJobOrder(JobOrder.DEFAULT);
         GolemEntity pal = CombatTests.golem(h, "golem_fists", new BlockPos(12, 2, 5), GolemRule.Action.FOLLOW_OWNER);
         pal.setOwnerUuid(me);
         UUID buddy = pal.getUUID();

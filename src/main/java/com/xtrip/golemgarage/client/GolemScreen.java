@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The golem's status panel and rule editor. Two tabs: Status (3D preview, parts, stats, log, links)
- * and Rules (WHEN / DO / UNLESS editor with presets). Rule edits are sent when you press Save.
+ * The golem's panel. Job (pick one, show it where, a few switches; Advanced opens the rule editor), Body (3D
+ * preview, parts, stats, log) and Diary. Rule edits are sent when the panel closes.
  */
 public class GolemScreen extends Screen {
     private static final int W = 420;
@@ -39,18 +39,23 @@ public class GolemScreen extends Screen {
 
     private final GolemEntity golem;
     private final List<GolemRule> rules;
-    private boolean rulesTab;
+    private boolean rulesTab = true;
     private boolean diaryTab;
     private net.minecraft.nbt.CompoundTag diary;
     private int diaryScroll;
     private boolean dirty;
-    /** The mode just picked, shown until the server confirms it. */
-    private com.xtrip.golemgarage.golem.GolemMode modeShown;
+    /** The Job tab shows the jobs, or the rule editor after a click on Advanced. */
+    private boolean advanced;
+    private final JobPanel jobs;
 
     public GolemScreen(GolemEntity golem) {
         super(Component.translatable("entity.golemgarage.golem"));
         this.golem = golem;
         this.rules = new ArrayList<>(golem.readSyncedRules());
+        this.jobs = new JobPanel(golem, () -> {
+            advanced = true;
+            rebuildWidgets();
+        });
     }
 
     private int x0() {
@@ -67,16 +72,16 @@ public class GolemScreen extends Screen {
         int x0 = x0();
         int y0 = y0();
         addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.status_tab"), b -> setTab(false, false))
-                .bounds(x0 + 8, y0 + 6, 62, 16).build()).active = rulesTab || diaryTab;
-        addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.rules_tab"), b -> setTab(true, false))
-                .bounds(x0 + 74, y0 + 6, 62, 16).build()).active = !rulesTab;
+                .bounds(x0 + 74, y0 + 6, 62, 16).build()).active = rulesTab || diaryTab;
+        addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.job_tab"), b -> setTab(true, false))
+                .bounds(x0 + 8, y0 + 6, 62, 16).build()).active = !rulesTab || advanced;
         addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.diary_tab"), b -> setTab(false, true))
                 .bounds(x0 + 140, y0 + 6, 62, 16).build()).active = !diaryTab;
         addRenderableWidget(Button.builder(dirty ? Component.translatable("screen.golemgarage.golem.save_close") : Component.translatable("screen.golemgarage.golem.close"), b -> onClose())
                 .bounds(x0 + W - 88, y0 + 6, 80, 16).build());
-        if (rulesTab) {
+        if (rulesTab && advanced) {
             initRules(x0, y0);
-        } else if (!diaryTab) {
+        } else if (!rulesTab && !diaryTab) {
             initStatus(x0, y0);
         }
     }
@@ -84,6 +89,7 @@ public class GolemScreen extends Screen {
     private void setTab(boolean rulesTab, boolean diaryTab) {
         this.rulesTab = rulesTab;
         this.diaryTab = diaryTab;
+        this.advanced = false;
         if (diaryTab) {
             PacketDistributor.sendToServer(new GolemActionPayload(golem.getId(), GolemActionPayload.ASK_DIARY, 0));
         }
@@ -183,16 +189,9 @@ public class GolemScreen extends Screen {
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.golemgarage.golem.remove_module")))
                     .build());
         }
-        // Mode: Rules / Aggressive / Peaceful / Guard. Click to cycle.
-        var mode = modeShown != null ? modeShown : golem.getMode();
-        addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.mode", mode.title()), b -> {
-            var next = mode.next();
-            PacketDistributor.sendToServer(new GolemActionPayload(golem.getId(), GolemActionPayload.SET_MODE, next.ordinal()));
-            modeShown = next;
-            rebuildWidgets();
-        }).bounds(x0 + 12, y0 + H - 30, 122, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(
-                mode.help().copy().append("\n\n").append(Component.translatable("screen.golemgarage.golem.mode_tip"))))
-                .build());
+        if (golem.jobOrder().job() != com.xtrip.golemgarage.golem.GolemJob.CUSTOM) {
+            return; // jobs have their places on the Job tab
+        }
         int bx = x0 + 300;
         addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.post_here"), b ->
                 PacketDistributor.sendToServer(new GolemActionPayload(golem.getId(), GolemActionPayload.SET_POST_HERE, 0)))
@@ -294,7 +293,7 @@ public class GolemScreen extends Screen {
                 break;
             }
         }
-        int active = golem.readActiveRule();
+        int active = golem.jobOrder().job() == com.xtrip.golemgarage.golem.GolemJob.CUSTOM ? golem.readActiveRule() : -1;
         if (active >= 0 && active < rules.size()) {
             g.drawString(font, font.plainSubstrByWidth(I18n.get("screen.golemgarage.golem.rule_active", active + 1), 112), sx, y, 0xFF8FE39A);
             y += 10;
@@ -320,6 +319,9 @@ public class GolemScreen extends Screen {
             } else {
                 g.drawString(font, fit(I18n.get("screen.golemgarage.golem.empty_socket"), 64), mx + 6, my + 6, 0xFF5E6676);
             }
+        }
+        if (golem.jobOrder().job() != com.xtrip.golemgarage.golem.GolemJob.CUSTOM) {
+            return; // a job's places are on the Job tab
         }
         int linkCount = 0;
         for (GolemLinkerItem.Mode m : GolemLinkerItem.Mode.MARKS) {
@@ -376,6 +378,13 @@ public class GolemScreen extends Screen {
 
     private void initRules(int x0, int y0) {
         editor();
+        if (golem.jobOrder().job() != com.xtrip.golemgarage.golem.GolemJob.CUSTOM && !dirty) {
+            addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.job.use_rules"), b -> {
+                dirty = true; // saved, and switched to, on closing
+                rebuildWidgets();
+            }).bounds(x0 + W - 200, y0 + 6, 108, 16).build());
+            return;
+        }
         int group = golem.getGroup();
         if (group > 0) {
             addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.copy_group", group), b -> {
@@ -390,6 +399,9 @@ public class GolemScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (rulesTab && !advanced) {
+            return super.mouseClicked(mx, my, button) || button == 0 && jobs.click(mx, my);
+        }
         if (rulesTab && editor().pickerOpen()) {
             return editor().click(mx, my, button);
         }
@@ -405,7 +417,7 @@ public class GolemScreen extends Screen {
             diaryScroll = Math.max(0, Math.min(diaryMax, diaryScroll - (int) (sy * 14)));
             return true;
         }
-        if (rulesTab && sy != 0) {
+        if (rulesTab && advanced && sy != 0) {
             return editor().scroll(mx, my, sy);
         }
         return super.mouseScrolled(mx, my, sx, sy);
@@ -413,7 +425,7 @@ public class GolemScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && rulesTab && editor().escape()) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && rulesTab && advanced && editor().escape()) {
             return true;
         }
         return super.keyPressed(key, scan, mods);
@@ -436,16 +448,15 @@ public class GolemScreen extends Screen {
                 r.render(g, mouseX, mouseY, partialTick);
             }
         }
-        if (modeShown != null && golem.getMode() == modeShown) {
-            modeShown = null;
-        }
-        if (rulesTab) {
-            editor().render(g, font, x0, y0, W, H, mouseX, mouseY, golem.readActiveRule(), dirty);
-            var mode = modeShown != null ? modeShown : golem.getMode();
-            if (mode != com.xtrip.golemgarage.golem.GolemMode.RULES && !editor().pickerOpen()) {
-                var lines = font.split(Component.translatable("screen.golemgarage.golem.mode_paused", mode.title()), W - 40);
+        if (rulesTab && !advanced) {
+            jobs.render(g, font, x0, y0, W, H, mouseX, mouseY);
+        } else if (rulesTab) {
+            boolean running = golem.jobOrder().job() == com.xtrip.golemgarage.golem.GolemJob.CUSTOM;
+            editor().render(g, font, x0, y0, W, H, mouseX, mouseY, running ? golem.readActiveRule() : -1, dirty);
+            if (!running && !dirty && !editor().pickerOpen()) {
+                var lines = font.split(Component.translatable("screen.golemgarage.job.rules_off", golem.jobOrder().job().title()), W - 40);
                 int by = y0 + H - 30 - lines.size() * 10;
-                g.fill(x0 + 10, by - 4, x0 + W - 10, by + lines.size() * 10 + 2, 0xE0302010);
+                g.fill(x0 + 10, by - 4, x0 + W - 10, by + lines.size() * 10 + 2, 0xF0302010);
                 g.renderOutline(x0 + 10, by - 4, W - 20, lines.size() * 10 + 6, 0xFFFFC14A);
                 for (int i = 0; i < lines.size(); i++) {
                     g.drawString(font, lines.get(i), x0 + 18, by + i * 10, 0xFFFFE27A);

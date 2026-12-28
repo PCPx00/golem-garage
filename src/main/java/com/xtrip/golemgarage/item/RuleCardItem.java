@@ -38,9 +38,18 @@ public class RuleCardItem extends Item {
         return d == null ? List.of() : GolemRule.fromTag(d.copyTag());
     }
 
-    public static ItemStack punched(List<GolemRule> rules, String name) {
+    /** The job on a punched card; one punched before 0.34 has rules only. */
+    public static com.xtrip.golemgarage.golem.JobOrder order(ItemStack stack) {
+        CustomData d = stack.get(DataComponents.CUSTOM_DATA);
+        return com.xtrip.golemgarage.golem.JobOrder.read(d == null ? new CompoundTag() : d.copyTag(), rules(stack));
+    }
+
+    public static ItemStack punched(GolemEntity golem) {
+        List<GolemRule> rules = golem.getRules();
+        String name = golem.getName().getString();
         ItemStack card = new ItemStack(ModItems.RULE_CARD.get());
         CompoundTag tag = GolemRule.toTag(rules);
+        golem.jobOrder().write(tag);
         tag.putString("From", name);
         card.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return card;
@@ -50,7 +59,7 @@ public class RuleCardItem extends Item {
     public static boolean useOn(GolemEntity golem, Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (!isPunched(held)) {
-            ItemStack card = punched(golem.getRules(), golem.getName().getString());
+            ItemStack card = punched(golem);
             held.shrink(1);
             if (held.isEmpty()) {
                 player.setItemInHand(hand, card);
@@ -59,13 +68,13 @@ public class RuleCardItem extends Item {
             }
             golem.playSound(SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, 1f, 1.2f);
             player.displayClientMessage(Component.translatable("golemgarage.card.punched", golem.getName(),
-                    golem.getRules().size()).withStyle(ChatFormatting.AQUA), true);
+                    golem.jobOrder().job().title()).withStyle(ChatFormatting.AQUA), true);
             return true;
         }
-        List<GolemRule> rules = rules(held);
-        golem.setRules(rules);
+        golem.keepRules(rules(held));
+        golem.takeJob(order(held));
         golem.playSound(SoundEvents.UI_LOOM_TAKE_RESULT, 1f, 1.4f);
-        player.displayClientMessage(Component.translatable("golemgarage.card.loaded", rules.size(), golem.getName())
+        player.displayClientMessage(Component.translatable("golemgarage.card.loaded", order(held).job().title(), golem.getName())
                 .withStyle(ChatFormatting.GREEN), true);
         return true;
     }
@@ -104,8 +113,12 @@ public class RuleCardItem extends Item {
         if (!from.isEmpty()) {
             tooltip.add(Component.translatable("golemgarage.card.from", from).withStyle(ChatFormatting.GRAY));
         }
-        for (GolemRule r : rules(stack)) {
-            tooltip.add(Component.literal(" " + r.describe()).withStyle(ChatFormatting.DARK_AQUA));
+        var order = order(stack);
+        tooltip.add(Component.translatable("golemgarage.job.line", order.job().title()).withStyle(ChatFormatting.AQUA));
+        if (order.job() == com.xtrip.golemgarage.golem.GolemJob.CUSTOM) {
+            for (GolemRule r : rules(stack)) {
+                tooltip.add(Component.literal(" " + r.describe()).withStyle(ChatFormatting.DARK_AQUA));
+            }
         }
         tooltip.add(Component.translatable("golemgarage.card.use").withStyle(ChatFormatting.DARK_GRAY));
     }

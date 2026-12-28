@@ -4,7 +4,6 @@ import com.xtrip.golemgarage.advancement.ModTriggers;
 import com.xtrip.golemgarage.block.GolemDockBlock;
 import com.xtrip.golemgarage.entity.GolemEntity;
 import com.xtrip.golemgarage.golem.GolemMemory;
-import com.xtrip.golemgarage.golem.GolemMode;
 import com.xtrip.golemgarage.golem.GolemRule;
 import com.xtrip.golemgarage.golem.GolemRule.Action;
 import com.xtrip.golemgarage.golem.GolemRule.Trigger;
@@ -137,7 +136,7 @@ public class CrewBoardBlockEntity extends BlockEntity implements BoardPayload.Bo
 
     private List<GolemEntity> find(ServerLevel sl) {
         return sl.getEntitiesOfClass(GolemEntity.class, new AABB(worldPosition).inflate(48), g -> g.isAlive() && !g.isRogue() && !g.isBroken()
-                && g.derelict() == 0 && g.getGroup() == group && g.getMode() == GolemMode.RULES && !g.isPassenger()
+                && g.derelict() == 0 && g.getGroup() == group && !g.jobOrder().peaceful() && !g.isPassenger()
                 && java.util.Objects.equals(g.getOwnerUuid(), owner));
     }
 

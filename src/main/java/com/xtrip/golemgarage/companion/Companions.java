@@ -5,7 +5,6 @@ import com.xtrip.golemgarage.GolemGarage;
 import com.xtrip.golemgarage.ModEvents;
 import com.xtrip.golemgarage.entity.CubEntity;
 import com.xtrip.golemgarage.entity.GolemEntity;
-import com.xtrip.golemgarage.golem.GolemMode;
 import com.xtrip.golemgarage.golem.GolemRegistry;
 import com.xtrip.golemgarage.golem.GolemRule;
 import com.xtrip.golemgarage.world.Arena;
@@ -127,11 +126,16 @@ public final class Companions {
         return new AABB(c, c).inflate(r);
     }
 
+    private static boolean follows(GolemEntity g) {
+        return g.onJob() && (g.jobOrder().job() == com.xtrip.golemgarage.golem.GolemJob.FOLLOW
+                || g.jobOrder().on(com.xtrip.golemgarage.golem.JobSwitch.WITH_ME));
+    }
+
     /** Golems told to follow come along; ones with a job, a post, a crew or a seat stay where they are. */
     static boolean following(GolemEntity g) {
         return !g.isBroken() && !g.isBreakingDown() && !g.isRogue() && g.derelict() == 0 && !g.isPaused() && !g.isPassenger()
                 && g.crewRole() == null && !Arena.inDuel(g)
-                && (g.getMode() != GolemMode.RULES || g.activeAction() == GolemRule.Action.FOLLOW_OWNER);
+                && (follows(g) || g.activeAction() == GolemRule.Action.FOLLOW_OWNER);
     }
 
     /** Called by each loaded cub now and then: notes where it is, and sends it after its owner if they're somewhere else. */

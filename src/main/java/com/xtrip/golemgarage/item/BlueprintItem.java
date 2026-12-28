@@ -50,12 +50,17 @@ public class BlueprintItem extends Item {
         return shape == null ? null : new Entry(shape, e.getString("Material"));
     }
 
+    /** The job the build comes with. */
+    public static com.xtrip.golemgarage.golem.JobOrder order(ItemStack stack) {
+        return com.xtrip.golemgarage.golem.JobOrder.read(data(stack), rules(stack));
+    }
+
     public static List<GolemRule> rules(ItemStack stack) {
         return GolemRule.fromTag(data(stack));
     }
 
     public static void write(ItemStack stack, java.util.Map<PartSlot, com.xtrip.golemgarage.golem.PartInstance> parts,
-                             List<GolemRule> rules) {
+                             List<GolemRule> rules, com.xtrip.golemgarage.golem.JobOrder order) {
         CompoundTag plan = new CompoundTag();
         parts.forEach((slot, p) -> {
             CompoundTag e = new CompoundTag();
@@ -64,6 +69,7 @@ public class BlueprintItem extends Item {
             plan.put(slot.id(), e);
         });
         CompoundTag tag = GolemRule.toTag(rules);
+        order.write(tag);
         tag.put("Plan", plan);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
@@ -83,8 +89,7 @@ public class BlueprintItem extends Item {
                         .withStyle(ChatFormatting.GRAY));
             }
         }
-        int ruleCount = rules(stack).size();
-        tooltip.add(Component.translatable("tooltip.golemgarage.rules", ruleCount).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("golemgarage.job.line", order(stack).job().title()).withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("tooltip.golemgarage.bp_use").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

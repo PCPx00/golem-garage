@@ -193,7 +193,7 @@ public final class Story {
             p.repair(p.maxDurability() * 6 / 10);
         }
         g.setOwnerUuid(player.getUUID());
-        g.setRules(GolemRule.followerPreset());
+        g.setJobOrder(com.xtrip.golemgarage.golem.JobOrder.DEFAULT);
         g.setCustomName(Component.translatable("golemgarage.story.rusty"));
         g.refresh();
         g.addPower(g.getMaxPower());

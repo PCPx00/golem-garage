@@ -67,26 +67,26 @@ public final class GolemCommands {
         lastRecall.clear();
     }
 
-    /** Builds, rules and the parts each preset uses, for /golemgarage give. */
+    /** Builds: the job and the parts each preset uses, for /golemgarage give. */
     private static final Map<String, Preset> PRESETS = new java.util.LinkedHashMap<>();
 
     private record Preset(String head, String torso, String arms, String legs, String core,
-                          java.util.function.Supplier<List<GolemRule>> rules) {
+                          com.xtrip.golemgarage.golem.GolemJob job) {
     }
 
     static {
         PRESETS.put("standard", new Preset("sentry_head", "plated_chest", "golem_fists", "stub_legs", "redstone_core",
-                GolemRule::followerPreset));
+                com.xtrip.golemgarage.golem.GolemJob.FOLLOW));
         PRESETS.put("guard", new Preset("scope_head", "plated_chest", "hammer_arms", "stub_legs", "redstone_core",
-                GolemRule::guardPreset));
+                com.xtrip.golemgarage.golem.GolemJob.GUARD));
         PRESETS.put("hauler", new Preset("sentry_head", "cargo_barrel", "grabber_claws", "wheel_legs", "redstone_core",
-                GolemRule::haulerPreset));
+                com.xtrip.golemgarage.golem.GolemJob.HAUL));
         PRESETS.put("harvester", new Preset("lantern_head", "cargo_barrel", "scythe_arms", "strider_legs", "solar_core",
-                GolemRule::harvesterPreset));
+                com.xtrip.golemgarage.golem.GolemJob.FARM));
         PRESETS.put("medic", new Preset("sentry_head", "plated_chest", "golem_fists", "stub_legs", "redstone_core",
-                GolemRule::medicPreset));
+                com.xtrip.golemgarage.golem.GolemJob.MEDIC));
         PRESETS.put("night_guard", new Preset("lantern_head", "plated_chest", "golem_fists", "tread_legs", "soul_core",
-                GolemRule::nightGuardPreset));
+                com.xtrip.golemgarage.golem.GolemJob.GUARD));
     }
 
     private GolemCommands() {
@@ -138,14 +138,13 @@ public final class GolemCommands {
                                 .then(Commands.argument("name", StringArgumentType.greedyString())
                                         .executes(ctx -> rename(ctx.getSource(), StringArgumentType.getString(ctx, "golem"),
                                                 StringArgumentType.getString(ctx, "name"))))))
-                .then(Commands.literal("mode").requires(GolemCommands::playerCommands)
+                .then(Commands.literal("job").requires(GolemCommands::playerCommands)
                         .then(Commands.argument("golem", StringArgumentType.string()).suggests(golems)
-                                .then(Commands.argument("mode", StringArgumentType.word()).suggests((c, b) ->
-                                                SharedSuggestionProvider.suggest(java.util.Arrays.stream(
-                                                        com.xtrip.golemgarage.golem.GolemMode.values()).map(
-                                                        com.xtrip.golemgarage.golem.GolemMode::id), b))
-                                        .executes(ctx -> mode(ctx.getSource(), StringArgumentType.getString(ctx, "golem"),
-                                                StringArgumentType.getString(ctx, "mode"))))))
+                                .then(Commands.argument("job", StringArgumentType.word()).suggests((c, b) ->
+                                                SharedSuggestionProvider.suggest(com.xtrip.golemgarage.golem.GolemJob.PICKS.stream()
+                                                        .map(com.xtrip.golemgarage.golem.GolemJob::id), b))
+                                        .executes(ctx -> job(ctx.getSource(), StringArgumentType.getString(ctx, "golem"),
+                                                StringArgumentType.getString(ctx, "job"))))))
                 .then(Commands.literal("stop").requires(GolemCommands::playerCommands)
                         .then(Commands.argument("golem", StringArgumentType.string()).suggests(golems)
                                 .executes(ctx -> pause(ctx.getSource(), StringArgumentType.getString(ctx, "golem"), true))))
@@ -465,24 +464,18 @@ public final class GolemCommands {
         return found.size();
     }
 
-    private static int mode(CommandSourceStack s, String which, String modeName) throws CommandSyntaxException {
-        com.xtrip.golemgarage.golem.GolemMode mode = null;
-        for (var m : com.xtrip.golemgarage.golem.GolemMode.values()) {
-            if (m.id().equalsIgnoreCase(modeName)) {
-                mode = m;
-            }
-        }
-        if (mode == null) {
-            s.sendFailure(Component.translatable("golemgarage.cmd.bad_mode"));
+    private static int job(CommandSourceStack s, String which, String name) throws CommandSyntaxException {
+        com.xtrip.golemgarage.golem.GolemJob job = com.xtrip.golemgarage.golem.GolemJob.byId(name);
+        if (job == null || job.isOff()) {
+            s.sendFailure(Component.translatable("golemgarage.cmd.bad_job"));
             return 0;
         }
-        final var chosen = mode;
         List<GolemRegistry.Entry> found = pick(s, which);
         for (GolemRegistry.Entry e : found) {
-            withLoaded(s.getServer(), e, g -> g.setMode(chosen), () -> {
+            withLoaded(s.getServer(), e, g -> g.takeJob(g.jobOrder().with(job)), () -> {
             });
         }
-        s.sendSuccess(() -> Component.translatable("golemgarage.cmd.mode_set", found.size(), chosen.title())
+        s.sendSuccess(() -> Component.translatable("golemgarage.cmd.job_set", found.size(), job.title())
                 .withStyle(ChatFormatting.GREEN), false);
         return found.size();
     }
@@ -497,7 +490,7 @@ public final class GolemCommands {
             return 0;
         }
         CompoundTag tag = GolemData.preset(mat, preset.head(), preset.torso(), preset.arms(), preset.legs(), preset.core());
-        tag.put("Rules", GolemRule.toTag(preset.rules().get()).get("Rules"));
+        com.xtrip.golemgarage.golem.JobOrder.of(preset.job()).write(tag);
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(ctx, "targets");
         for (ServerPlayer p : targets) {
             ItemStack stack = GolemItem.stackFromTag(tag.copy());
@@ -611,7 +604,7 @@ public final class GolemCommands {
                 .orElse(g.getOwnerUuid().toString()) : g.getOwnerUuid().toString();
         List<Component> lines = new ArrayList<>();
         lines.add(Component.literal("== " + g.getName().getString() + " (" + g.getUUID() + ")").withStyle(ChatFormatting.GOLD));
-        lines.add(Component.literal("owner " + owner + ", group " + g.getGroup() + ", mode " + g.getMode().id()
+        lines.add(Component.literal("owner " + owner + ", group " + g.getGroup() + ", job " + g.jobOrder().job().id()
                 + (g.isPaused() ? ", PAUSED" : "")));
         lines.add(Component.literal(String.format(Locale.ROOT, "health %.0f/%.0f, power %d/%d, armor %d, attack %.1f, speed %.3f",
                 g.getHealth(), g.getMaxHealth(), g.readSyncedPower(), g.readSyncedCapacity(), g.getArmorValue(), st.attack, st.speed)));
@@ -624,7 +617,7 @@ public final class GolemCommands {
                 lines.add(Component.literal("  link " + m.name().toLowerCase(Locale.ROOT) + ": " + p.toShortString()));
             }
         }
-        List<GolemRule> rules = g.getRules();
+        List<GolemRule> rules = g.workRules();
         for (int i = 0; i < rules.size(); i++) {
             lines.add(Component.literal("  rule " + (i + 1) + (i == g.readActiveRule() ? " *" : "") + ": " + rules.get(i).describe())
                     .withStyle(i == g.readActiveRule() ? ChatFormatting.GREEN : ChatFormatting.GRAY));

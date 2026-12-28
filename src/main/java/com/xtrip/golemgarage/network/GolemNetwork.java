@@ -18,7 +18,7 @@ public final class GolemNetwork {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("9");
+        PayloadRegistrar registrar = event.registrar("10");
         registrar.playToClient(MaterialsPayload.TYPE, MaterialsPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {
                     // A singleplayer client shares the server's list already; only remote clients need this.
@@ -39,6 +39,7 @@ public final class GolemNetwork {
         registrar.playToServer(LinkerScrollPayload.TYPE, LinkerScrollPayload.STREAM_CODEC, GolemNetwork::handleLinkerScroll);
         registrar.playToServer(SetGolemRulesPayload.TYPE, SetGolemRulesPayload.STREAM_CODEC, GolemNetwork::handleRules);
         registrar.playToServer(GolemActionPayload.TYPE, GolemActionPayload.STREAM_CODEC, GolemNetwork::handleAction);
+        registrar.playToServer(JobPointPayload.TYPE, JobPointPayload.STREAM_CODEC, GolemNetwork::handlePoint);
         registrar.playToServer(PickUpPayload.TYPE, PickUpPayload.STREAM_CODEC, GolemNetwork::handlePickUp);
         registrar.playToServer(GaragePlanPayload.TYPE, GaragePlanPayload.STREAM_CODEC, GaragePlanPayload::handle);
         registrar.playToServer(RigActionPayload.TYPE, RigActionPayload.STREAM_CODEC, RigActionPayload::handle);
@@ -75,6 +76,21 @@ public final class GolemNetwork {
         });
     }
 
+    private static void handlePoint(JobPointPayload p, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player) || !(player.level().getEntity(p.entityId()) instanceof GolemEntity golem)
+                    || !golem.canEdit(player) || golem.isRogue() || golem.derelict() > 0 || golem.distanceTo(player) > 48
+                    || p.kind() < 0 || p.kind() >= com.xtrip.golemgarage.golem.JobPoint.Kind.values().length) {
+                return;
+            }
+            if (!p.me() && (player.distanceToSqr(p.pos().getCenter()) > 40 * 40 || !player.level().isLoaded(p.pos()))) {
+                return;
+            }
+            com.xtrip.golemgarage.golem.JobPoint.apply(golem, player, com.xtrip.golemgarage.golem.JobPoint.Kind.values()[p.kind()],
+                    p.me() ? null : p.pos(), p.face());
+        });
+    }
+
     private static void handleAction(GolemActionPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             GolemEntity golem = editable(context, payload.entityId());
@@ -91,7 +107,19 @@ public final class GolemNetwork {
                 case GolemActionPayload.SET_POST_HERE -> golem.setLink(GolemLinkerItem.Mode.POST, golem.blockPosition());
                 case GolemActionPayload.REMOVE_MODULE -> golem.removeModule(player, payload.arg());
                 case GolemActionPayload.COPY_RULES_TO_GROUP -> copyRulesToGroup(golem, player);
-                case GolemActionPayload.SET_MODE -> golem.setMode(com.xtrip.golemgarage.golem.GolemMode.byId(payload.arg()));
+                case GolemActionPayload.SET_JOB -> {
+                    var order = com.xtrip.golemgarage.golem.JobOrder.unpack(payload.arg());
+                    if (!order.job().isOff()) {
+                        golem.takeJob(order);
+                        com.xtrip.golemgarage.advancement.ModTriggers.award(player, "rules_set");
+                    }
+                }
+                case GolemActionPayload.CLEAR_PLACE -> {
+                    GolemLinkerItem.Mode[] all = GolemLinkerItem.Mode.values();
+                    if (payload.arg() >= 0 && payload.arg() < all.length) {
+                        golem.setLink(all[payload.arg()], null);
+                    }
+                }
                 case GolemActionPayload.ASK_DIARY -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
                         new DiaryPayload(golem.getId(), golem.memory().page()));
                 case GolemActionPayload.CLEAR_LINKS -> {
@@ -116,7 +144,8 @@ public final class GolemNetwork {
             for (GolemEntity g : sl.getEntities(com.xtrip.golemgarage.entity.ModEntities.GOLEM.get(),
                     g -> g != source && g.getGroup() == group && java.util.Objects.equals(g.getOwnerUuid(), source.getOwnerUuid())
                             && g.canEdit(player))) {
-                g.setRules(new java.util.ArrayList<>(source.getRules()));
+                g.keepRules(source.getRules());
+                g.takeJob(source.jobOrder());
                 n++;
             }
         }

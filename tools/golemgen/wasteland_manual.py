@@ -83,7 +83,7 @@ def raids():
             ("The raiders' rig", "Once it's empty, right-click it to claim it."),
             ("Junk Titan", "A pile of scrap, three parts, a rare broken golem, a rig upgrade and diamonds."),
         ], "Spoils"),
-        text("Your golems treat rogues as hostile mobs: Aggressive and Guard modes and \"attack hostile\" rules "
+        text("Your golems treat rogues as hostile mobs: golems with Fight monsters on, guards and \"attack hostile\" rules "
              "go after them, and so does a rig turret.\n\nServer owners can change or turn off raids with "
              + B("raids") + ", " + B("raidChance") + ", " + B("raidMinGolems") + " and " + B("titanMinGolems")
              + ". Operators can start one with " + B("/golemgarage raid <player> [titan]") + ".", "Fighting Back"),

@@ -109,7 +109,7 @@ public class GolemEntity extends PathfinderMob {
     private static final int BREAKDOWN_TICKS = 30;
     private static final EntityDataAccessor<Integer> DATA_PAINT =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> DATA_MODE =
+    private static final EntityDataAccessor<Integer> DATA_JOB =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_GROUP =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
@@ -196,7 +196,7 @@ public class GolemEntity extends PathfinderMob {
         builder.define(DATA_PAINT, -1);
         builder.define(DATA_OWNER, java.util.Optional.empty());
         builder.define(DATA_GROUP, 0);
-        builder.define(DATA_MODE, 0);
+        builder.define(DATA_JOB, com.xtrip.golemgarage.golem.JobOrder.DEFAULT.pack());
         builder.define(DATA_XP, 0);
         builder.define(DATA_FINISH, "");
         builder.define(DATA_PERSONALITY, -1);
@@ -470,7 +470,7 @@ public class GolemEntity extends PathfinderMob {
 
     // =================================================================== support parts
     private void fireTurret() {
-        if (broken || hasFlag(FLAG_BREAKING) || getMode() == com.xtrip.golemgarage.golem.GolemMode.PEACEFUL) {
+        if (broken || hasFlag(FLAG_BREAKING) || isPeaceful()) {
             return;
         }
         LivingEntity target = getTarget();
@@ -845,6 +845,7 @@ public class GolemEntity extends PathfinderMob {
         this.entityData.set(DATA_USED, used);
         if (phase % 40 == 0) {
             com.xtrip.golemgarage.companion.Companions.escort(this);
+            settleIn();
         }
 
         // Power drain: a little while idle, more while moving.
@@ -1361,15 +1362,92 @@ public class GolemEntity extends PathfinderMob {
     }
 
     // =================================================================== groups, pausing, docking
-    /** Aggressive, Peaceful or Guard override the rules; Rules (the default) runs them. */
-    public com.xtrip.golemgarage.golem.GolemMode getMode() {
-        return com.xtrip.golemgarage.golem.GolemMode.byId(entityData.get(DATA_MODE));
+    private static final int CREW_BIT = 1 << 24;
+    /** The rules its job works by, made again whenever the job or a place changes. */
+    private List<GolemRule> jobRules = com.xtrip.golemgarage.golem.JobOrder.DEFAULT.rules(false, false, false, false);
+
+    /** Its job, with the job's switches and work area. CUSTOM runs the rules written by hand. */
+    public com.xtrip.golemgarage.golem.JobOrder jobOrder() {
+        return com.xtrip.golemgarage.golem.JobOrder.unpack(entityData.get(DATA_JOB) & ~CREW_BIT);
     }
 
-    public void setMode(com.xtrip.golemgarage.golem.GolemMode mode) {
-        entityData.set(DATA_MODE, mode.ordinal());
-        setTarget(null);
-        getNavigation().stop();
+    /** Whether it's doing one of the ready-made jobs itself, rather than its own rules or a crew's. */
+    public boolean onJob() {
+        return crewRules == null && jobOrder().job() != com.xtrip.golemgarage.golem.GolemJob.CUSTOM;
+    }
+
+    /** Known to clients: a Crew Board is giving it orders at the moment. */
+    public boolean inCrew() {
+        return (entityData.get(DATA_JOB) & CREW_BIT) != 0;
+    }
+
+    public void setJobOrder(com.xtrip.golemgarage.golem.JobOrder order) {
+        com.xtrip.golemgarage.golem.JobOrder was = jobOrder();
+        entityData.set(DATA_JOB, order.pack() | (crewRules != null ? CREW_BIT : 0));
+        if (was.job() != order.job()) {
+            setTarget(null);
+            getNavigation().stop();
+        }
+        planJob();
+    }
+
+    /** Takes up a job where it stands. Going from one stationed job to another, it keeps its spot. */
+    public void takeJob(com.xtrip.golemgarage.golem.JobOrder order) {
+        if (order.stationed() && (!jobOrder().stationed() || getLink(GolemLinkerItem.Mode.POST) == null)) {
+            setLink(GolemLinkerItem.Mode.POST, blockPosition());
+        }
+        setJobOrder(order);
+    }
+
+    private void planJob() {
+        com.xtrip.golemgarage.golem.JobOrder o = jobOrder();
+        if (tickCount > 0 && o.on(com.xtrip.golemgarage.golem.JobSwitch.NIGHT) && links.get(GolemLinkerItem.Mode.HOME) == null) {
+            BlockPos dock = nearestDock(o.reach());
+            if (dock != null) {
+                links.put(GolemLinkerItem.Mode.HOME, dock);
+                syncLinks();
+            }
+        }
+        List<GolemRule> plan = o.rules(links.containsKey(GolemLinkerItem.Mode.CHEST_A), links.containsKey(GolemLinkerItem.Mode.CHEST_B),
+                links.containsKey(GolemLinkerItem.Mode.HOME), links.containsKey(GolemLinkerItem.Mode.GARAGE));
+        if (!plan.equals(jobRules)) {
+            jobRules = plan;
+        }
+        rulesVersion++;
+    }
+
+    @Nullable
+    private BlockPos nearestDock(int reach) {
+        BlockPos from = links.getOrDefault(GolemLinkerItem.Mode.POST, blockPosition()), best = null;
+        for (BlockPos p : BlockPos.betweenClosed(from.offset(-reach, -3, -reach), from.offset(reach, 3, reach))) {
+            if ((best == null || p.distSqr(from) < best.distSqr(from)) && level().isLoaded(p)
+                    && level().getBlockState(p).getBlock() instanceof com.xtrip.golemgarage.block.GolemDockBlock) {
+                best = p.immutable();
+            }
+        }
+        return best;
+    }
+
+    /** A stationed golem needs a spot: where it's put down, and again when it's carried far away from the old one. */
+    private void settleIn() {
+        if (!onJob() || !jobOrder().stationed() || isPassenger() || !onGround()) {
+            return;
+        }
+        BlockPos post = links.get(GolemLinkerItem.Mode.POST);
+        if (post == null || post.distSqr(blockPosition()) > 64 * 64) {
+            for (GolemLinkerItem.Mode m : GolemLinkerItem.Mode.MARKS) {
+                BlockPos p = links.get(m);
+                if (p != null && p.distSqr(blockPosition()) > 64 * 64) {
+                    links.remove(m);
+                }
+            }
+            setLink(GolemLinkerItem.Mode.POST, blockPosition());
+        }
+    }
+
+    /** Told never to fight. */
+    public boolean isPeaceful() {
+        return jobOrder().peaceful() && !inCrew();
     }
 
     public int getGroup() {
@@ -1443,9 +1521,9 @@ public class GolemEntity extends PathfinderMob {
             return !(target instanceof GolemEntity g && g.isRogue()) && super.canAttack(target);
         }
         if (target instanceof GolemEntity g && g.isRogue()) {
-            return getMode() != com.xtrip.golemgarage.golem.GolemMode.PEACEFUL;
+            return !isPeaceful();
         }
-        if (getMode() == com.xtrip.golemgarage.golem.GolemMode.PEACEFUL) {
+        if (isPeaceful()) {
             return false; // never fights, even when hit
         }
         if (target instanceof Player p) {
@@ -1737,6 +1815,7 @@ public class GolemEntity extends PathfinderMob {
             links.put(mode, pos.immutable());
         }
         syncLinks();
+        planJob();
     }
 
     private void syncLinks() {
@@ -1769,6 +1848,7 @@ public class GolemEntity extends PathfinderMob {
         crewRules = orders;
         crewLinks.clear();
         crewLinks.putAll(links);
+        entityData.set(DATA_JOB, entityData.get(DATA_JOB) | CREW_BIT);
         rulesVersion++;
     }
 
@@ -1777,6 +1857,7 @@ public class GolemEntity extends PathfinderMob {
             crewRules = null;
             crewRole = null;
             crewLinks.clear();
+            entityData.set(DATA_JOB, entityData.get(DATA_JOB) & ~CREW_BIT);
             rulesVersion++;
         }
     }
@@ -1786,9 +1867,9 @@ public class GolemEntity extends PathfinderMob {
         return crewRole;
     }
 
-    /** The rules it's working by: its crew's, or its own. */
+    /** The rules it's working by: its crew's, its job's, or the ones written by hand. */
     public List<GolemRule> workRules() {
-        return crewRules != null ? crewRules : rules;
+        return crewRules != null ? crewRules : onJob() ? jobRules : rules;
     }
 
     // =================================================================== rules
@@ -1800,7 +1881,14 @@ public class GolemEntity extends PathfinderMob {
         return rulesVersion;
     }
 
+    /** Rules written by hand (or from a card or blueprint). It works by them from now on. */
     public void setRules(List<GolemRule> newRules) {
+        keepRules(newRules);
+        setJobOrder(jobOrder().with(com.xtrip.golemgarage.golem.GolemJob.CUSTOM));
+    }
+
+    /** Stores rules without switching to them. */
+    public void keepRules(List<GolemRule> newRules) {
         this.rules = new ArrayList<>(newRules.subList(0, Math.min(GolemRule.MAX_RULES, newRules.size())));
         this.entityData.set(DATA_RULES, GolemRule.toTag(this.rules));
         this.rulesVersion++;
@@ -2439,7 +2527,7 @@ public class GolemEntity extends PathfinderMob {
                 say(player, Component.translatable("golemgarage.msg.bp_empty"), ChatFormatting.RED);
                 return;
             }
-            BlueprintItem.write(blueprint, parts, rules);
+            BlueprintItem.write(blueprint, parts, rules, jobOrder());
             say(player, Component.translatable("golemgarage.msg.bp_saved", parts.size(), rules.size()), ChatFormatting.AQUA);
             return;
         }
@@ -2464,7 +2552,8 @@ public class GolemEntity extends PathfinderMob {
         }
         List<GolemRule> planRules = BlueprintItem.rules(blueprint);
         if (!planRules.isEmpty()) {
-            setRules(planRules);
+            keepRules(planRules);
+            takeJob(BlueprintItem.order(blueprint));
         }
         say(player, Component.translatable("golemgarage.msg.bp_used", fitted, missing),
                 missing > 0 ? ChatFormatting.GOLD : ChatFormatting.GREEN);
@@ -2483,9 +2572,18 @@ public class GolemEntity extends PathfinderMob {
         return null;
     }
 
-    /** The work area from its two Linker corners (full height range of 6 blocks), or null if it has none. */
+    /** Its job's work area around its spot, or the area from its two Linker corners (full height range of 6 blocks), or null if it has none. */
     @org.jetbrains.annotations.Nullable
     public net.minecraft.world.phys.AABB area() {
+        if (onJob()) {
+            BlockPos post = getLink(GolemLinkerItem.Mode.POST);
+            if (post == null || !jobOrder().stationed()) {
+                return null;
+            }
+            int r = jobOrder().reach();
+            return new net.minecraft.world.phys.AABB(post.getX() - r, post.getY() - 4, post.getZ() - r,
+                    post.getX() + r + 1, post.getY() + 6, post.getZ() + r + 1);
+        }
         BlockPos a = getLink(GolemLinkerItem.Mode.AREA_1);
         BlockPos b = getLink(GolemLinkerItem.Mode.AREA_2);
         if (a == null || b == null) {
@@ -2705,7 +2803,7 @@ public class GolemEntity extends PathfinderMob {
         tag.put("Modules", modulesTag());
         tag.putInt("Paint", getPaint());
         tag.putInt("Group", getGroup());
-        tag.putString("Mode", getMode().id());
+        jobOrder().write(tag);
         tag.putBoolean("Paused", paused);
         tag.putInt("Xp", getXp());
         tag.putString("Finish", getFinish());
@@ -2739,7 +2837,7 @@ public class GolemEntity extends PathfinderMob {
         }
         broken = tag.getBoolean("Broken");
         List<GolemRule> loaded = GolemRule.fromTag(tag);
-        setRules(loaded.isEmpty() ? GolemRule.followerPreset() : loaded);
+        keepRules(loaded.isEmpty() ? GolemRule.followerPreset() : loaded);
         links.clear();
         CompoundTag l = tag.getCompound("Links");
         for (GolemLinkerItem.Mode m : GolemLinkerItem.Mode.MARKS) {
@@ -2751,12 +2849,7 @@ public class GolemEntity extends PathfinderMob {
         setFlag(FLAG_VINES, tag.getBoolean("Vines"));
         setPaint(tag.contains("Paint") ? tag.getInt("Paint") : -1);
         setGroup(tag.getInt("Group"));
-        entityData.set(DATA_MODE, 0);
-        for (com.xtrip.golemgarage.golem.GolemMode m : com.xtrip.golemgarage.golem.GolemMode.values()) {
-            if (m.id().equals(tag.getString("Mode"))) {
-                entityData.set(DATA_MODE, m.ordinal());
-            }
-        }
+        setJobOrder(com.xtrip.golemgarage.golem.JobOrder.read(tag, loaded));
         paused = tag.getBoolean("Paused");
         entityData.set(DATA_XP, tag.getInt("Xp"));
         entityData.set(DATA_FINISH, tag.getString("Finish"));

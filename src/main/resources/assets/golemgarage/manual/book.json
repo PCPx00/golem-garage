@@ -1,6 +1,6 @@
 {
  "title": "Golem Engineer's Manual",
- "subtitle": "Version 0.33.1, by xTrip",
+ "subtitle": "Version 0.34.0, by xTrip",
  "categories": [
   {
    "id": "start",
@@ -71,7 +71,7 @@
       },
       {
        "type": "text",
-       "text": "Right-click the golem with an empty hand to open its §lpanel§r.\n\nThe §lStatus§r tab shows a 3D view, each part with its durability bar and a button to remove it, health, power, armor, damage, speed, sight and carrying space, what it's doing right now, and its recent activity.\n\nThe §lRules§r tab is where you teach it jobs.",
+       "text": "Right-click the golem with an empty hand to open its §lpanel§r.\n\nThe §lBody§r tab shows a 3D view, each part with its durability bar and a button to remove it, health, power, armor, damage, speed, sight and carrying space, what it's doing right now, and its recent activity.\n\nThe §lJob§r tab is where you tell it what to do.",
        "title": "The Panel"
       },
       {
@@ -9549,38 +9549,172 @@
    "id": "behaviors",
    "title": "Jobs and Rules",
    "icon": "golemgarage:golem_linker",
-   "desc": "Teach a golem a job with WHEN / DO / UNLESS rules, or start from a preset.",
+   "desc": "Pick a job, point at a place, done. Advanced: write your own rules.",
    "entries": [
     {
-     "id": "modes",
-     "title": "Simple Modes",
-     "icon": "minecraft:iron_sword",
+     "id": "jobs",
+     "title": "Giving a Job",
+     "icon": "minecraft:lead",
      "pages": [
       {
        "type": "text",
-       "text": "Don't want to write rules? Click §lMode§r under the golem's picture on the Status tab:\n\n§lAggressive§r: follows you and attacks every hostile mob within 12 blocks. §lPeaceful§r: follows you and never attacks anything, even if it's hit. §lGuard§r: follows you and only fights mobs that attack you. §lRules§r: runs its rules (the default).",
-       "title": "Modes"
+       "text": "Right-click your golem with an empty hand. On the §lJob§r tab, click a picture and it starts. That's all.\n\nIt works where it's standing and uses the nearest chest. It charges itself, uses a Repair Kit it carries when it's worn, and empties its own pockets.",
+       "title": "One Click"
+      },
+      {
+       "type": "table",
+       "rows": [
+        [
+         "Follow me",
+         "Stays by your side. Every new golem starts like this."
+        ],
+        [
+         "Guard",
+         "Holds a spot and fights monsters that come near."
+        ],
+        [
+         "Stay",
+         "Stands in one spot and waits."
+        ],
+        [
+         "Farm",
+         "Harvests, replants, and puts the harvest in a chest. Needs Scythe Arms or Grabber Claws."
+        ],
+        [
+         "Haul",
+         "Carries things to a chest: from another chest, or whatever lies on the ground."
+        ],
+        [
+         "Fish",
+         "Fishes at the nearest water."
+        ],
+        [
+         "Bees",
+         "Gets glass bottles or shears from a chest and empties full hives."
+        ],
+        [
+         "Trade",
+         "Sells what villagers want from a chest and brings back emeralds."
+        ],
+        [
+         "Medic",
+         "Fixes your other golems with Repair Kits from a chest."
+        ]
+       ],
+       "title": "The Jobs"
+      }
+     ]
+    },
+    {
+     "id": "pointing",
+     "title": "Point and Click",
+     "icon": "minecraft:spyglass",
+     "pages": [
+      {
+       "type": "text",
+       "text": "Look at a golem, press §lO§r, then right-click what it should work on, up to 32 blocks away. The words under the crosshair say what it will do.\n\nLeft-click cancels. Sneak + right-click means §lfollow me§r.",
+       "title": "Pointing"
+      },
+      {
+       "type": "table",
+       "rows": [
+        [
+         "A field",
+         "Farm here."
+        ],
+        [
+         "A chest",
+         "Put things here."
+        ],
+        [
+         "Water",
+         "Fish here."
+        ],
+        [
+         "A beehive",
+         "Look after these bees."
+        ],
+        [
+         "The ground",
+         "Guard this spot, or move its job here."
+        ],
+        [
+         "A Golem Dock",
+         "Sleep here at night."
+        ],
+        [
+         "A Garage Controller",
+         "Come here when a part breaks."
+        ]
+       ],
+       "title": "What It Means"
       },
       {
        "type": "text",
-       "text": "Any mode but Rules overrides the rules completely. The rules aren't lost: switch back to Rules and they run again.\n\nYou can also use §l/golemgarage mode <golem> <mode>§r.",
-       "title": "Modes and Rules"
+       "text": "On the Job tab, §lShow it§r next to a place lets you point at just that one, such as the chest to take from. The x forgets it.",
+       "title": "Show It"
+      }
+     ]
+    },
+    {
+     "id": "switches",
+     "title": "Switches and Area",
+     "icon": "minecraft:lever",
+     "pages": [
+      {
+       "type": "table",
+       "rows": [
+        [
+         "Protect me",
+         "Fights whatever attacks you. With Fight monsters off too, it never fights."
+        ],
+        [
+         "Fight monsters",
+         "Attacks monsters that come near."
+        ],
+        [
+         "Pick up items",
+         "Collects items lying around."
+        ],
+        [
+         "Go home at night",
+         "Sleeps on the Golem Dock in its area, or waits at its spot."
+        ],
+        [
+         "Walk around",
+         "A guard that patrols."
+        ],
+        [
+         "Stay with me",
+         "A medic that follows you."
+        ],
+        [
+         "Area",
+         "Small, medium or large: 6, 12 or 20 blocks from its spot."
+        ]
+       ],
+       "title": "On the Job Tab"
+      },
+      {
+       "type": "text",
+       "text": "Carry a golem more than 64 blocks away and put it down, and it starts its job again there.\n\nA §lRule Card§r copies a job from one golem to another.\n\n§l/golemgarage job <golem> <job>§r sets one from the chat.",
+       "title": "Moving and Copying"
       }
      ]
     },
     {
      "id": "rules_intro",
-     "title": "How Rules Work",
+     "title": "Advanced: Own Rules",
      "icon": "minecraft:comparator",
      "pages": [
       {
        "type": "text",
-       "text": "Open the golem's panel and go to §lRules§r. Each rule reads:\n\n§lWHEN§r something is true\n§lDO§r an action\n§lUNLESS§r something else (optional)\n\nUp to 8 rules, checked top to bottom twice a second. The §lfirst that applies§r runs and is highlighted. If none do, it follows you.",
+       "text": "Jobs do all this for you. To write your own, click §lAdvanced§r on the Job tab. Each rule reads:\n\n§lWHEN§r something is true\n§lDO§r an action\n§lUNLESS§r something else (optional)\n\nUp to 8 rules, checked top to bottom twice a second. The §lfirst that applies§r runs and is highlighted. If none do, it follows you.",
        "title": "Rules"
       },
       {
        "type": "text",
-       "text": "Each rule reads like a sentence: \"When §lpower is below 20%§r → §lrecharge§r\". Click any colored part to pick from a list of choices with explanations. Click a yellow number to raise it, right-click to lower it, or scroll.\n\nThe arrows move a rule up or down; the x deletes it. Quick jobs at the top load a ready-made set.",
+       "text": "Each rule reads like a sentence: \"When §lpower is below 20%§r → §lrecharge§r\". Click any colored part to pick from a list of choices with explanations. Click a yellow number to raise it, right-click to lower it, or scroll.\n\nThe arrows move a rule up or down; the x deletes it. Examples at the top load a ready-made set.",
        "title": "Editing"
       },
       {
@@ -9669,6 +9803,14 @@
         [
          "outside its area",
          "It has left the work area marked with the Linker."
+        ],
+        [
+         "items on the ground",
+         "There's an item nearby it can pick up."
+        ],
+        [
+         "a golem is damaged",
+         "One of your golems within 16 blocks is below 70% health, or has a part below 50%."
         ]
        ],
        "title": "WHEN..."
@@ -9752,6 +9894,10 @@
          "Walks between random spots inside its work area."
         ],
         [
+         "repair other golems",
+         "Uses a Repair Kit it carries on a damaged golem of yours."
+        ],
+        [
          "rest at its dock",
          "Walks onto its Golem Dock and rests, slowly recharging and healing."
         ],
@@ -9783,7 +9929,7 @@
      "pages": [
       {
        "type": "text",
-       "text": "If an action can't run, the panel says why, such as \"Stuck: no path to chest B\" or \"Stuck: chest A is empty\".\n\nIf the same rule fails §lfive times§r in a row, the golem stops running rules and shows \"Stopped: ...\". With linked places it waits there; without, it follows you. It tries again every 30 seconds, or at once when you edit its rules.",
+       "text": "If an action can't run, the panel says why, such as \"Stuck: no path to chest B\" or \"Stuck: chest A is empty\".\n\nIf the same rule fails §lfive times§r in a row, the golem stops running rules and says it's taking a break. With linked places it waits there; without, it follows you. It tries again every 30 seconds, or at once when you edit its rules.",
        "title": "Stuck and Stopped"
       },
       {
@@ -9795,7 +9941,7 @@
     },
     {
      "id": "preset_follower",
-     "title": "Follower",
+     "title": "Example: Follower",
      "icon": "golemgarage:golem@iron",
      "pages": [
       {
@@ -9803,7 +9949,7 @@
        "golem": "{Parts:{head:{Shape:\"sentry_head\",Material:\"iron\"},torso:{Shape:\"plated_chest\",Material:\"iron\"},arms:{Shape:\"golem_fists\",Material:\"iron\"},legs:{Shape:\"stub_legs\",Material:\"iron\"},core:{Shape:\"redstone_core\",Material:\"iron\"}}}",
        "text": "The default: stays by your side and fights back for you.",
        "height": 84,
-       "title": "Follower"
+       "title": "Example: Follower"
       },
       {
        "type": "table",
@@ -9821,14 +9967,14 @@
       },
       {
        "type": "text",
-       "text": "Nothing to set up. Every new golem starts as a Follower.",
+       "text": "Nothing to set up. The Follow me job does the same.",
        "title": "Setting It Up"
       }
      ]
     },
     {
      "id": "preset_guard",
-     "title": "Guard",
+     "title": "Example: Guard",
      "icon": "minecraft:iron_sword",
      "pages": [
       {
@@ -9836,7 +9982,7 @@
        "golem": "{Parts:{head:{Shape:\"scope_head\",Material:\"iron\"},torso:{Shape:\"plated_chest\",Material:\"iron\"},arms:{Shape:\"hammer_arms\",Material:\"iron\"},legs:{Shape:\"stub_legs\",Material:\"iron\"},core:{Shape:\"redstone_core\",Material:\"iron\"}}}",
        "text": "Holds a spot and attacks anything hostile that comes near.",
        "height": 84,
-       "title": "Guard"
+       "title": "Example: Guard"
       },
       {
        "type": "table",
@@ -9862,14 +10008,14 @@
       },
       {
        "type": "text",
-       "text": "1. Shift + right-click the air with a Golem Linker until it says Post. 2. Right-click the spot to guard. 3. Right-click the golem with the Linker. 4. Choose Guard in its Rules tab.\n\n§2§lTip:§r Hammer Arms hit every enemy nearby; a Scope Head spots them early.",
+       "text": "1. Shift + right-click the air with a Golem Linker until it says Post. 2. Right-click the spot to guard. 3. Right-click the golem with the Linker. 4. Choose Guard under Advanced.\n\n§2§lTip:§r Hammer Arms hit every enemy nearby; a Scope Head spots them early.",
        "title": "Setting It Up"
       }
      ]
     },
     {
      "id": "preset_hauler",
-     "title": "Hauler",
+     "title": "Example: Hauler",
      "icon": "minecraft:chest",
      "pages": [
       {
@@ -9877,7 +10023,7 @@
        "golem": "{Parts:{head:{Shape:\"sentry_head\",Material:\"iron\"},torso:{Shape:\"cargo_barrel\",Material:\"iron\"},arms:{Shape:\"grabber_claws\",Material:\"iron\"},legs:{Shape:\"wheel_legs\",Material:\"iron\"},core:{Shape:\"redstone_core\",Material:\"iron\"}}}",
        "text": "Moves everything from chest A to chest B, all day.",
        "height": 84,
-       "title": "Hauler"
+       "title": "Example: Hauler"
       },
       {
        "type": "table",
@@ -9914,7 +10060,7 @@
     },
     {
      "id": "preset_harvester",
-     "title": "Harvester",
+     "title": "Example: Harvester",
      "icon": "minecraft:wheat",
      "pages": [
       {
@@ -9922,7 +10068,7 @@
        "golem": "{Parts:{head:{Shape:\"lantern_head\",Material:\"iron\"},torso:{Shape:\"cargo_barrel\",Material:\"iron\"},arms:{Shape:\"scythe_arms\",Material:\"iron\"},legs:{Shape:\"strider_legs\",Material:\"iron\"},core:{Shape:\"solar_core\",Material:\"iron\"}}}",
        "text": "Harvests and replants ripe crops, and stores them in the nearest chest.",
        "height": 84,
-       "title": "Harvester"
+       "title": "Example: Harvester"
       },
       {
        "type": "table",
@@ -9955,7 +10101,7 @@
     },
     {
      "id": "preset_medic",
-     "title": "Medic",
+     "title": "Example: Medic",
      "icon": "golemgarage:repair_kit",
      "pages": [
       {
@@ -9963,7 +10109,7 @@
        "golem": "{Parts:{head:{Shape:\"sentry_head\",Material:\"steel\"},torso:{Shape:\"plated_chest\",Material:\"steel\"},arms:{Shape:\"golem_fists\",Material:\"steel\"},legs:{Shape:\"stub_legs\",Material:\"steel\"},core:{Shape:\"redstone_core\",Material:\"steel\"}}}",
        "text": "Looks after itself: patches up with Repair Kits and walks to the Garage when badly hurt.",
        "height": 84,
-       "title": "Medic"
+       "title": "Example: Medic"
       },
       {
        "type": "table",
@@ -9996,7 +10142,7 @@
     },
     {
      "id": "preset_night_guard",
-     "title": "Night Guard",
+     "title": "Example: Night Guard",
      "icon": "minecraft:lantern",
      "pages": [
       {
@@ -10004,7 +10150,7 @@
        "golem": "{Parts:{head:{Shape:\"lantern_head\",Material:\"netherite\"},torso:{Shape:\"plated_chest\",Material:\"netherite\"},arms:{Shape:\"golem_fists\",Material:\"netherite\"},legs:{Shape:\"tread_legs\",Material:\"netherite\"},core:{Shape:\"soul_core\",Material:\"netherite\"}}}",
        "text": "Follows you by day and stands watch at its post by night.",
        "height": 84,
-       "title": "Night Guard"
+       "title": "Example: Night Guard"
       },
       {
        "type": "table",
@@ -10099,7 +10245,7 @@
       },
       {
        "type": "text",
-       "text": "In a grouped golem's Rules tab, §lCopy to group§r saves its rules and gives a copy to every one of your golems in that group. Teach one harvester, and the whole crew knows the job.\n\nThe group number shows in the panel, in Jade and in /golemgarage list.",
+       "text": "In a grouped golem's Advanced rules, §lCopy to group§r saves its rules and gives a copy to every one of your golems in that group. Teach one harvester, and the whole crew knows the job.\n\nThe group number shows in the panel, in Jade and in /golemgarage list.",
        "title": "Sharing Rules"
       }
      ]
@@ -10170,7 +10316,7 @@
       },
       {
        "type": "text",
-       "text": "Every golem has §ltwo module sockets§r. Right-click a golem with a module to install it. A golem can't hold two of the same module.\n\nTo take one out, open the golem's panel: the Status tab shows both sockets with an x to remove each. The module comes back to you.\n\nModules stay in the golem when you pick it up.",
+       "text": "Every golem has §ltwo module sockets§r. Right-click a golem with a module to install it. A golem can't hold two of the same module.\n\nTo take one out, open the golem's panel: the Body tab shows both sockets with an x to remove each. The module comes back to you.\n\nModules stay in the golem when you pick it up.",
        "title": "Sockets"
       },
       {
@@ -10330,7 +10476,7 @@
       },
       {
        "type": "text",
-       "text": "The panel's Status tab lists each link and has §lPost here§r (sets its post where it stands) and §lClear links§r.\n\nOne Linker can hold every mark at once, so you can set up a hauler in one go. Shift + right-click a golem with the Linker to clear its links.",
+       "text": "The panel's Body tab lists each link and has §lPost here§r (sets its post where it stands) and §lClear links§r.\n\nOne Linker can hold every mark at once, so you can set up a hauler in one go. Shift + right-click a golem with the Linker to clear its links.",
        "title": "From the Panel"
       }
      ]
@@ -10366,7 +10512,7 @@
       },
       {
        "type": "text",
-       "text": "A charging pad that gives a golem a home. Link it with the Linker in §lHome§r mode, then give the golem a §lrest at its dock§r rule, for example \"night: rest at its dock\".\n\nWhile it stands on the dock it slowly recharges and heals, and the pad lights up.",
+       "text": "A charging pad that gives a golem a home. Put it in the golem's work area and turn on §lGo home at night§r on its Job tab, or point the golem at it.\n\nWhile it stands on the dock it slowly recharges and heals, and the pad lights up.",
        "title": "Home Sweet Home"
       },
       {
@@ -11533,7 +11679,7 @@
       },
       {
        "type": "text",
-       "text": "Your golems treat rogues as hostile mobs: Aggressive and Guard modes and \"attack hostile\" rules go after them, and so does a rig turret.\n\nServer owners can change or turn off raids with §lraids§r, §lraidChance§r, §lraidMinGolems§r and §ltitanMinGolems§r. Operators can start one with §l/golemgarage raid <player> [titan]§r.",
+       "text": "Your golems treat rogues as hostile mobs: golems with Fight monsters on, guards and \"attack hostile\" rules go after them, and so does a rig turret.\n\nServer owners can change or turn off raids with §lraids§r, §lraidChance§r, §lraidMinGolems§r and §ltitanMinGolems§r. Operators can start one with §l/golemgarage raid <player> [titan]§r.",
        "title": "Fighting Back"
       }
      ]
@@ -12151,8 +12297,8 @@
          "Gives it a new name."
         ],
         [
-         "mode <golem> <mode>",
-         "rules, aggressive, peaceful or guard."
+         "job <golem> <job>",
+         "Give a golem a job, such as farm or guard."
         ],
         [
          "stop / resume <golem>",

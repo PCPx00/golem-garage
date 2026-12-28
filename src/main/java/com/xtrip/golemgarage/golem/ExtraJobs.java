@@ -55,6 +55,9 @@ final class ExtraJobs {
     }
 
     private int range() {
+        if (golem.onJob() && golem.jobOrder().stationed()) {
+            return Math.max(12, golem.jobOrder().reach()); // its whole area, from wherever in it it's standing
+        }
         return (int) Math.max(8, Math.min(16, golem.stats().vision));
     }
 
@@ -333,9 +336,7 @@ final class ExtraJobs {
         var level = golem.level();
         if (golem.tickCount >= nextBuyer || buyer != null && !buyer.isAlive()) {
             nextBuyer = golem.tickCount + 20;
-            buyer = level.getEntitiesOfClass(AbstractVillager.class, golem.getBoundingBox().inflate(range()),
-                            v -> v.isAlive() && !v.isBaby() && sellable(v) != null)
-                    .stream().min(java.util.Comparator.comparingDouble(golem::distanceToSqr)).orElse(null);
+            buyer = findBuyer();
         }
         AbstractVillager villager = buyer;
         if (villager == null) {
@@ -371,6 +372,205 @@ final class ExtraJobs {
         }
         level.playSound(null, villager.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1f, 1f);
         golem.setStatus(GolemText.of("trading"));
+        golem.onWorkDone();
+        return null;
+    }
+
+    private List<AbstractVillager> villagers() {
+        var area = golem.area();
+        return golem.level().getEntitiesOfClass(AbstractVillager.class, area != null && golem.onJob() ? area : golem.getBoundingBox().inflate(range()),
+                v -> v.isAlive() && !v.isBaby());
+    }
+
+    @Nullable
+    private AbstractVillager findBuyer() {
+        return villagers().stream().filter(v -> sellable(v) != null)
+                .min(java.util.Comparator.comparingDouble(golem::distanceToSqr)).orElse(null);
+    }
+
+    boolean hasBuyer() {
+        if (golem.tickCount >= nextBuyer || buyer != null && !buyer.isAlive()) {
+            nextBuyer = golem.tickCount + 20;
+            buyer = findBuyer();
+        }
+        return buyer != null;
+    }
+
+    /** Whether a villager around here pays emeralds for this. */
+    private boolean wanted(ItemStack st) {
+        for (AbstractVillager v : villagers()) {
+            for (MerchantOffer o : v.getOffers()) {
+                if (!o.isOutOfStock() && o.getResult().is(Items.EMERALD) && o.getCostA().is(st.getItem())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // =================================================================== supplies
+    /** What a job needs in its pockets and so never puts in a chest. */
+    boolean keeps(ItemStack st) {
+        if (st.is(com.xtrip.golemgarage.item.ModItems.REPAIR_KIT.get())) {
+            return true;
+        }
+        return switch (golem.jobOrder().job()) {
+            case BEES -> st.is(Items.GLASS_BOTTLE) || st.is(Items.SHEARS);
+            case TRADE -> !st.is(Items.EMERALD);
+            default -> false;
+        };
+    }
+
+    /** Stacks it carries that belong in a chest. */
+    int goods() {
+        int n = 0;
+        for (int i = 0; i < inv().getContainerSize(); i++) {
+            if (!inv().getItem(i).isEmpty() && !keeps(inv().getItem(i))) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private boolean isSupply(ItemStack st) {
+        return switch (golem.jobOrder().job()) {
+            case BEES -> st.is(Items.GLASS_BOTTLE) || st.is(Items.SHEARS);
+            case MEDIC -> st.is(com.xtrip.golemgarage.item.ModItems.REPAIR_KIT.get());
+            case TRADE -> wanted(st);
+            default -> false;
+        };
+    }
+
+    private boolean stocked() {
+        for (int i = 0; i < inv().getContainerSize(); i++) {
+            ItemStack st = inv().getItem(i);
+            if (!st.isEmpty() && golem.jobOrder().job() != GolemJob.TRADE && isSupply(st)) {
+                return true;
+            }
+        }
+        return golem.jobOrder().job() == GolemJob.TRADE && hasBuyer();
+    }
+
+    @Nullable
+    private BlockPos supply;
+    private int nextSupply;
+
+    /** The chest to get supplies from: the one it was shown, or for all but traders any nearby that has some. */
+    @Nullable
+    BlockPos supplyChest() {
+        if (golem.tickCount < nextSupply) {
+            return supply;
+        }
+        nextSupply = golem.tickCount + 40;
+        supply = null;
+        if (golem.isInventoryFull() || stocked()) {
+            return null;
+        }
+        BlockPos from = golem.getLink(com.xtrip.golemgarage.item.GolemLinkerItem.Mode.CHEST_A);
+        if (from != null) {
+            supply = from.distSqr(golem.blockPosition()) < 48 * 48 && hasSupply(from) ? from : null;
+        } else if (golem.jobOrder().job() != GolemJob.TRADE) {
+            supply = find(p -> golem.level().getBlockState(p).hasBlockEntity() && hasSupply(p));
+        }
+        return supply;
+    }
+
+    private boolean hasSupply(BlockPos p) {
+        var h = Storage.at(golem.level(), p);
+        if (h != null) {
+            for (int i = 0; i < h.getSlots(); i++) {
+                if (!h.getStackInSlot(i).isEmpty() && isSupply(h.getStackInSlot(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    String fetchSupplies() {
+        BlockPos from = supply;
+        var h = from == null ? null : Storage.at(golem.level(), from);
+        if (h == null) {
+            nextSupply = 0;
+            return null;
+        }
+        int a = mover.approach(Vec3.atCenterOf(from), 6.25);
+        if (a != ARRIVED) {
+            golem.setStatus(GolemText.of("fetching"));
+            return a == NO_PATH ? GolemText.of("fail.no_path") : null;
+        }
+        golem.getLookControl().setLookAt(Vec3.atCenterOf(from));
+        if (--cooldown > 0) {
+            return null;
+        }
+        cooldown = delay(20);
+        for (int i = 0; i < h.getSlots(); i++) {
+            ItemStack have = h.extractItem(i, golem.jobOrder().job() == GolemJob.TRADE ? 64 : 16, true);
+            if (!have.isEmpty() && isSupply(have)) {
+                int moved = have.getCount() - golem.store(have.copy()).getCount();
+                if (moved > 0) {
+                    h.extractItem(i, moved, false);
+                    golem.onWorkDone();
+                    break;
+                }
+            }
+        }
+        nextBuyer = 0;
+        nextSupply = 0;
+        return null;
+    }
+
+    boolean honeyReady() {
+        look(p -> full(golem.level().getBlockState(p)));
+        return spot != null;
+    }
+
+    // =================================================================== repairing others
+    @Nullable
+    private GolemEntity patient;
+    private int nextPatient;
+
+    private boolean hurt(GolemEntity g) {
+        return g.isAlive() && g != golem && !g.isBreakingDown() && java.util.Objects.equals(g.getOwnerUuid(), golem.getOwnerUuid())
+                && !g.isRogue() && g.derelict() == 0 && (g.getHealth() < g.getMaxHealth() * 0.7f || g.worstCondition() < 0.5f);
+    }
+
+    /** The nearest of its owner's golems that could do with a Repair Kit. */
+    @Nullable
+    GolemEntity patient() {
+        if (golem.tickCount >= nextPatient || patient != null && !hurt(patient)) {
+            nextPatient = golem.tickCount + 20;
+            var area = golem.area();
+            patient = golem.level().getEntitiesOfClass(GolemEntity.class, area != null ? area : golem.getBoundingBox().inflate(16), this::hurt)
+                    .stream().min(java.util.Comparator.comparingDouble(golem::distanceToSqr)).orElse(null);
+        }
+        return patient;
+    }
+
+    String repairGolems() {
+        GolemEntity g = patient();
+        if (g == null) {
+            golem.setStatus(GolemText.of("good_shape"));
+            return null;
+        }
+        if (count(com.xtrip.golemgarage.item.ModItems.REPAIR_KIT.get()) == 0) {
+            golem.getNavigation().stop();
+            return GolemText.of("fail.no_kit");
+        }
+        int a = mover.approach(g.position(), 9.0);
+        if (a != ARRIVED) {
+            golem.setStatus(GolemText.of("walking_to_golem", GolemText.name(g)));
+            return a == NO_PATH ? GolemText.of("fail.no_path_golem") : null;
+        }
+        golem.getLookControl().setLookAt(g);
+        if (--cooldown > 0) {
+            return null;
+        }
+        cooldown = delay(40);
+        golem.consumeRepairKit();
+        g.useRepairKit();
+        golem.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        golem.setStatus(GolemText.of("repairing", GolemText.name(g)));
         golem.onWorkDone();
         return null;
     }
