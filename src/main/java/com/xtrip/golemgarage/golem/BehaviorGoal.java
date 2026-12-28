@@ -111,6 +111,9 @@ public class BehaviorGoal extends Goal {
             golem.getNavigation().stop();
             return;
         }
+        if (seekPower((golem.tickCount + golem.getId()) % CHECK == 0)) {
+            return;
+        }
         if (golem.getMode() != GolemMode.RULES) {
             runMode(golem.getMode(), (golem.tickCount + golem.getId()) % CHECK == 0);
             return;
@@ -181,6 +184,53 @@ public class BehaviorGoal extends Goal {
             stoppedAt = golem.tickCount;
             golem.getNavigation().stop();
         }
+    }
+
+    private boolean seeking;
+    private int seekUntil, seekAgain;
+    private BlockPos seekPos;
+
+    /** Nearly out of power: with no rule needed, it goes to a redstone block within 12 blocks and stays until it's full. */
+    private boolean seekPower(boolean check) {
+        LivingEntity target = golem.getTarget();
+        if (golem.getMaxPower() <= 0 || golem.isPassenger() || target != null && target.isAlive()) {
+            seeking = false;
+            return false;
+        }
+        if (!seeking) {
+            if (!check || golem.getPowerPercent() >= 20 || golem.tickCount < seekAgain) {
+                return false;
+            }
+            seekPos = findBlock(Blocks.REDSTONE_BLOCK, 12);
+            if (seekPos == null) {
+                seekAgain = golem.tickCount + 100;
+                return false;
+            }
+            seeking = true;
+            seekUntil = golem.tickCount + 400;
+        }
+        boolean there = GolemEntity.inRange(seekPos, golem.blockPosition(), GolemEntity.CHARGE_RANGE - 1);
+        if (golem.getPowerPercent() >= 100 || !golem.level().getBlockState(seekPos).is(Blocks.REDSTONE_BLOCK)) {
+            seeking = false;
+            return false;
+        }
+        if (there) {
+            seekUntil = golem.tickCount + 400;
+            golem.getNavigation().stop();
+            golem.setStatus(GolemText.of("charging", golem.getPowerPercent()));
+        } else {
+            if (golem.tickCount > seekUntil) {
+                seeking = false; // can't get there; don't stand around trying
+                seekAgain = golem.tickCount + 1200;
+                return false;
+            }
+            if (check) {
+                golem.getNavigation().moveTo(seekPos.getX() + 0.5, seekPos.getY(), seekPos.getZ() + 0.5, 1.0);
+            }
+            golem.setStatus(GolemText.of("to_redstone"));
+        }
+        golem.setActiveRule(-1);
+        return true;
     }
 
     private boolean hasWorkplace() {
@@ -446,6 +496,8 @@ public class BehaviorGoal extends Goal {
      * Walks toward a spot. A big golem can't always stand exactly where it wants (crops, chests in a corner),
      * so when no path gets any closer and it is already within 4 blocks, that counts as arrived.
      */
+    private Vec3 lastWalk;
+
     private int approach(Vec3 c, double reachSq, boolean check) {
         double d = golem.distanceToSqr(c);
         boolean near = closeEnough != null && closeEnough.distanceToSqr(c) < 0.01 && d <= 16;
@@ -456,7 +508,13 @@ public class BehaviorGoal extends Goal {
         if (!check) {
             return WALKING;
         }
+        // Walked all the way and still a step short, as wide golems are: that has to do.
+        if (d <= 16 && lastWalk != null && lastWalk.distanceToSqr(c) < 0.01 && golem.getNavigation().isDone()) {
+            closeEnough = c;
+            return ARRIVED;
+        }
         if (golem.getNavigation().moveTo(c.x, c.y, c.z, 1.0)) {
+            lastWalk = c;
             return WALKING;
         }
         if (d <= 16) {
@@ -480,6 +538,9 @@ public class BehaviorGoal extends Goal {
         if (golem.distanceToSqr(c) > 1.0) {
             int a = approach(c, 0.5, check);
             if (a != ARRIVED || golem.distanceToSqr(c) > 2.4) {
+                if (golem.getNavigation().isDone() && golem.distanceToSqr(c) < 16) {
+                    golem.getMoveControl().setWantedPosition(c.x, c.y, c.z, 1.0); // the last step onto the pad
+                }
                 golem.setStatus(GolemText.of("to_dock"));
                 return a == NO_PATH ? GolemText.of("fail.no_path_dock") : null;
             }
@@ -876,7 +937,7 @@ public class BehaviorGoal extends Goal {
             return GolemText.of("fail.no_redstone");
         }
         Vec3 c = Vec3.atCenterOf(cachedPos);
-        int a = approach(c, 6.0, check);
+        int a = approach(c, 12.0, check);
         if (a != ARRIVED) {
             golem.setStatus(GolemText.of("to_redstone"));
             return a == NO_PATH ? GolemText.of("fail.no_path_redstone") : null;

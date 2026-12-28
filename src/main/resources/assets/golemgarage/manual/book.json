@@ -1,6 +1,6 @@
 {
  "title": "Golem Engineer's Manual",
- "subtitle": "Version 0.32.0, by xTrip",
+ "subtitle": "Version 0.32.1, by xTrip",
  "categories": [
   {
    "id": "start",
@@ -3271,7 +3271,7 @@
       },
       {
        "type": "text",
-       "text": "Recharges by burning redstone it carries: a redstone block gives 100, dust gives 12 (only while below 75%). Any golem can also charge next to a placed redstone block with the Recharge action.",
+       "text": "Also burns redstone it carries once it's below 75%: each dust is a quarter of its power.",
        "title": "Abilities"
       },
       {
@@ -3721,7 +3721,7 @@
       },
       {
        "type": "text",
-       "text": "Charges in daylight under open sky when it isn't raining (1 power a second).\n\nThe panel on its back tilts up toward the sky.",
+       "text": "Charges in daylight under open sky when it isn't raining (2 power a second).\n\nThe panel on its back tilts up toward the sky.",
        "title": "Abilities"
       },
       {
@@ -3871,7 +3871,7 @@
       },
       {
        "type": "text",
-       "text": "Recharges by burning redstone it carries: a redstone block gives 100, dust gives 12 (only while below 75%). Any golem can also charge next to a placed redstone block with the Recharge action.\n\nMedic: every few seconds heals your golems and cubs within 6 blocks.",
+       "text": "Also burns redstone it carries once it's below 75%: each dust is a quarter of its power.\n\nMedic: every few seconds heals your golems and cubs within 6 blocks.",
        "title": "Abilities"
       },
       {
@@ -4021,7 +4021,7 @@
       },
       {
        "type": "text",
-       "text": "Slowly charges anywhere, even underground (1 power every 3 seconds), and mends 1 health every 5 seconds.",
+       "text": "Slowly charges anywhere, even underground (1 power every 2 seconds), and mends 1 health every 5 seconds.",
        "title": "Abilities"
       },
       {
@@ -9502,7 +9502,7 @@
        "rows": [
         [
          "Redstone Core",
-         "Recharges by burning redstone it carries: a redstone block gives 100, dust gives 12 (only while below 75%). Any golem can also charge next to a placed redstone block with the Recharge action."
+         "Also burns redstone it carries once it's below 75%: each dust is a quarter of its power."
         ],
         [
          "Furnace Core",
@@ -9514,15 +9514,15 @@
         ],
         [
          "Solar Core",
-         "Charges in daylight under open sky when it isn't raining (1 power a second)."
+         "Charges in daylight under open sky when it isn't raining (2 power a second)."
         ],
         [
          "Medic Core",
-         "Recharges by burning redstone it carries: a redstone block gives 100, dust gives 12 (only while below 75%). Any golem can also charge next to a placed redstone block with the Recharge action."
+         "Also burns redstone it carries once it's below 75%: each dust is a quarter of its power."
         ],
         [
          "Soul Core",
-         "Slowly charges anywhere, even underground (1 power every 3 seconds), and mends 1 health every 5 seconds."
+         "Slowly charges anywhere, even underground (1 power every 2 seconds), and mends 1 health every 5 seconds."
         ],
         [
          "No core",
@@ -9533,8 +9533,13 @@
       },
       {
        "type": "text",
-       "text": "§lRecharge action§r: walks to a placed redstone block within 12 blocks and charges next to it, whatever its core. Put \"power below 20%: recharge\" at the top of a worker's rules.\n\n§lConductive§r materials (copper, signalum, azure electrum) add capacity and charge 25% faster.",
+       "text": "§lRight-click it§r with redstone or coal: four fill it, or one block.\n\nOr put a §lredstone block§r near it. Golems within 4 blocks charge by themselves in 20 seconds, and one below 20% walks to a block within 12 blocks. The block isn't used up, and you don't need any rules.",
        "title": "Charging Up"
+      },
+      {
+       "type": "text",
+       "text": "§lConductive§r materials (copper, signalum, azure electrum) add capacity, and the core charges itself 25% faster.",
+       "title": "Conductive Parts"
       }
      ]
     }

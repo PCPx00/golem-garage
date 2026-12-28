@@ -1329,5 +1329,9 @@
   "jukebox_song.golemgarage.rust_road": "xTrip - Rust Road",
   "jukebox_song.golemgarage.night_shift": "xTrip - Night Shift",
   "jukebox_song.golemgarage.redline": "xTrip - Redline",
-  "jukebox_song.golemgarage.end_of_shift": "xTrip - End of Shift"
+  "jukebox_song.golemgarage.end_of_shift": "xTrip - End of Shift",
+  "golemgarage.msg.charged": "Energie: %s%%",
+  "golemgarage.msg.already_charged": "Schon voll aufgeladen.",
+  "golemgarage.msg.no_core_to_charge": "Er hat keinen Kern, also gibt es nichts zu laden. Setze zuerst einen ein.",
+  "golemgarage.msg.out_of_power": "%s hat keine Energie mehr. Rechtsklicke ihn mit Redstone oder Kohle oder stelle einen Redstone-Block in die Nähe."
 }

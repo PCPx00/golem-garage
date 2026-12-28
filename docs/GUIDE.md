@@ -1,6 +1,6 @@
 # Golem Garage: Player Guide
 
-Version 0.32.0 for Minecraft 1.21.1 (NeoForge). By xTrip.
+Version 0.32.1 for Minecraft 1.21.1 (NeoForge). By xTrip.
 
 Build golems from parts. Every golem has five slots (head, torso, arms, legs and core), and every
 part is a **shape** made from a **material**. Iron arms look like iron and gold legs look like gold, and each
@@ -263,13 +263,22 @@ repair until you fix it. Breaking the controller drops the golem back as an item
 The core sets how much power the golem holds. It uses a little standing still, more while moving, and
 one point per hit or task. At zero power it moves at 40% speed and its eyes dim and flicker.
 
-| Core | Recharges by |
+**To charge any golem, do either of these. No rules needed:**
+
+- **Right-click it** with redstone, coal or charcoal. Four fill it; so does one redstone or coal block. It only takes
+  what it needs.
+- **Put a redstone block near it.** Golems within 4 blocks charge by themselves, empty to full in 20 seconds, and one
+  below 20% walks to a redstone block within 12 blocks. The block isn't used up.
+
+Cores also charge in their own way:
+
+| Core | Also charges by |
 |---|---|
-| Redstone Core | Burns redstone dust (12) or redstone blocks (100) it carries; any golem can also charge next to a placed redstone block with the Recharge rule. |
-| Furnace Core | Burns any fuel it carries (coal = 80). |
-| Lightning Core | Charges in rain and storms; a lightning strike fills it completely and doesn't hurt the golem. |
-| Solar Core | Charges in daylight under open sky. |
-| Soul Core | Slowly charges anywhere and mends the golem's health over time. |
+| Redstone Core, Medic Core | Redstone it carries (each is a quarter; a block fills it). |
+| Furnace Core | Any fuel it carries (coal = 80). |
+| Lightning Core | Rain and storms; a lightning strike fills it completely and doesn't hurt the golem. |
+| Solar Core | Daylight under open sky, 2 a second. |
+| Soul Core | Slowly, anywhere. It mends the golem's health too. |
 
 ## Behaviors: teaching a golem a job
 

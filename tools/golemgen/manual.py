@@ -222,15 +222,13 @@ ABILITY_TEXT = {
     "TREADS": "Treads: can't be knocked back at all and never takes fall damage.",
     "NO_JUMP": "Wheels: the fastest legs on flat ground, but they can't jump. Build ramps or slabs.",
     "CLIMB": "Climber: walks straight up walls like a spider.",
-    "RECHARGE_REDSTONE": "Recharges by burning redstone it carries: a redstone block gives 100, dust gives 12 "
-                         "(only while below 75%). Any golem can also charge next to a placed redstone block "
-                         "with the Recharge action.",
+    "RECHARGE_REDSTONE": "Also burns redstone it carries once it's below 75%: each dust is a quarter of its power.",
     "RECHARGE_FUEL": "Recharges by burning fuel it carries, like a furnace: coal gives 80 power. It never burns "
                      "an item it could smelt instead.",
     "RECHARGE_STORM": "Charges under open sky while it rains (1 power a second) and three times faster in thunderstorms. A "
                       "lightning strike fills it completely and doesn't hurt it.",
-    "RECHARGE_SUN": "Charges in daylight under open sky when it isn't raining (1 power a second).",
-    "RECHARGE_SOUL": "Slowly charges anywhere, even underground (1 power every 3 seconds), and mends 1 health every 5 seconds.",
+    "RECHARGE_SUN": "Charges in daylight under open sky when it isn't raining (2 power a second).",
+    "RECHARGE_SOUL": "Slowly charges anywhere, even underground (1 power every 2 seconds), and mends 1 health every 5 seconds.",
 }
 
 TRAIT_TEXT = {
@@ -672,10 +670,11 @@ def power_chapter():
                  "while moving (1 every 10 seconds idle, 1 every 2 seconds walking), and one point per hit or task.\n\nAt " + B("zero power") + " it moves at 40% "
                  "speed and its eyes dim and flicker.", "Power"),
             table(rows + [("No core", "Never runs out of power, but is always 25% slower.")], "Recharging"),
-            text(B("Recharge action") + ": walks to a placed redstone block within 12 blocks and charges next "
-                 "to it, whatever its core. Put \"power below 20%: recharge\" at the top of a worker's rules.\n\n"
-                 + B("Conductive") + " materials (copper, signalum, azure electrum) add capacity and charge 25% "
-                 "faster.", "Charging Up"),
+            text(B("Right-click it") + " with redstone or coal: four fill it, or one block.\n\nOr put a " + B("redstone block")
+                 + " near it. Golems within 4 blocks charge by themselves in 20 seconds, and one below 20% walks to a "
+                 "block within 12 blocks. The block isn't used up, and you don't need any rules.", "Charging Up"),
+            text(B("Conductive") + " materials (copper, signalum, azure electrum) add capacity, and the core charges "
+                 "itself 25% faster.", "Conductive Parts"),
         ]),
     ])
 

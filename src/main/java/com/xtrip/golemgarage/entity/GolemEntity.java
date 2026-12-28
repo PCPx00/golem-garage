@@ -853,6 +853,7 @@ public class GolemEntity extends PathfinderMob {
                 drainPower(1);
             }
             recharge();
+            chargeNearby();
         }
         if (stats.smelter) {
             smelt();
@@ -934,6 +935,86 @@ public class GolemEntity extends PathfinderMob {
         }
     }
 
+    /** How near a redstone block has to be to charge a golem. */
+    public static final int CHARGE_RANGE = 4;
+    @Nullable
+    private BlockPos charger;
+    private boolean askedForPower;
+
+    /** Redstone, coal and charcoal charge any golem by hand: four of them, or one block, fill it. 0 for anything else. */
+    private static int chargePercent(ItemStack s) {
+        return s.is(Items.REDSTONE) || s.is(ItemTags.COALS) ? 25 : s.is(Items.REDSTONE_BLOCK) || s.is(Items.COAL_BLOCK) ? 100 : 0;
+    }
+
+    /** Right-clicked with something that charges: uses as much of the stack as it takes to fill up. */
+    private void chargeByHand(Player player, ItemStack held) {
+        if (stats.capacity <= 0) {
+            say(player, Component.translatable("golemgarage.msg.no_core_to_charge"), ChatFormatting.YELLOW);
+            return;
+        }
+        if (power >= stats.capacity) {
+            say(player, Component.translatable("golemgarage.msg.already_charged"), ChatFormatting.GREEN);
+            return;
+        }
+        int each = Math.max(1, Mth.ceil(stats.capacity * chargePercent(held) / 100f));
+        int n = Math.min(held.getCount(), Mth.positiveCeilDiv(stats.capacity - power, each));
+        addPower(n * each);
+        if (!player.getAbilities().instabuild) {
+            held.shrink(n);
+        }
+        playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.7f, 1.4f);
+        burst(ParticleTypes.ELECTRIC_SPARK);
+        say(player, Component.translatable("golemgarage.msg.charged", getPowerPercent()), ChatFormatting.GREEN);
+    }
+
+    /** A redstone block at {@code block} is near enough to charge a golem standing at {@code here}. */
+    public static boolean inRange(BlockPos block, BlockPos here, int r) {
+        int dy = block.getY() - here.getY();
+        return Math.abs(block.getX() - here.getX()) <= r && Math.abs(block.getZ() - here.getZ()) <= r && dy >= -2 && dy <= 3;
+    }
+
+    /** Any golem near a redstone block charges, whatever its core, rules or mode: empty to full in 20 seconds. */
+    private void chargeNearby() {
+        if (isRogue()) {
+            return;
+        }
+        if (power > 0) {
+            askedForPower = false;
+        } else if (!askedForPower) {
+            askedForPower = true;
+            if (getOwner() instanceof net.minecraft.server.level.ServerPlayer owner && owner.level() == level()) {
+                owner.sendSystemMessage(Component.translatable("golemgarage.msg.out_of_power",
+                        com.xtrip.golemgarage.golem.GolemMemory.nameOf(this)).withStyle(ChatFormatting.YELLOW));
+            }
+        }
+        if (power >= stats.capacity) {
+            return;
+        }
+        BlockPos here = blockPosition();
+        if (charger == null || !level().getBlockState(charger).is(Blocks.REDSTONE_BLOCK) || !inRange(charger, here, CHARGE_RANGE)) {
+            charger = null;
+            if (getPowerPercent() >= 95) {
+                return; // not worth looking around for
+            }
+            for (BlockPos p : BlockPos.betweenClosed(here.offset(-CHARGE_RANGE, -2, -CHARGE_RANGE), here.offset(CHARGE_RANGE, 3, CHARGE_RANGE))) {
+                if (level().getBlockState(p).is(Blocks.REDSTONE_BLOCK)) {
+                    charger = p.immutable();
+                    break;
+                }
+            }
+        }
+        if (charger != null) {
+            addPower(Math.max(1, stats.capacity / 20));
+            if (level() instanceof ServerLevel sl) {
+                Vec3 from = Vec3.atCenterOf(charger), to = new Vec3(getX(), getY(0.6), getZ());
+                for (int i = 0; i <= 8; i++) {
+                    Vec3 q = from.lerp(to, i / 8.0);
+                    sl.sendParticles(net.minecraft.core.particles.DustParticleOptions.REDSTONE, q.x, q.y, q.z, 1, 0.05, 0.05, 0.05, 0);
+                }
+            }
+        }
+    }
+
     private void recharge() {
         PartInstance core = parts.get(PartSlot.CORE);
         if (core == null || core.isBroken() || stats.rechargeType == null) {
@@ -945,10 +1026,10 @@ public class GolemEntity extends PathfinderMob {
         switch (stats.rechargeType) {
             case RECHARGE_REDSTONE -> {
                 if (getPowerPercent() < 75) {
-                    if (consume(s -> s.is(Items.REDSTONE_BLOCK))) {
-                        addPower(Math.round(100 * boost));
-                    } else if (consume(s -> s.is(Items.REDSTONE))) {
-                        addPower(Math.round(12 * boost));
+                    if (consume(s -> s.is(Items.REDSTONE))) {
+                        addPower(Math.round(stats.capacity * 0.25f * boost));
+                    } else if (getPowerPercent() < 25 && consume(s -> s.is(Items.REDSTONE_BLOCK))) {
+                        addPower(stats.capacity);
                     }
                 }
             }
@@ -973,15 +1054,17 @@ public class GolemEntity extends PathfinderMob {
                 }
             }
             case RECHARGE_SUN -> {
-                if (sky && level().isDay() && !level().isRaining() && tickCount % 40 == 0) {
+                if (sky && level().isDay() && !level().isRaining()) {
                     addPower(Math.round(2 * boost));
                 }
             }
             case RECHARGE_SOUL -> {
-                if (tickCount % 60 == 0) {
+                // Runs once a second, offset by the golem's id: tickCount alone never lines up with it.
+                int phase = tickCount + getId();
+                if (phase % 40 == 0) {
                     addPower(Math.max(1, Math.round(boost)));
                 }
-                if (tickCount % 100 == 0 && getHealth() < getMaxHealth()) {
+                if (phase % 100 == 0 && getHealth() < getMaxHealth()) {
                     heal(1f);
                 }
             }
@@ -2205,6 +2288,10 @@ public class GolemEntity extends PathfinderMob {
         }
         if (held.getItem() instanceof com.xtrip.golemgarage.item.RuleCardItem) {
             com.xtrip.golemgarage.item.RuleCardItem.useOn(this, player, hand);
+            return InteractionResult.SUCCESS;
+        }
+        if (chargePercent(held) > 0) {
+            chargeByHand(player, held);
             return InteractionResult.SUCCESS;
         }
         if (held.is(ModItems.REPAIR_KIT.get())) {

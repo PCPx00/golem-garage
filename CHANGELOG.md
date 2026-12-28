@@ -2,6 +2,22 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.32.1
+
+Charging golems now just works.
+
+### Easier
+- **Right-click any golem with redstone, coal or charcoal to charge it.** Four fill it, or one block. It only takes
+  what it needs.
+- **Any golem within 4 blocks of a redstone block charges by itself**, empty to full in 20 seconds, with no rule.
+- A golem below 20% power walks to a redstone block within 12 blocks on its own, in every mode.
+- When a golem runs out of power, it tells you what to do.
+
+### Fixed
+- **Solar and Soul Cores didn't charge on most golems.** Only about 1 in 20 ever did. Solar is also twice as fast now.
+- Bigger golems stopped just out of reach of redstone blocks, docks and chests and stood there.
+- The recharge rule did nothing unless the golem was in Rules mode. Golems now charge in every mode.
+
 ## 0.32.0
 
 The biggest update so far: a story, better fights, golems with memories, crews, a giant you can drive, rival garages,
