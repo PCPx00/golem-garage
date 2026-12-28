@@ -769,5 +769,9 @@
   "golemgarage.garage.left": "%s:%s left",
   "golemgarage.garage.speed": "Repair speed",
   "golemgarage.garage.fe": "Power",
-  "golemgarage.garage.open_showcase": "Showcase (%s slots)"
+  "golemgarage.garage.open_showcase": "Showcase (%s slots)",
+  "golemgarage.cubs.searching": "Calling your cubs, and searching the world for lost ones...",
+  "golemgarage.cubs.busy": "Calling your cubs. A search is already running.",
+  "golemgarage.cubs.found": "Your cubs: %s. Any that were lost are on their way.",
+  "golemgarage.cubs.none": "You have no cubs out in the world."
 }

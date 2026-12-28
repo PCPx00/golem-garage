@@ -843,6 +843,9 @@ public class GolemEntity extends PathfinderMob {
             }
         }
         this.entityData.set(DATA_USED, used);
+        if (phase % 40 == 0) {
+            com.xtrip.golemgarage.companion.Companions.escort(this);
+        }
 
         // Power drain: a little while idle, more while moving.
         if (stats.capacity > 0) {

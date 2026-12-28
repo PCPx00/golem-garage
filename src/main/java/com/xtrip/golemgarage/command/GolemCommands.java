@@ -128,6 +128,8 @@ public final class GolemCommands {
                 .then(Commands.literal("find").requires(GolemCommands::playerCommands)
                         .then(Commands.argument("golem", StringArgumentType.string()).suggests(golems)
                                 .executes(ctx -> find(ctx.getSource(), StringArgumentType.getString(ctx, "golem")))))
+                .then(Commands.literal("cubs").requires(GolemCommands::playerCommands)
+                        .executes(ctx -> callCubs(ctx.getSource())))
                 .then(Commands.literal("recall").requires(GolemCommands::playerCommands)
                         .then(Commands.argument("golem", StringArgumentType.string()).suggests(golems)
                                 .executes(ctx -> recall(ctx.getSource(), StringArgumentType.getString(ctx, "golem")))))
@@ -390,6 +392,20 @@ public final class GolemCommands {
         double yaw = Math.toDegrees(Math.atan2(-d.x, d.z));
         int i = Math.floorMod((int) Math.round(yaw / 45.0), 8);
         return names[i];
+    }
+
+    /** Shares its cooldown with recall. */
+    private static int callCubs(CommandSourceStack s) throws CommandSyntaxException {
+        ServerPlayer player = s.getPlayerOrException();
+        int cooldown = Config.get(Config.RECALL_COOLDOWN_SECONDS::get, 60);
+        long now = s.getServer().getTickCount();
+        Long last = lastRecall.get(player.getUUID());
+        if (!s.hasPermission(2) && last != null && now - last < cooldown * 20L) {
+            s.sendFailure(Component.translatable("golemgarage.cmd.recall_wait", (cooldown * 20L - (now - last)) / 20 + 1));
+            return 0;
+        }
+        lastRecall.put(player.getUUID(), now);
+        return com.xtrip.golemgarage.companion.Companions.call(player);
     }
 
     private static int recall(CommandSourceStack s, String which) throws CommandSyntaxException {

@@ -1,6 +1,6 @@
 # Golem Garage: Player Guide
 
-Version 0.33.0 for Minecraft 1.21.1 (NeoForge). By xTrip.
+Version 0.33.1 for Minecraft 1.21.1 (NeoForge). By xTrip.
 
 Build golems from parts. Every golem has five slots (head, torso, arms, legs and core), and every
 part is a **shape** made from a **material**. Iron arms look like iron and gold legs look like gold, and each
@@ -440,7 +440,8 @@ fitted, the replaced parts come back to you, and the rules are copied.
 ## Cubs
 
 Cubs are tiny chibi golems: big head, big eyes, a little leaf sprout. They follow you and carry
-things, and they can't be hurt.
+things, and they can't be hurt. They come with you through teleports, portals and dimension changes, and so do golems
+that are following you.
 
 - **Craft:** slime ball + chest + redstone (shapeless). Comes in pink; dye it any of 16 colors by right-clicking
   with a dye.
@@ -534,6 +535,7 @@ how many golems each player has out.
 |---|---|---|
 | list | everyone | your golems: where they are, health, power and what they're doing |
 | find &lt;golem&gt; | everyone | where it is, how far and which way; loaded golems glow for 10 seconds |
+| cubs | everyone | brings all your cubs to you and searches the world for lost ones (shares the recall cooldown) |
 | recall &lt;golem&gt; | everyone | brings it to you, even from unloaded areas or another dimension (60 s cooldown) |
 | rename &lt;golem&gt; &lt;name&gt; | everyone | renames it |
 | mode &lt;golem&gt; &lt;mode&gt; | everyone | rules, aggressive, peaceful or guard |
@@ -579,6 +581,7 @@ how many golems each player has out.
 | giveManualOnJoin | true | new players get the manual |
 | story | true | the Foundry story: the buried golem and the radio signals |
 | rivals | true | rival garages visit |
+| companionsTeleport | true | cubs and following golems teleport and change dimension with their owner |
 | playerCommands | true | players can use the /golemgarage player commands |
 | recallCooldownSeconds | 60 | wait between recalls (operators skip it) |
 

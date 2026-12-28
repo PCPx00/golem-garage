@@ -118,6 +118,7 @@ public final class ModEvents {
         com.xtrip.golemgarage.world.Raids.reset();
         com.xtrip.golemgarage.rival.Rivals.reset();
         com.xtrip.golemgarage.race.Race.reset();
+        com.xtrip.golemgarage.companion.Companions.reset();
         com.xtrip.golemgarage.world.DustStorms.reset();
         com.xtrip.golemgarage.command.GolemCommands.reset();
     }

@@ -2,6 +2,21 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.33.1
+
+Cubs and golems don't get lost any more.
+
+### Fixed
+- **Cubs come with you through /rtp, /home, portals and dimension changes.** They used to be left behind.
+- **Golems that are following you come too.** Golems with a job, a post or a crew stay where they are.
+- A cub or following golem that gets left behind anyway, for example when you fly off on an elytra, is brought back,
+  even from an area that isn't loaded.
+
+### New
+- **Cubs you already lost come back.** The first time a world loads with this version, it searches the world for them.
+- `/golemgarage cubs` calls all your cubs and searches again (60 second cooldown, shared with recall).
+- Server setting `companionsTeleport` (on by default).
+
 ## 0.33.0
 
 New buildings and a new screen for the Golem Garage.

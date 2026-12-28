@@ -1351,5 +1351,9 @@
   "golemgarage.garage.left": "Noch %s:%s",
   "golemgarage.garage.speed": "Reparaturtempo",
   "golemgarage.garage.fe": "Energie",
-  "golemgarage.garage.open_showcase": "Vitrine (%s Plätze)"
+  "golemgarage.garage.open_showcase": "Vitrine (%s Plätze)",
+  "golemgarage.cubs.searching": "Deine Jungtiere werden gerufen und verlorene in der Welt gesucht...",
+  "golemgarage.cubs.busy": "Deine Jungtiere werden gerufen. Eine Suche läuft bereits.",
+  "golemgarage.cubs.found": "Deine Jungtiere: %s. Verlorene sind auf dem Weg zu dir.",
+  "golemgarage.cubs.none": "Du hast keine Jungtiere in der Welt."
 }

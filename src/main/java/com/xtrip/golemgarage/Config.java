@@ -48,6 +48,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue RAIDS;
     public static final ModConfigSpec.BooleanValue STORY;
     public static final ModConfigSpec.BooleanValue RIVALS;
+    public static final ModConfigSpec.BooleanValue COMPANIONS_TELEPORT;
     public static final ModConfigSpec.DoubleValue RAID_CHANCE;
     public static final ModConfigSpec.BooleanValue DUST_STORMS;
     public static final ModConfigSpec.IntValue RAID_MIN_GOLEMS;
@@ -133,6 +134,9 @@ public final class Config {
                 .define("dustStorms", true);
         STORY = b.comment("The Foundry story: a buried golem near where each player starts, and radio signals to follow.")
                 .define("story", true);
+        COMPANIONS_TELEPORT = b.comment("Cubs and golems that are following you come along when you teleport or change dimension.",
+                        "Cubs left behind in unloaded chunks are brought back too.")
+                .define("companionsTeleport", true);
         RIVALS = b.comment("Rival garages drive up some mornings to trade, race and duel.")
                 .define("rivals", true);
         RAIDS = b.comment("Raider convoys of rogue golems can attack players' bases at nightfall.")

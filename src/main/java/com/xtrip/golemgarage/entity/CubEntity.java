@@ -282,6 +282,13 @@ public class CubEntity extends PathfinderMob {
             teleportTo(owner.getX(), owner.getY(), owner.getZ());
         }
 
+        if ((tickCount + getId()) % 40 == 0) {
+            com.xtrip.golemgarage.companion.Companions.check(this);
+            if (isRemoved()) {
+                return; // gone after its owner, to another dimension
+            }
+        }
+
         // Sit when the owner crouches nearby (and hop off a golem's shoulder to do it).
         setFlag(FLAG_SITTING, owner != null && owner.isShiftKeyDown() && distanceToSqr(owner) < 36);
         tickFun(owner);
@@ -667,6 +674,18 @@ public class CubEntity extends PathfinderMob {
         int v = entityData.get(DATA_EMOTE);
         int len = Math.max(1, v >> 4);
         return Mth.clamp((level().getGameTime() + partial - entityData.get(DATA_EMOTE_START)) / len, 0f, 1f);
+    }
+
+    public void leaveBed() {
+        bed = null;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && getServer() != null && !level().isClientSide) {
+            com.xtrip.golemgarage.companion.CubRegistry.get(getServer()).remove(getUUID()); // picked up, or grown into a golem
+        }
+        super.remove(reason);
     }
 
     public boolean inBed() {

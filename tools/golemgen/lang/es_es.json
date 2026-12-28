@@ -1351,5 +1351,9 @@
   "golemgarage.garage.left": "Quedan %s:%s",
   "golemgarage.garage.speed": "Velocidad de reparación",
   "golemgarage.garage.fe": "Energía",
-  "golemgarage.garage.open_showcase": "Vitrina (%s huecos)"
+  "golemgarage.garage.open_showcase": "Vitrina (%s huecos)",
+  "golemgarage.cubs.searching": "Llamando a tus cachorros y buscando a los perdidos por el mundo...",
+  "golemgarage.cubs.busy": "Llamando a tus cachorros. Ya hay una búsqueda en marcha.",
+  "golemgarage.cubs.found": "Tus cachorros: %s. Los perdidos ya vienen de camino.",
+  "golemgarage.cubs.none": "No tienes cachorros sueltos por el mundo."
 }

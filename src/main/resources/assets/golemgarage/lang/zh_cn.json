@@ -1351,5 +1351,9 @@
   "golemgarage.garage.left": "剩余 %s:%s",
   "golemgarage.garage.speed": "修理速度",
   "golemgarage.garage.fe": "能量",
-  "golemgarage.garage.open_showcase": "展示架（%s格）"
+  "golemgarage.garage.open_showcase": "展示架（%s格）",
+  "golemgarage.cubs.searching": "正在呼唤你的小傀儡，并在世界中寻找走失的……",
+  "golemgarage.cubs.busy": "正在呼唤你的小傀儡。搜索已在进行中。",
+  "golemgarage.cubs.found": "你的小傀儡：%s只。走失的正在赶来。",
+  "golemgarage.cubs.none": "世界中没有你的小傀儡。"
 }
