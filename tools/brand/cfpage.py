@@ -1,0 +1,341 @@
+"""
+Banners and framed pictures for the CurseForge page: dark purple panels, a double border with diamond corners and
+chunky pixel lettering, over real in-game footage.
+Usage: python3 cfpage.py <frames dir> <build.mp4> <silkscreen bold ttf> <minecraft item textures> <out dir>
+The frames dir holds 1920x1080 stills named as in SHOTS below.
+"""
+import math
+import os
+import random
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+FR, CLIP, TTF, MC, OUT = sys.argv[1:6]
+ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../src/main/resources/assets/golemgarage/textures/item")
+os.makedirs(OUT, exist_ok=True)
+W = 840
+N, MS = 24, 80
+VIOLET, LILAC, DEEP = (150, 92, 232), (226, 200, 255), (22, 12, 40)
+
+
+# ------------------------------------------------------------------ pieces
+def frame(im, glow=1.0):
+    """The double border and its diamonds, drawn straight onto the picture."""
+    w, h = im.size
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, w - 1, h - 1], outline=(66, 32, 116), width=3)
+    d.rectangle([3, 3, w - 4, h - 4], outline=VIOLET, width=3)
+    d.rectangle([6, 6, w - 7, h - 7], outline=(44, 20, 80), width=3)
+    d.rectangle([11, 11, w - 12, h - 12], outline=(104, 62, 170), width=1)
+    for x, y in ((11, 11), (w - 12, 11), (11, h - 12), (w - 12, h - 12)):
+        for r, c in ((11, (44, 20, 80)), (9, VIOLET), (6, LILAC), (3, (255, 255, 255))):
+            d.polygon([(x - r, y), (x, y - r), (x + r, y), (x, y + r)], fill=c)
+    return im
+
+
+M = ("##...##", "###.###", "#######", "##.#.##", "##...##")  # the font's own M looks like an H at this size
+
+
+def cells(text):
+    """The text as a grid of on and off cells, five rows high."""
+    f = ImageFont.truetype(TTF, 8)
+    cols = []
+    for ch in text:
+        if ch == " ":
+            g = np.zeros((5, 3), bool)
+        elif ch == "M":
+            g = np.array([[c == "#" for c in r] for r in M])
+        else:
+            im = Image.new("L", (14, 16))
+            ImageDraw.Draw(im).text((1, 2), ch, font=f, fill=255)
+            g = np.asarray(im) > 110
+            g = g[:, np.where(g.any(0))[0].min():np.where(g.any(0))[0].max() + 1]
+            g = g[np.where(g.any(1))[0].min():np.where(g.any(1))[0].max() + 1]
+        cols += [g, np.zeros((5, 1), bool)]
+    return np.concatenate(cols[:-1], 1)
+
+
+def lettering(text, k, accent, side=(92, 48, 170), top=(255, 255, 255), low=(206, 170, 255)):
+    """Pixel letters k px per cell, with a dark outline, a solid side and a soft glow. Returns (rgba, face mask)."""
+    a = cells(text)
+    h, w = a.shape
+    dep, out, pad = max(3, round(k * .9)), max(2, round(k * .55)), 26
+    S = (w * k + pad * 2 + dep, h * k + pad * 2 + dep)
+    face = Image.fromarray((np.kron(a, np.ones((k, k))) * 255).astype(np.uint8))
+    m = Image.new("L", S)
+    m.paste(face, (pad, pad))
+    solid = np.zeros((S[1], S[0]), bool)
+    ma = np.asarray(m) > 0
+    for i in range(dep + 1):
+        solid |= np.roll(np.roll(ma, i, 0), i, 1)
+    edge = np.asarray(Image.fromarray((solid * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(out * 2 + 1))) > 0
+    halo = np.asarray(Image.fromarray((edge * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(11))).astype(float) / 255
+    o = np.zeros((S[1], S[0], 4), np.uint8)
+    o[..., :3] = accent
+    o[..., 3] = halo * 130
+    o[edge] = (20, 8, 38, 255)
+    o[solid] = (*side, 255)
+    yy, xx = np.mgrid[0:S[1], 0:S[0]]
+    u = np.clip((yy - pad) / (h * k), 0, 1)[..., None]
+    col = np.array(top) * (1 - u) + np.array(low) * u
+    lx, ly = (xx - pad) % k, (yy - pad) % k
+    col = np.where(((lx == k - 1) | (ly == k - 1))[..., None], col * .9, col)
+    col = np.where(((ly == 0) & (lx < k - 1))[..., None], np.minimum(255, col * 1.05), col)
+    o[ma, :3] = col[ma]
+    return Image.fromarray(o), ma
+
+
+def shine(rgba, ma, t):
+    """A band of light that crosses the letters."""
+    a = np.asarray(rgba).copy()
+    h, w = ma.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    pos = -60 + t * (w + 260)
+    band = np.clip(1 - np.abs((xx + yy * .6) - pos) / 26, 0, 1)[..., None] * ma[..., None]
+    a[..., :3] = a[..., :3] * (1 - band * .9) + 255 * band * .9
+    return Image.fromarray(a)
+
+
+def cover(name, w, h, cx=.5, cy=.5, zoom=1.0):
+    im = name if isinstance(name, Image.Image) else Image.open(os.path.join(FR, name + ".png")).convert("RGB")
+    s = max(w / im.width, h / im.height) * zoom
+    cw, ch = w / s, h / s
+    x, y = (im.width - cw) * cx, (im.height - ch) * cy
+    return im.resize((w, h), Image.LANCZOS, (x, y, x + cw, y + ch))
+
+
+def violet(im, keep=.2, dark=.6):
+    """Tints a picture purple, keeping a little of its own colour."""
+    a = np.asarray(im).astype(float) / 255
+    l = (a @ [.3, .59, .11])[..., None]
+    g = np.where(l < .5, np.array([14, 6, 30]) + (np.array([112, 58, 186]) - [14, 6, 30]) * l * 2,
+                 np.array([112, 58, 186]) + (np.array([238, 210, 255]) - [112, 58, 186]) * (l - .5) * 2)
+    return Image.fromarray(np.clip((g * (1 - keep) + a * 255 * keep) * dark, 0, 255).astype(np.uint8))
+
+
+def vignette(im, power=.75, mid=0.0):
+    a = np.asarray(im).astype(float)
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.sqrt(((xx / w - .5) * 2) ** 2 + ((yy / h - .5) * 2) ** 2)
+    return Image.fromarray(np.clip(a * (1 - power * np.clip(r - mid, 0, 1) ** 1.6)[..., None], 0, 255).astype(np.uint8))
+
+
+def chest():
+    """The front of a chest, cut from its entity texture."""
+    t = Image.open(os.path.join(MC, "../entity/chest/normal.png")).convert("RGBA").transpose(Image.FLIP_TOP_BOTTOM)
+    o = Image.new("RGBA", (16, 16))
+    o.paste(t.crop((14, 64 - 19, 28, 64 - 14)), (1, 1))
+    o.paste(t.crop((14, 64 - 43, 28, 64 - 33)), (1, 5))
+    o.paste(t.crop((1, 64 - 5, 3, 64 - 1)), (7, 4))
+    return o
+
+
+def icon(path, k=2):
+    im = chest() if path == "chest" else Image.open(os.path.join(ART, path) if not path.startswith("mc:") else os.path.join(MC, path[3:])).convert("RGBA")
+    im = im.crop((0, 0, im.width, im.width))
+    k = k * 32 // im.width
+    im = im.resize((im.width * k, im.width * k), Image.NEAREST)
+    pad = 14
+    o = Image.new("RGBA", (im.width + pad * 2, im.height + pad * 2))
+    s = Image.new("L", o.size)
+    s.paste(im.split()[3], (pad, pad))
+    glow = s.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(7)).point(lambda v: int(v * .55))
+    o.paste(Image.new("RGBA", o.size, (176, 120, 255, 255)), (0, 0), glow)
+    rim = Image.new("RGBA", o.size, (20, 8, 38, 255))
+    o.paste(rim, (0, 0), s.filter(ImageFilter.MaxFilter(5)))
+    o.alpha_composite(im, (pad, pad))
+    return o
+
+
+class Stars:
+    def __init__(self, n, w, h, seed, clear=None):
+        r = random.Random(seed)
+        self.s = []
+        while len(self.s) < n:
+            x, y = r.randrange(24, w - 24), r.randrange(20, h - 20)
+            if not clear or not (clear[0] < x < clear[2] and clear[1] < y < clear[3]):
+                self.s.append((x, y, r.random(), r.choice((1, 1, 2)), r.choice(((255, 255, 255), LILAC, (190, 140, 255)))))
+
+    def draw(self, im, t):
+        d = ImageDraw.Draw(im)
+        for x, y, ph, big, c in self.s:
+            v = math.sin((t + ph) * 2 * math.pi)
+            if v < -.2:
+                continue
+            d.rectangle([x, y, x + 1, y + 1], fill=c)
+            if big == 2 and v > .5:
+                d.rectangle([x - 4, y, x + 5, y + 1], fill=c)
+                d.rectangle([x, y - 4, x + 1, y + 5], fill=c)
+
+
+def gif(name, ims, ms=MS, colors=160, dither="none"):
+    tmp = os.path.join(OUT, "_f")
+    os.makedirs(tmp, exist_ok=True)
+    for i, im in enumerate(ims):
+        im.convert("RGB").save("%s/%03d.png" % (tmp, i), compress_level=1)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(1000 / ms), "-i", tmp + "/%03d.png", "-vf",
+                    "split[a][b];[a]palettegen=max_colors=%d:stats_mode=full[p];[b][p]paletteuse=dither=%s:diff_mode=rectangle" % (colors, dither),
+                    "-loop", "0", os.path.join(OUT, name + ".gif")], check=True)
+    for i in range(len(ims)):
+        os.remove("%s/%03d.png" % (tmp, i))
+    os.rmdir(tmp)
+    print(name, os.path.getsize(os.path.join(OUT, name + ".gif")) // 1024, "KB")
+
+
+# ------------------------------------------------------------------ banners
+def header():
+    h = 470
+    src = np.asarray(cover("outro1", W, h - 62, .5, .9, 1.06))
+    bg = Image.fromarray(np.concatenate([src[62:0:-1], src]))  # more sky above, for the name
+    a = np.asarray(violet(bg, .42, 1.05)).astype(float)
+    yy = np.mgrid[0:h, 0:W][0] / h
+    a *= (1 - .5 * np.clip(1 - yy * 1.7, 0, 1))[..., None]
+    bg = vignette(Image.fromarray(a.astype(np.uint8)), .5, .35)
+    rows = [lettering(s, 12, (190, 110, 255)) for s in ("GOLEM", "GARAGE")]
+    stars = Stars(26, W, 300, 4, (130, 40, 710, 250))
+    out = []
+    for i in range(N):
+        t = i / N
+        im = bg.copy().convert("RGBA")
+        stars.draw(im, t)
+        y = 6
+        for j, (l, m) in enumerate(rows):
+            s = shine(l, m, (t * 1.7 - .15 - j * .12))
+            im.alpha_composite(s, ((W - s.width) // 2 + 5, y))
+            y += 88
+        out.append(frame(im))
+    gif("header", out, 80, 224, "bayer:bayer_scale=4")
+
+
+def banner(name, text, left, right, bg, accent=(170, 100, 255), cx=.5, cy=.5, zoom=1.0, seed=1):
+    h = 143
+    base = vignette(violet(cover(bg, W, h, cx, cy, zoom), .16, .5), .55, .1).filter(ImageFilter.GaussianBlur(1.2))
+    a = np.asarray(base).astype(float)
+    yy, xx = np.mgrid[0:h, 0:W]
+    glow = np.exp(-(((xx - W / 2) / 250) ** 2 + ((yy - h / 2) / 52) ** 2))[..., None]
+    a = a * (1 - .55 * glow) + np.array(accent) * .20 * glow
+    base = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    k = 7
+    while cells(text).shape[1] * k > W - 300:
+        k -= 1
+    l, m = lettering(text, k, accent)
+    li, ri = icon(left), icon(right)
+    stars = Stars(12, W, h, seed, (150, 25, 690, 118))
+    out = []
+    for i in range(N):
+        t = i / N
+        im = base.copy().convert("RGBA")
+        stars.draw(im, t)
+        s = shine(l, m, t * 1.8 - .2)
+        im.alpha_composite(s, ((W - s.width) // 2 + 2, (h - s.height) // 2 + 1))
+        bob = round(2 * math.sin(t * 2 * math.pi))
+        im.alpha_composite(li, (36, (h - li.height) // 2 + bob))
+        im.alpha_composite(ri, (W - 36 - ri.width, (h - ri.height) // 2 - bob))
+        out.append(frame(im))
+    gif(name, out)
+
+
+def divider():
+    h, out = 36, []
+    for i in range(N):
+        im = Image.new("RGBA", (W, h))
+        d = ImageDraw.Draw(im)
+        for n, x in enumerate(range(34, W - 34, 11)):
+            v = max(0, 1 - abs(((x - W / 2) / (W / 2)) ** 2 - i / N) * 5)
+            c = tuple(int(a + (b - a) * v) for a, b in zip((94, 56, 176), LILAC))
+            d.rectangle([x, 16, x + 5, 19], fill=c)
+        for x, r in ((18, 9), (W // 2, 14), (W - 18, 9)):
+            for q, c in ((r, (70, 34, 124)), (r - 2, VIOLET), (r - 5, LILAC)):
+                d.polygon([(x - q, 18), (x, 18 - q), (x + q, 18), (x, 18 + q)], fill=c)
+        out.append(im)
+    ims = [im.convert("RGBA") for im in out]
+    pal = []
+    for im in ims:  # clear background, hard edges
+        p = im.convert("RGB").quantize(63)
+        p2 = p.point(lambda v: v)
+        mask = im.split()[3].point(lambda v: 255 if v < 128 else 0)
+        p2.paste(255, mask)
+        p2.info["transparency"] = 255
+        pal.append(p2)
+    pal[0].save(os.path.join(OUT, "divider.gif"), save_all=True, append_images=pal[1:], duration=MS, loop=0, disposal=2, transparency=255)
+
+
+def shot(name, src, h=420, cx=.5, cy=.5, zoom=1.0):
+    frame(cover(src, W, h, cx, cy, zoom)).save(os.path.join(OUT, name + ".jpg"), quality=92, subsampling=0)
+
+
+def pair(name, a, b, h=300):
+    """Two pictures side by side, each in its own frame."""
+    im = Image.new("RGBA", (W, h))
+    w = (W - 12) // 2
+    for i, (src, kw) in enumerate((a, b)):
+        im.paste(frame(cover(src, w, h, **kw)), (i * (w + 12), 0))
+    im.save(os.path.join(OUT, name + ".png"))
+
+
+def jobs():
+    names = [("FOLLOW", "mc:lead.png", (96, 190, 255)), ("GUARD", "mc:iron_sword.png", (255, 92, 104)), ("STAY", "mc:armor_stand.png", (196, 160, 120)),
+             ("FARM", "mc:wheat.png", (242, 200, 84)), ("HAUL", "chest", (232, 146, 74)), ("FISH", "mc:fishing_rod.png", (72, 160, 255)),
+             ("BEES", "mc:honey_bottle.png", (255, 176, 46)), ("TRADE", "mc:emerald.png", (74, 222, 128)), ("MEDIC", "repair_kit.png", (255, 110, 140))]
+    h, tw, th = 500, 254, 140
+    base = vignette(violet(cover("farm3", W, h, .5, .5), .1, .24), .4, .2).filter(ImageFilter.GaussianBlur(3)).convert("RGBA")
+    art = [(icon(p, 2), *lettering(n, 5, c), c) for n, p, c in names]
+    stars = Stars(16, W, h, 9)
+    out = []
+    for i in range(N):
+        t = i / N
+        im = base.copy()
+        stars.draw(im, t)
+        for j, (ic, l, m, c) in enumerate(art):
+            x, y = 27 + j % 3 * (tw + 12), 28 + j // 3 * (th + 12)
+            tile = np.zeros((th, tw, 4), np.uint8)
+            yy, xx = np.mgrid[0:th, 0:tw]
+            g = np.exp(-(((xx - tw / 2) / 90) ** 2 + ((yy - 52) / 50) ** 2))[..., None]
+            tile[..., :3] = np.array([26, 14, 46]) * (1 - g * .5) + np.array(c) * g * .34
+            tile[..., 3] = 255
+            tl = Image.fromarray(tile)
+            d = ImageDraw.Draw(tl)
+            d.rectangle([0, 0, tw - 1, th - 1], outline=(18, 8, 34), width=2)
+            d.rectangle([2, 2, tw - 3, th - 3], outline=tuple(int(v * .78) for v in c), width=2)
+            bob = round(2 * math.sin((t + j / 9) * 2 * math.pi))
+            tl.alpha_composite(ic, ((tw - ic.width) // 2, 2 + bob))
+            s = shine(l, m, t * 9 - j)
+            tl.alpha_composite(s, ((tw - s.width) // 2 + 2, 66))
+            im.alpha_composite(tl, (x, y))
+        out.append(frame(im))
+    gif("jobs", out, 80, 200)
+
+
+def build():
+    """The auto-build, sped up."""
+    h, n = 380, 34
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", CLIP, "-vf", "fps=4.25,scale=1280:-1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True, check=True).stdout
+    fr = np.frombuffer(raw, np.uint8).reshape(-1, 720, 1280, 3)[:n]
+    ims = [frame(cover(Image.fromarray(f), W, h, .5, .35)) for f in fr]
+    gif("build", ims + [ims[-1]] * 9, 110, 128, "bayer:bayer_scale=3")
+
+
+if __name__ == "__main__":
+    only = sys.argv[6:]
+    todo = {
+        "header": header, "divider": divider, "jobs": jobs, "build": build,
+        "parts": lambda: banner("banner_parts", "BUILD A GOLEM", "golem/copper.png", "golem/diamond.png", "lineup2", cy=.5, seed=1),
+        "jobsb": lambda: banner("banner_jobs", "GIVE IT A JOB", "part/scythe_arms/iron.png", "part/grabber_claws/gold.png", "farm3", (230, 170, 70), cy=.55, seed=2),
+        "garage": lambda: banner("banner_garage", "THE GARAGE", "garage_door.png", "garage_blueprint.png", "styles2", (230, 120, 80), cy=.5, seed=3),
+        "fights": lambda: banner("banner_fights", "PICK A FIGHT", "link_core.png", "war_horn.png", "fore2", (235, 80, 110), cy=.6, seed=4),
+        "rigs": lambda: banner("banner_rigs", "RIGS AND RACES", "tyre.png", "race_flag.png", "rigs1", (240, 140, 60), cy=.7, seed=5),
+        "cubsb": lambda: banner("banner_cubs", "CUBS", "cub/pink.png", "cub/light_blue.png", "cubs1", (255, 130, 200), cy=.55, seed=6),
+        "start": lambda: banner("banner_start", "GETTING STARTED", "manual.png", "golem_tablet.png", "open1", (110, 170, 255), cy=.6, seed=7),
+        "bugs": lambda: banner("banner_bugs", "BUGS AND IDEAS", "scrap.png", "repair_kit.png", "point1", (255, 110, 120), cy=.5, seed=8),
+        "shots": lambda: [shot("shot_lineup", "lineup2", 420, .5, .55), shot("shot_farm", "farm3", 420, .5, .8), shot("shot_styles", "styles2", 400, .5, .75, 1.0),
+                          shot("shot_rigs", "rigs1", 420, .5, .8), shot("shot_cubs", "cubs1", 380, .62, .62, 1.35),
+                          pair("shot_fights", ("col1", dict(cx=.55, cy=.6, zoom=1.35)), ("fore2", dict(cx=.85, cy=.75, zoom=1.35)))],
+    }
+    for k, f in todo.items():
+        if not only or k in only:
+            f()
