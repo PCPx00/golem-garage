@@ -14,6 +14,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -50,6 +54,38 @@ public class GarageTests {
         h.succeedWhen(() -> {
             h.assertTrue(g.isFormed(), "the garage isn't finished");
             h.assertTrue(doors(h) == 9, "doors: " + doors(h));
+        });
+    }
+
+    /** A meadow is no obstacle: flowers, tall flowers, saplings, mushrooms and snow go, and drop. Crops still stop it. */
+    @GameTest(template = "yard", timeoutTicks = 500, batch = "garage_flowers")
+    public static void flowersDontBlockAutoBuild(GameTestHelper h) {
+        GarageControllerBlockEntity g = controller(h, GarageStyle.BARN);
+        Block[] plants = {Blocks.DANDELION, Blocks.POPPY, Blocks.OAK_SAPLING, Blocks.PINK_PETALS, Blocks.SHORT_GRASS, Blocks.AZURE_BLUET};
+        for (int x = 5; x <= 11; x++) {
+            for (int z = 4; z <= 9; z++) {
+                BlockPos p = new BlockPos(x, 2, z);
+                h.setBlock(p.below(), Blocks.GRASS_BLOCK);
+                h.setBlock(p, plants[(x + z) % plants.length]);
+            }
+        }
+        BlockPos tall = new BlockPos(8, 2, 6);
+        DoublePlantBlock.placeAt(h.getLevel(), Blocks.PEONY.defaultBlockState(), h.absolutePos(tall), 3);
+        h.setBlock(new BlockPos(7, 2, 6), Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 3));
+        Player p = h.makeMockPlayer(GameType.CREATIVE);
+        p.getAbilities().instabuild = true;
+        BlockPos crop = new BlockPos(9, 2, 6);
+        h.setBlock(crop.below(), Blocks.FARMLAND);
+        h.setBlock(crop, Blocks.WHEAT);
+        h.assertTrue("golemgarage.planner.err.blocked".equals(g.autoBuild(p)), "it would flatten a crop");
+        h.setBlock(crop.below(), Blocks.GRASS_BLOCK);
+        h.setBlock(crop, Blocks.POPPY);
+        String err = g.autoBuild(p);
+        h.assertTrue(err == null, "auto build said " + err);
+        h.succeedWhen(() -> {
+            h.assertTrue(g.isFormed() && doors(h) == 9, "the garage isn't finished");
+            h.assertItemEntityPresent(Items.PEONY, tall, 8);
+            h.assertItemEntityPresent(Items.POPPY, tall, 8);
         });
     }
 

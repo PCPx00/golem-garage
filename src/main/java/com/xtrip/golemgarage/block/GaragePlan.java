@@ -96,7 +96,7 @@ public final class GaragePlan {
                 for (int y = -1; y <= h; y++) {
                     BlockPos p = c.relative(f, d).relative(right, l).above(y);
                     BlockState s = level.getBlockState(p);
-                    boolean free = s.isAir() || s.canBeReplaced();
+                    boolean free = s.isAir() || clearable(s);
                     if (inside) {
                         if (y == -1) {
                             boolean solid = s.isSolidRender(level, p);
@@ -117,7 +117,7 @@ public final class GaragePlan {
                             }
                         } else if (!GarageBay.open(s)) {
                             // Grass and flowers can just be cleared; anything else has to be moved first.
-                            cells.add(new Cell(p.immutable(), Kind.CLEAR, false, !s.canBeReplaced()));
+                            cells.add(new Cell(p.immutable(), Kind.CLEAR, false, !clearable(s)));
                         }
                     } else if (sideWall && y >= 0 && y < h) {
                         boolean wall = s.is(GarageBay.WALLS);
@@ -141,6 +141,15 @@ public final class GaragePlan {
     /** See-through blocks that count as Garage wall or roof: glass, panes, Garage Windows. */
     public static boolean glass(Level level, BlockPos p, BlockState s) {
         return s.is(GarageBay.WALLS) && !s.isSolidRender(level, p);
+    }
+
+    /** Grass, flowers, saplings, mushrooms and snow: an auto-build clears these away. Crops count as somebody's farm. */
+    public static boolean clearable(BlockState s) {
+        var b = s.getBlock();
+        return s.canBeReplaced() || b instanceof net.minecraft.world.level.block.SnowLayerBlock
+                || b instanceof net.minecraft.world.level.block.BushBlock && !(b instanceof net.minecraft.world.level.block.CropBlock
+                || b instanceof net.minecraft.world.level.block.StemBlock || b instanceof net.minecraft.world.level.block.AttachedStemBlock
+                || b instanceof net.minecraft.world.level.block.NetherWartBlock);
     }
 
     private static boolean isEmitter(BlockState s) {

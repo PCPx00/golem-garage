@@ -344,6 +344,11 @@ public class GarageControllerBlockEntity extends BlockEntity {
             BlockState st = buildState.get(buildDone);
             BlockState here = sl.getBlockState(p);
             Vec3 to = Vec3.atCenterOf(p);
+            // Flowers and saplings in the way drop as items; plain grass just goes.
+            if (!here.isAir() && !here.canBeReplaced() && com.xtrip.golemgarage.block.GaragePlan.clearable(here)) {
+                sl.destroyBlock(p, true);
+                here = sl.getBlockState(p);
+            }
             if (st.isAir()) {
                 if (here.canBeReplaced() && !here.isAir()) {
                     sl.destroyBlock(p, false);

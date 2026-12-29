@@ -128,7 +128,7 @@ public class CompanionTests {
     }
 
     /** A cub left in an unloaded chunk from before there was a list: the search finds it and it comes back. */
-    @GameTest(template = "yard", timeoutTicks = 3000, batch = "companions2")
+    @GameTest(template = "yard", timeoutTicks = 6000, batch = "companions2")
     public static void aLostCubIsFoundAndFetched(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
@@ -139,10 +139,26 @@ public class CompanionTests {
         UUID[] id = new UUID[1];
         boolean[] looking = new boolean[1];
         ServerPlayer[] p = new ServerPlayer[1];
-        h.runAfterDelay(20, () -> id[0] = cub(level, me, Vec3.atBottomCenterOf(far)).getUUID());
-        h.runAfterDelay(80, () -> level.setChunkForced(cp.x, cp.z, false));
-        for (int t = 100; t < 2900; t += 40) {
+        int[] stage = new int[1];
+        for (int t = 20; t < 5900; t += 20) {
             h.runAfterDelay(t, () -> {
+                if (p[0] == null) {
+                    try {
+                        Thread.sleep(25); // tests run faster than real time, but making, saving and searching chunks don't
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                if (stage[0] < 2) { // the cub needs a finished chunk to stand in before that chunk can be unloaded
+                    if (stage[0] == 1) {
+                        level.setChunkForced(cp.x, cp.z, false);
+                        stage[0] = 2;
+                    } else if (level.isPositionEntityTicking(far) && level.areEntitiesLoaded(cp.toLong())) {
+                        id[0] = cub(level, me, Vec3.atBottomCenterOf(far)).getUUID();
+                        stage[0] = 1;
+                    }
+                    return;
+                }
                 if (p[0] == null && find(server, id[0]) == null) {
                     CubRegistry list = CubRegistry.get(server);
                     if (list.of(me).isEmpty() || !looking[0]) {
@@ -157,7 +173,7 @@ public class CompanionTests {
             });
         }
         h.succeedWhen(() -> {
-            h.assertTrue(p[0] != null, "the search didn't find it");
+            h.assertTrue(p[0] != null, "the search didn't find it, stage " + stage[0] + ", still loaded " + (id[0] != null && find(server, id[0]) != null));
             h.assertTrue(with(server, id[0], p[0]), "it was found but never fetched");
             h.assertFalse(level.getForcedChunks().contains(cp.toLong()), "its chunk was left loaded");
             find(server, id[0]).discard();

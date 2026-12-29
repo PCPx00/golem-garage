@@ -2,6 +2,12 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.34.1
+
+### Fixed
+- **Auto Build no longer refuses to start because of a flower.** Flowers, tall flowers, saplings, mushrooms and snow are
+  cleared like grass, and drop as items. Planted crops still stop it, so it never flattens a farm.
+
 ## 0.34.0
 
 Telling a golem what to do is simple now. Pick a job, point at a place, done.
