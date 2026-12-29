@@ -239,6 +239,72 @@ def banner(name, text, left, right, bg, accent=(170, 100, 255), cx=.5, cy=.5, zo
     gif(name, out)
 
 
+def bubble(kind, t):
+    """A pixel speech bubble: typing dots, then a heart."""
+    k, g = 4, ["..###########..", ".#ooooooooooo#.", "#ooooooooooooo#", "#ooooooooooooo#", "#ooooooooooooo#", "#ooooooooooooo#",
+               "#ooooooooooooo#", ".#ooooooooooo#.", "..####ooo####..", ".....#oo#......", ".....#o#.......", "......#........"]
+    im = Image.new("RGBA", (15 * k, 12 * k))
+    d = ImageDraw.Draw(im)
+
+    def px(x, y, c):
+        d.rectangle([x * k, y * k, x * k + k - 1, y * k + k - 1], fill=c)
+    for y, r in enumerate(g):
+        for x, c in enumerate(r):
+            if c != ".":
+                px(x, y, (20, 8, 38) if c == "#" else (244, 238, 255))
+    t = (t + kind * .5) % 1
+    if t < .5:
+        for i in range(3):
+            up = int(t * 2 * 6) % 3 == i
+            for dx in (0, 1):
+                for dy in (0, 1):
+                    px(3 + i * 3 + dx + 1, 4 + dy - up, (88, 101, 242) if up else (160, 150, 200))
+    else:
+        for y, r in enumerate((".##.##.", "#######", "#######", ".#####.", "..###..", "...#...")):
+            for x, c in enumerate(r):
+                if c == "#":
+                    px(4 + x, 2 + y, (255, 92, 140) if (x, y) != (1, 1) else (255, 214, 226))
+    return im
+
+
+def discord():
+    h, blue = 220, (88, 101, 242)
+    base = vignette(violet(cover("cubs1", W, h, .5, .35, 1.0), .2, .55), .5, .2).filter(ImageFilter.GaussianBlur(2))
+    a = np.asarray(base).astype(float)
+    yy, xx = np.mgrid[0:h, 0:W]
+    glow = np.exp(-(((xx - W / 2) / 270) ** 2 + ((yy - h / 2) / 90) ** 2))[..., None]
+    base = Image.fromarray(np.clip(a * (1 - .6 * glow) + np.array(blue) * .42 * glow, 0, 255).astype(np.uint8))
+    small, sm = lettering("JOIN THE", 4, blue)
+    big, bm = lettering("DISCORD", 11, blue, side=(66, 72, 190), low=(190, 198, 255))
+    label = np.kron(cells("CLICK TO JOIN"), np.ones((3, 3))) > 0
+    cubs = [icon("cub/%s.png" % c, 3) for c in ("pink", "light_blue")]
+    stars = Stars(16, W, h, 12, (170, 20, 670, 200))
+    out = []
+    for i in range(36):
+        t = i / 36
+        im = base.copy().convert("RGBA")
+        stars.draw(im, t)
+        im.alpha_composite(shine(small, sm, t * 2.2 - .1), ((W - small.width) // 2, 0))
+        im.alpha_composite(shine(big, bm, t * 2.2 - .35), ((W - big.width) // 2 + 4, 36))
+        d = ImageDraw.Draw(im)
+        bw, bh = label.shape[1] + 44, 33
+        x, y = (W - bw) // 2, 164
+        lit = .5 + .5 * math.sin(t * 2 * math.pi)
+        d.rectangle([x - 3, y - 3, x + bw + 2, y + bh + 2], fill=(20, 8, 38))
+        d.rectangle([x, y, x + bw - 1, y + bh - 1], fill=tuple(int(c + 24 * lit * (c < 230)) for c in blue))
+        d.rectangle([x, y, x + bw - 1, y + 2], fill=(150, 160, 255))
+        d.rectangle([x, y + bh - 3, x + bw - 1, y + bh - 1], fill=(56, 64, 170))
+        im.paste((255, 255, 255), (x + 22, y + 9), Image.fromarray((label * 255).astype(np.uint8)))
+        for j, c in enumerate(cubs):
+            hop = -round(7 * abs(math.sin((t * 2 + j * .5) * math.pi)))
+            cx = 40 if j == 0 else W - 40 - c.width
+            im.alpha_composite(c, (cx, 86 + hop))
+            b = bubble(j, t)
+            im.alpha_composite(b, (cx + c.width // 2 - 24, 34 + hop))
+        out.append(frame(im))
+    gif("banner_discord", out, 80, 224)
+
+
 def divider():
     h, out = 36, []
     for i in range(N):
@@ -323,7 +389,7 @@ def build():
 if __name__ == "__main__":
     only = sys.argv[6:]
     todo = {
-        "header": header, "divider": divider, "jobs": jobs, "build": build,
+        "header": header, "divider": divider, "jobs": jobs, "build": build, "discord": discord,
         "parts": lambda: banner("banner_parts", "BUILD A GOLEM", "golem/copper.png", "golem/diamond.png", "lineup2", cy=.5, seed=1),
         "jobsb": lambda: banner("banner_jobs", "GIVE IT A JOB", "part/scythe_arms/iron.png", "part/grabber_claws/gold.png", "farm3", (230, 170, 70), cy=.55, seed=2),
         "garage": lambda: banner("banner_garage", "THE GARAGE", "garage_door.png", "garage_blueprint.png", "styles2", (230, 120, 80), cy=.5, seed=3),

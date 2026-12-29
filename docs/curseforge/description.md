@@ -73,4 +73,4 @@ Minecraft 1.21.1, NeoForge. Nothing else is required. JEI and Jade are supported
 
 Found something broken, or want something added? Post it on the [issue tracker](https://github.com/PCPx00/golem-garage/issues) with your mod version, and the log if the game crashed.
 
-Made by xTrip.
+[![Join the Discord](img/banner_discord.gif)](https://discord.gg/p8vhxBYG4X)

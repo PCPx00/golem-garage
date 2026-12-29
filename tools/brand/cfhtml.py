@@ -15,9 +15,12 @@ def link(s):
 
 out = []
 for b in md.strip().split("\n\n"):
+    linked = re.fullmatch(r"\[(!\[.*?\]\(.*?\))\]\((.*?)\)", b)
+    b, to = (linked[1], linked[2]) if linked else (b, None)
     m = re.fullmatch(r"!\[(.*?)\]\((.*?)\)", b)
     if m:
-        out.append('<p style="text-align: center;"><img src="%s" alt="%s" width="840" /></p>' % (RAW + m[2], html.escape(m[1])))
+        img = '<img src="%s" alt="%s" width="840" />' % (RAW + m[2], html.escape(m[1]))
+        out.append('<p style="text-align: center;">%s</p>' % ('<a href="%s">%s</a>' % (to, img) if to else img))
     elif b.startswith("1. "):
         out.append("<ol>\n" + "\n".join("<li>%s</li>" % link(l.split(". ", 1)[1]) for l in b.split("\n")) + "\n</ol>")
     else:
