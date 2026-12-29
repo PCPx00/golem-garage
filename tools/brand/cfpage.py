@@ -305,95 +305,6 @@ def discord():
     gif("banner_discord", out, 80, 224)
 
 
-def logo():
-    """The square logo: a golem under a half-open garage door, with the light on behind it."""
-    import golem3d
-    S, blue = 1024, (90, 240, 255)
-    c = 8  # everything behind the golem is drawn in blocks this big
-    n = S // c
-    yy, xx = np.mgrid[0:n, 0:n]
-    rnd = np.random.RandomState(5)
-    # light inside the garage, brightest behind the head, in steps like pixel art
-    r = np.sqrt(((xx - 64) / 62) ** 2 + ((yy - 50) / 66) ** 2)
-    ang = np.arctan2(yy - 50, xx - 64)
-    rays = (np.sin(ang * 14) > .25) * .10 * np.clip(r * 1.6, 0, 1)
-    v = np.clip(1.12 - r + rays, 0, 1)
-    v = np.round(v * 9) / 9
-    stops = [(0, (34, 14, 62)), (.3, (98, 38, 140)), (.55, (214, 84, 128)), (.8, (255, 170, 84)), (1, (255, 240, 178))]
-    a = np.stack([np.interp(v, [q[0] for q in stops], [q[1][i] for q in stops]) for i in range(3)], -1)
-    # walls
-    wall = (xx < 13) | (xx >= n - 13)
-    brick = ((yy % 8 == 7) | ((xx + (yy // 8 % 2) * 6) % 12 == 0))
-    w = np.where(brick[..., None], np.array([26, 14, 46]), np.array([58, 34, 96])) + rnd.randint(-5, 6, (n, n, 1))
-    lit = np.clip(1 - np.minimum(abs(xx - 13), abs(xx - (n - 14))) / 7, 0, 1)[..., None]
-    a = np.where(wall[..., None], w + lit * np.array([70, 30, 40]), a)
-    # the roller door, with a hazard strip along the bottom
-    door = (yy < 30) & ~wall
-    sl = yy % 5
-    d = np.where((sl == 0)[..., None], [150, 132, 190], np.where((sl == 4)[..., None], [48, 36, 76], [104, 88, 146]))
-    d = d * (1 - .25 * np.abs(xx - 64) / 64)[..., None]
-    a = np.where(door[..., None], d, a)
-    strip = (yy >= 24) & (yy < 30) & ~wall
-    a = np.where(strip[..., None], np.where((((xx + yy) // 5) % 2 == 0)[..., None], [250, 196, 52], [34, 24, 44]), a)
-    a = np.where(((yy == 30) & ~wall)[..., None], a * .45, a)
-    a = np.where((((xx == 13) | (xx == n - 14)))[..., None], [24, 12, 42], a)
-    back = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((S, S), Image.NEAREST).convert("RGBA")
-
-    img, _ = golem3d.render(("visor_head", "plated_chest", "golem_fists", "stub_legs", "redstone_core"), "steel", 820, 22, 6,
-                            glow_rgb=blue, paint=(178, 104, 255))
-    g = img.convert("RGBA")
-    g = g.crop(g.getbbox())
-    g = g.resize((g.width * 2, g.height * 2), Image.NEAREST)
-    x, y = (S - g.width) // 2 + 4, 92
-    layer = Image.new("RGBA", (S, S))
-    layer.paste(g.crop((0, 0, g.width, S - y)), (x, y))
-    al = layer.split()[3].point(lambda q: 255 if q > 60 else 0)
-    f = np.asarray(layer).astype(float).copy()
-    f[..., :3] = np.clip((f[..., :3] - 118) * 1.22 + 132, 0, 255)  # more punch, it has to read at 64 px
-    layer = Image.fromarray(f.astype(np.uint8))
-    out = al.filter(ImageFilter.MaxFilter(17))
-    rim = al.filter(ImageFilter.MaxFilter(25)).filter(ImageFilter.GaussianBlur(16)).point(lambda q: int(q * .75))
-    back.paste(Image.new("RGBA", (S, S), (255, 214, 140, 255)), (0, 0), rim)
-    back.paste(Image.new("RGBA", (S, S), (20, 8, 38, 255)), (0, 0), out)
-    back.alpha_composite(layer)
-    # what glows on the golem
-    f = np.asarray(layer).astype(int)
-    eye = (f[..., 2] > 215) & (f[..., 1] > 200) & (f[..., 0] < 150) & (f[..., 3] > 0)
-    eye = Image.fromarray((eye * 255).astype(np.uint8))
-    halo = eye.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(26))
-    # dark floor for the name
-    sh = np.clip((np.mgrid[0:S, 0:S][0] - 560) / 210, 0, 1) * 225
-    back.paste(Image.new("RGBA", (S, S), (18, 8, 36, 255)), (0, 0), Image.fromarray(sh.astype(np.uint8)))
-    rows = [lettering("GOLEM", 23, (190, 110, 255)), lettering("GARAGE", 23, (190, 110, 255))]
-
-    def border(im):
-        d = ImageDraw.Draw(im)
-        q = 0
-        for wd, col in ((8, (40, 18, 74)), (12, VIOLET), (8, (40, 18, 74))):
-            d.rectangle([q, q, S - 1 - q, S - 1 - q], outline=col, width=wd)
-            q += wd
-        for px in (30, S - 31):
-            for py in (30, S - 31):
-                for rr, col in ((30, (40, 18, 74)), (24, VIOLET), (16, LILAC), (8, (255, 255, 255))):
-                    d.polygon([(px - rr, py), (px, py - rr), (px + rr, py), (px, py + rr)], fill=col)
-        return im
-
-    def draw(t):
-        im = back.copy()
-        p = .62 + .38 * math.sin(t * 2 * math.pi) if t is not None else .8
-        im.paste(Image.new("RGBA", (S, S), (*blue, 255)), (0, 0), halo.point(lambda q: min(255, int(q * 1.5 * p))))
-        im.paste(Image.new("RGBA", (S, S), (214, 255, 255, 255)), (0, 0), eye.point(lambda q: int(q * (.35 + .5 * p))))
-        for i, (l, m) in enumerate(rows):
-            sn = l if t is None else shine(l, m, t * 2.4 - .3 - i * .15)
-            im.alpha_composite(sn, ((S - sn.width) // 2 + 9, 652 + i * 158))
-        return border(im)
-
-    im = draw(None).convert("RGB")
-    im.save(os.path.join(OUT, "logo_1024.png"))
-    im.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "logo.png"))
-    gif("logo", [draw(i / 30).convert("RGB").resize((400, 400), Image.LANCZOS) for i in range(30)], 80, 240, "bayer:bayer_scale=4")
-
-
 def divider():
     h, out = 36, []
     for i in range(N):
@@ -478,7 +389,7 @@ def build():
 if __name__ == "__main__":
     only = sys.argv[6:]
     todo = {
-        "header": header, "divider": divider, "jobs": jobs, "build": build, "discord": discord, "logo": logo,
+        "header": header, "divider": divider, "jobs": jobs, "build": build, "discord": discord,
         "parts": lambda: banner("banner_parts", "BUILD A GOLEM", "golem/copper.png", "golem/diamond.png", "lineup2", cy=.5, seed=1),
         "jobsb": lambda: banner("banner_jobs", "GIVE IT A JOB", "part/scythe_arms/iron.png", "part/grabber_claws/gold.png", "farm3", (230, 170, 70), cy=.55, seed=2),
         "garage": lambda: banner("banner_garage", "THE GARAGE", "garage_door.png", "garage_blueprint.png", "styles2", (230, 120, 80), cy=.5, seed=3),
