@@ -117,6 +117,15 @@ TREE = [
      "Take a rival's dare and go to the Badlands Raceway", ev("raceway"), False),
     ("car_built", "linked", "tyre", "goal", "Built, Not Bought",
      "Build a car piece by piece on a car lift", ev("car_built"), False),
+    ("master_guard", "rules", "minecraft:iron_sword", "goal", "None Shall Pass", "Have a golem become a Master guard", ev("master_guard"), False),
+    ("master_follow", "master_guard", "minecraft:lead", "goal", "Trusted Shadow", "Have a golem become a Master bodyguard", ev("master_follow"), False),
+    ("master_farm", "rules", "minecraft:wheat", "goal", "Green Thumbs of Steel", "Have a golem become a Master farmer", ev("master_farm"), False),
+    ("master_bees", "master_farm", "minecraft:honey_bottle", "goal", "The Bee's Knees", "Have a golem become a Master beekeeper", ev("master_bees"), False),
+    ("master_fish", "rules", "minecraft:fishing_rod", "goal", "Reel Steel", "Have a golem become a Master fisher", ev("master_fish"), False),
+    ("master_all", "master_fish", "legend_medal", "challenge", "Jack of All Trades, Master of All", "Legendary: have one golem master every single job", ev("master_all"), False),
+    ("master_haul", "rules", "minecraft:chest", "goal", "Heavy Lifting", "Have a golem become a Master hauler", ev("master_haul"), False),
+    ("master_trade", "master_haul", "minecraft:emerald", "goal", "Art of the Deal", "Have a golem become a Master trader", ev("master_trade"), False),
+    ("master_medic", "rules", "repair_kit", "goal", "Doctor Bolt", "Have a golem become a Master medic", ev("master_medic"), False),
     ("cup", "arena_win", "arena_bell", "task", "Let the Games Begin",
      "Start a cup at an Arena Bell", ev("cup"), False),
     ("bet_won", "cup", "minecraft:emerald_block", "task", "Sure Thing",
@@ -128,6 +137,9 @@ TREE = [
     ("spray", "paint", "spray_can_flames", "task", "Custom Job",
      "Give a golem a custom finish with a Spray Can", ev("spray"), False),
 ]
+
+# Experience points for the big ones.
+REWARDS = {"master_all": 2000}
 
 
 def _icon(name):
@@ -153,6 +165,8 @@ def generate(DATA, lang):
         if parent is None:
             display["background"] = "minecraft:textures/block/smooth_stone.png"
         adv = {"display": display, "criteria": {"done": crit}, "requirements": [["done"]]}
+        if aid in REWARDS:
+            adv["rewards"] = {"experience": REWARDS[aid]}
         if parent:
             adv["parent"] = f"{NS}:{parent}"
         with open(os.path.join(out, aid + ".json"), "w") as fh:

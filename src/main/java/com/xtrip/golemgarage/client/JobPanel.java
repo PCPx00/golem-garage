@@ -5,6 +5,7 @@ import com.xtrip.golemgarage.golem.GolemJob;
 import com.xtrip.golemgarage.golem.GolemText;
 import com.xtrip.golemgarage.golem.JobOrder;
 import com.xtrip.golemgarage.golem.JobPoint;
+import com.xtrip.golemgarage.golem.JobSkill;
 import com.xtrip.golemgarage.golem.JobSwitch;
 import com.xtrip.golemgarage.item.GolemLinkerItem.Mode;
 import com.xtrip.golemgarage.item.ModItems;
@@ -30,7 +31,7 @@ import java.util.List;
  */
 final class JobPanel {
     private static final int CARD = 0xFF222A38, EDGE = 0xFF34405A, TEXT = 0xFFE8ECF2, DIM = 0xFF8C96A8, FAINT = 0xFF5E6676;
-    private static final int ACCENT = 0xFF6FD3FF, GOOD = 0xFF59E07A, WARN = 0xFFFFB45E;
+    private static final int GOLD = 0xFFFFC14A, ACCENT = 0xFF6FD3FF, GOOD = 0xFF59E07A, WARN = 0xFFFFB45E;
     private static final int TILE_W = 54, TILE_H = 43, GAP = 4;
 
     private record Hot(int x, int y, int w, int h, Runnable run) {
@@ -127,11 +128,26 @@ final class JobPanel {
         g.renderItem(icon(job), 0, 0);
         g.pose().popPose();
         fitCentered(g, font, job.title().getString(), x + TILE_W / 2, y + TILE_H - 11, TILE_W - 4, missing != null ? FAINT : on ? GOOD : TEXT);
+        // How good it is at this: a mark for each level, all gold for a master.
+        if (JobSkill.JOBS.contains(job)) {
+            int level = golem.skill(job);
+            for (int i = 0; i < JobSkill.MASTER; i++) {
+                int py = y + 26 - i * 6;
+                g.fill(x + 3, py, x + 7, py + 4, 0xFF0B0E14);
+                if (i < level) {
+                    g.fill(x + 3, py, x + 7, py + 4, level == JobSkill.MASTER ? GOLD : 0xFF7FB4E8);
+                    g.fill(x + 3, py, x + 7, py + 1, 0x60FFFFFF);
+                }
+            }
+        }
         if (missing != null) {
             g.drawString(font, "!", x + TILE_W - 7, y + 4, WARN);
         }
         if (hover && !on) {
             Component text = job.help();
+            if (JobSkill.JOBS.contains(job)) {
+                text = text.copy().append("\n\n").append(rating(job).copy().withStyle(net.minecraft.ChatFormatting.AQUA));
+            }
             if (missing != null) {
                 text = text.copy().append("\n\n").append(missing.copy().withStyle(net.minecraft.ChatFormatting.GOLD));
             }
@@ -152,6 +168,9 @@ final class JobPanel {
         int ix = x + 8, iw = w - 16, top = y;
         y += 6;
         g.drawString(font, o.job().title().copy().withStyle(net.minecraft.ChatFormatting.BOLD), ix, y, ACCENT);
+        if (JobSkill.JOBS.contains(o.job()) && !golem.inCrew()) {
+            skill(g, font, o.job(), ix + iw - 84, y - 1, 84, mx, my);
+        }
         y += 12;
         for (var l : font.split(o.job().help(), iw)) {
             g.drawString(font, l, ix, y, DIM);
@@ -224,6 +243,36 @@ final class JobPanel {
         g.drawString(font, I18n.get("screen.golemgarage.job.now"), ix, sy - 11, FAINT);
         for (int i = 0; i < n; i++) {
             g.drawString(font, lines.get(i), ix, sy + i * 9, GolemText.isProblem(status) ? 0xFFFF7A6B : 0xFF8FE39A);
+        }
+    }
+
+    /** "Skilled, 140 / 280" */
+    private Component rating(GolemJob job) {
+        int p = golem.jobPoints(job), l = JobSkill.level(p);
+        return l == JobSkill.MASTER ? JobSkill.title(l) : Component.translatable("golemgarage.skill.rating", JobSkill.title(l), p, JobSkill.LEVELS[l + 1]);
+    }
+
+    /** The level in this job and a bar to the next; its rewards show when you point at it. */
+    private void skill(GuiGraphics g, Font font, GolemJob job, int x, int y, int w, int mx, int my) {
+        int p = golem.jobPoints(job), l = JobSkill.level(p), color = l == JobSkill.MASTER ? GOLD : 0xFF9CCBF5;
+        String name = JobSkill.title(l).getString();
+        g.drawString(font, name, x + w - font.width(name), y, color);
+        g.fill(x, y + 9, x + w, y + 12, 0xFF0B0E14);
+        g.fill(x, y + 9, x + Math.round(w * JobSkill.progress(p)), y + 12, color);
+        if (in(mx, my, x, y - 2, w, 16)) {
+            List<net.minecraft.util.FormattedCharSequence> t = new ArrayList<>(font.split(rating(job).copy().withStyle(net.minecraft.ChatFormatting.AQUA), 200));
+            // A beginner has nothing to show yet, so it says what comes next.
+            List<Component> perks = JobSkill.perks(job, Math.max(1, l));
+            if (l == 0) {
+                t.addAll(font.split(Component.translatable("golemgarage.skill.next", JobSkill.title(1)).withStyle(net.minecraft.ChatFormatting.GRAY), 200));
+            }
+            for (int i = 0; i < perks.size(); i++) {
+                boolean later = i == perks.size() - 1;
+                t.addAll(font.split(perks.get(i).copy().withStyle(later ? net.minecraft.ChatFormatting.GRAY : net.minecraft.ChatFormatting.WHITE), 200));
+            }
+            int n = golem.masteries();
+            t.addAll(font.split(Component.translatable("golemgarage.skill.masteries", n, JobSkill.JOBS.size()).withStyle(net.minecraft.ChatFormatting.GOLD), 200));
+            tip = t;
         }
     }
 

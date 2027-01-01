@@ -60,6 +60,11 @@ public final class ModEvents {
                 : dead instanceof com.xtrip.golemgarage.entity.GolemEntity rg2 && rg2.isRogue() ? 15
                 : Math.max(3, (int) (dead.getMaxHealth() / 2));
         golem.addXp(xp, true);
+        if (dead instanceof com.xtrip.golemgarage.entity.GolemEntity bad ? bad.isRogue() : dead instanceof net.minecraft.world.entity.monster.Enemy) {
+            boolean guards = golem.onJob() && golem.jobOrder().job() == com.xtrip.golemgarage.golem.GolemJob.FOLLOW;
+            golem.learn(guards ? com.xtrip.golemgarage.golem.GolemJob.FOLLOW : com.xtrip.golemgarage.golem.GolemJob.GUARD,
+                    guards ? com.xtrip.golemgarage.golem.JobSkill.BODYGUARD_KILL : com.xtrip.golemgarage.golem.JobSkill.KILL);
+        }
         golem.memory().killed(golem, dead);
     }
 

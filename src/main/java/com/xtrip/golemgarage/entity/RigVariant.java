@@ -15,20 +15,29 @@ import java.util.Locale;
  * </ul>
  */
 public enum RigVariant {
-    WAR_RIG(80, 0.34, 8, 1.05, 1.0f),
-    INTERCEPTOR(56, 0.46, 4, 1.05, 0.8f),
-    JUGGERNAUT(180, 0.24, 16, 1.6, 1.7f),
-    SKIMMER(70, 0.36, 6, 1.05, 0.8f);
+    WAR_RIG(80, 0.34, 8, 1.05, 1.0f, -0.16f, 0.46f, -1.06f, 0.56f),
+    INTERCEPTOR(56, 0.46, 4, 1.05, 0.8f, -0.24f, 0.26f, -1.06f, 0.63f),
+    JUGGERNAUT(180, 0.24, 16, 1.6, 1.7f, 0.5f, 0.5f, -1.08f, 0.88f),
+    SKIMMER(70, 0.36, 6, 1.05, 0.8f, 0.14f, 0.52f, -0.36f, 0.42f);
+
+    /** How far each seat is from the middle of the car. */
+    public static final float SEAT_Z = 0.238f;
 
     public final double health, speed, armor, step;
     public final float ram;
+    /** In car units: where the front seats are, their cushions' height, and where the crew rides and how high. */
+    public final float seatX, seatY, deckX, deckY;
 
-    RigVariant(double health, double speed, double armor, double step, float ram) {
+    RigVariant(double health, double speed, double armor, double step, float ram, float seatX, float seatY, float deckX, float deckY) {
         this.health = health;
         this.speed = speed;
         this.armor = armor;
         this.step = step;
         this.ram = ram;
+        this.seatX = seatX;
+        this.seatY = seatY;
+        this.deckX = deckX;
+        this.deckY = deckY;
     }
 
     public String id() {

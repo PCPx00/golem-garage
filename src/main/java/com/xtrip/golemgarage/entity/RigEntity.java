@@ -75,7 +75,7 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     public static final String ROGUE_TAG = "golemgarage_rogue_rig";
     public static final int MAX_FUEL = 20 * 60 * 20;
     /** The car model is drawn at this scale. */
-    public static final float SCALE = 1.3f;
+    public static final float SCALE = 1.75f;
 
     @Nullable
     private UUID owner;
@@ -85,6 +85,11 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     public float wheelAngleO;
     @Nullable
     private Vec3 lastPos;
+    /** The pedals and the wheel, eased: throttle from -0.4 to 1, steering from -1 (left) to 1. */
+    private float gas, steer;
+    /** Client, for the model: steering, lean and pitch in degrees, speed in blocks a tick, and last tick's. */
+    private float steerView, steerViewO, lean, leanO, dip, dipO, pace, paceO, lastYaw, turned;
+    private int braking;
 
     public RigEntity(EntityType<? extends RigEntity> type, Level level) {
         super(type, level);
@@ -349,14 +354,16 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     @Override
     protected void tickRidden(Player player, Vec3 input) {
         super.tickRidden(player, input);
-        // A and D steer; turning is sharper at low speed and while reversing it turns the other way.
-        float steer = player.xxa;
-        float forward = player.zza;
-        if (steer != 0 && (forward != 0 || getDeltaMovement().horizontalDistanceSqr() > 0.001)) {
-            float rate = 5.5f * (forward < 0 ? -1 : 1);
-            setYRot(getYRot() - steer * rate);
+        // A and D turn the wheel, which takes a moment to go over and springs back. The car only turns while it rolls,
+        // tightest at a crawl and wider at speed; backing up it swings the other way. Tracks can turn on the spot.
+        float want = Mth.clamp(-player.xxa, -1, 1);
+        steer = Mth.approach(steer, want, want == 0 || Math.signum(want) != Math.signum(steer) ? 0.28f : 0.17f);
+        boolean tracks = variant() == RigVariant.JUGGERNAUT;
+        float roll = tracks ? Math.max(0.55f, Math.abs(gas)) : Mth.clamp(Math.abs(gas) * 3.2f, 0, 1);
+        float rate = (6.2f - 2.2f * Math.abs(gas)) * roll * (gas < -0.02f ? -1 : 1);
+        if (steer != 0 && (tracks && getFuel() > 0 || Math.abs(gas) > 0.02f)) {
+            setYRot(getYRot() + steer * rate);
         }
-        yRotO = getYRot();
         yBodyRot = getYRot();
         yHeadRot = getYRot();
         setXRot(0);
@@ -364,11 +371,16 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
 
     @Override
     protected Vec3 getRiddenInput(Player player, Vec3 input) {
-        float forward = player.zza;
-        if (forward < 0) {
-            forward *= 0.4f;
+        // It gathers speed over a second or so, coasts when you let go and stops short when you brake.
+        float want = player.zza > 0 ? 1f : player.zza < 0 ? -0.4f : 0f;
+        boolean brake = want * gas < 0;
+        float step = brake ? 0.13f : want == 0 ? 0.035f : boosting() ? 0.2f : gas < 0.35f ? 0.085f : 0.045f;
+        gas = Mth.approach(gas, want, step);
+        // Driving into something takes the speed off.
+        if (horizontalCollision && Math.abs(gas) > 0.35f && getDeltaMovement().horizontalDistanceSqr() < 0.004) {
+            gas *= 0.6f;
         }
-        return new Vec3(0, 0, forward);
+        return new Vec3(0, 0, gas);
     }
 
     @Override
@@ -381,34 +393,26 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     }
 
     /**
-     * Seats: the first player drives, a second player rides shotgun. Golems and cubs take the back deck first,
-     * then the shotgun seat if it's free. Rig space here is z forward, x to the left.
+     * Seats: the first player drives, a second player or a cub rides beside them, and golems ride on the back, two
+     * of them side by side. Rig space here is z forward, x to the left.
      */
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
+        RigVariant v = variant();
         float s = SCALE;
-        boolean golem = passenger instanceof GolemEntity;
-        // Seat height and depth, and where the deck is, for each rig.
-        double seatY, seatZ, deckY, deckZ;
-        switch (variant()) {
-            case INTERCEPTOR -> {
-                seatY = 0.3; seatZ = -0.15; deckY = golem ? 0.5 : 0.66; deckZ = -0.9;
-            }
-            case JUGGERNAUT -> {
-                seatY = 0.66; seatZ = 0.55; deckY = golem ? 0.72 : 0.82; deckZ = -0.95;
-            }
-            case SKIMMER -> {
-                seatY = 0.42; seatZ = 0.05; deckY = golem ? 0.45 : 0.6; deckZ = -0.45;
-            }
-            default -> {
-                seatY = 0.38; seatZ = -0.25; deckY = golem ? 0.38 : 0.72; deckZ = -0.95;
-            }
+        Vec3 seat;
+        List<Entity> crew = riders(false);
+        int i = crew.indexOf(passenger);
+        boolean cub = passenger instanceof CubEntity && riders(true).size() < 2 && crew.stream().filter(e -> e instanceof CubEntity).findFirst().orElse(null) == passenger;
+        if (passenger instanceof Player) {
+            seat = new Vec3((riders(true).indexOf(passenger) == 0 ? 1 : -1) * RigVariant.SEAT_Z * s, v.seatY * s, v.seatX * s);
+        } else if (cub) {
+            seat = new Vec3(-RigVariant.SEAT_Z * s, v.seatY * s, (v.seatX + 0.02) * s);
+        } else {
+            // A golem's legs fold away under the deck.
+            double side = crew.size() > 1 && crew.stream().filter(e -> e instanceof GolemEntity).count() > 1 ? i == 0 ? 0.3 : -0.3 : 0;
+            seat = new Vec3(side * s, v.deckY * s - (passenger instanceof GolemEntity ? 0.85 : 0), v.deckX * s);
         }
-        Vec3 driver = new Vec3(0.22 * s, seatY * s, seatZ * s);
-        Vec3 shotgun = new Vec3(-0.22 * s, seatY * s, seatZ * s);
-        Vec3 deck = new Vec3(0, deckY * s, deckZ * s);
-        Vec3 seat = passenger instanceof Player ? riders(true).indexOf(passenger) == 0 ? driver : shotgun
-                : riders(false).indexOf(passenger) == 0 ? deck : riders(true).size() < 2 ? shotgun : driver;
         return seat.yRot(-getYRot() * Mth.DEG_TO_RAD); // the seats turn with the rig
     }
 
@@ -424,7 +428,113 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
             mob.yBodyRot = getYRot();
             mob.setYRot(getYRot());
             mob.yHeadRot = getYRot();
+        } else if (passenger instanceof Player player) {
+            player.setYBodyRot(getYRot());
+            if (turned != 0 && player.isLocalPlayer()) {
+                // You look where the car's going: your view turns with it, and you can still look around.
+                player.setYRot(player.getYRot() + turned);
+                player.setYHeadRot(player.getYRot());
+                turned = 0;
+            }
         }
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        if (passenger instanceof Player player && getControllingPassenger() == player) {
+            gas = steer = 0;
+            if (player.isLocalPlayer()) {
+                player.setYRot(getYRot());
+                player.setYHeadRot(getYRot());
+            }
+        }
+    }
+
+    /** You get out beside your door, if there's room there. */
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        Vec3 left = Vec3.directionFromRotation(0, getYRot() - 90).scale(1.9), fwd = Vec3.directionFromRotation(0, getYRot()).scale(variant().seatX * SCALE);
+        for (int side : new int[]{1, -1}) {
+            for (double up : new double[]{0, 1, -1}) {
+                Vec3 at = position().add(left.scale(side)).add(fwd).add(0, up + 0.02, 0);
+                AABB box = passenger.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(at);
+                if (level().noCollision(passenger, box) && !level().noCollision(passenger, box.move(0, -1.1, 0))) {
+                    return at;
+                }
+            }
+        }
+        return super.getDismountLocationForPassenger(passenger);
+    }
+
+    /** The model is longer than the box it drives around with. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(2.2, 1.2, 2.2);
+    }
+
+    // =================================================================== how it's moving, for the model
+    private void clientMotion(double speed, double sign) {
+        steerViewO = steerView;
+        leanO = lean;
+        dipO = dip;
+        paceO = pace;
+        turned = tickCount < 2 ? 0 : Mth.wrapDegrees(getYRot() - lastYaw);
+        lastYaw = getYRot();
+        float now = (float) (speed * sign);
+        float gain = now - pace;
+        boolean mine = isControlledByLocalInstance() && getControllingPassenger() != null;
+        float turn = mine ? steer : Mth.clamp(turned / 4.5f * (now < 0 ? -1 : 1), -1, 1);
+        steerView += (turn - steerView) * (mine ? 1f : 0.3f);
+        boolean slowing = now > 0.05f && gain < -0.018f || mine && now > 0.05f && gas < pace * 0.5f && gain < -0.008f;
+        braking = slowing ? 4 : Math.max(0, braking - 1);
+        // Leans out of corners, squats as it pulls away, dives when it brakes, and follows the ground.
+        lean += (Mth.clamp(-turned * Math.abs(now) * 1.5f, -4.5f, 4.5f) - lean) * 0.25f;
+        float ground = variant() == RigVariant.SKIMMER || tickCount % 2 != 0 ? 0 : slope();
+        if (tickCount % 2 == 0) {
+            slope = ground;
+        }
+        dip += (Mth.clamp(gain * 55f, -3f, 3f) + slope - dip) * 0.22f;
+        pace += (now - pace) * 0.5f;
+    }
+
+    private float slope;
+
+    /** How steep the ground is from the back wheels to the front, in degrees, gently. */
+    private float slope() {
+        if (!onGround() && !isVehicle()) {
+            return 0;
+        }
+        Vec3 f = Vec3.directionFromRotation(0, getYRot()).scale(1.55);
+        double a = footing(position().add(f)), b = footing(position().subtract(f));
+        return Double.isNaN(a) || Double.isNaN(b) ? 0 : Mth.clamp((float) Math.toDegrees(Math.atan2(a - b, 3.1)), -7f, 7f);
+    }
+
+    private double footing(Vec3 p) {
+        var hit = level().clip(new net.minecraft.world.level.ClipContext(p.add(0, 1.3, 0), p.add(0, -1.4, 0),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? Double.NaN : hit.getLocation().y;
+    }
+
+    public float steerView(float partial) {
+        return Mth.lerp(partial, steerViewO, steerView);
+    }
+
+    public float leanView(float partial) {
+        return Mth.lerp(partial, leanO, lean);
+    }
+
+    public float dipView(float partial) {
+        return Mth.lerp(partial, dipO, dip);
+    }
+
+    /** Blocks a tick, smoothed. */
+    public float paceView(float partial) {
+        return Mth.lerp(partial, paceO, pace);
+    }
+
+    public boolean brakeLights() {
+        return braking > 0;
     }
 
     @Override
@@ -432,10 +542,11 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         return false;
     }
 
-    /** A rig on the move never wedges against another one: two drivers can always get past each other. */
+    /** Racers never wedge against each other: a rival's rig, and any rig at the Raceway, can always be got past. */
     @Override
     public boolean canCollideWith(net.minecraft.world.entity.Entity other) {
-        return !(other instanceof RigEntity r && (isVehicle() || r.isVehicle())) && super.canCollideWith(other);
+        return !(other instanceof RigEntity r && isVehicle() && r.isVehicle() && (com.xtrip.golemgarage.race.Raceway.at(this)
+                || ownerName().isEmpty() != r.ownerName().isEmpty())) && super.canCollideWith(other);
     }
 
     @Override
@@ -481,6 +592,7 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
             Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
             double sign = Math.signum(moved.x * fwd.x + moved.z * fwd.z);
             wheelAngle += (float) (sign * speed / 0.35 * 57.3);
+            clientMotion(speed, sign);
             clientEffects(speed);
             return;
         }
@@ -570,26 +682,26 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
             }
         }
         if (v == RigVariant.JUGGERNAUT) {
-            back = back.scale(1.1);
-            side = side.scale(0.75);
+            back = back.scale(1.47);
+            side = side.scale(1.11);
             if (tickCount % (speed > 0.05 ? 4 : 8) == 0) {
                 int k = (tickCount / 4) % 2 == 0 ? -1 : 1;
-                level().addParticle(ParticleTypes.SMOKE, getX() + back.x + side.x * k, getY() + 1.75 * SCALE,
+                level().addParticle(ParticleTypes.SMOKE, getX() + back.x + side.x * k, getY() + 1.34 * SCALE,
                         getZ() + back.z + side.z * k, 0, 0.05, 0);
             }
             if (speed > 0.05 && tickCount % 4 == 0) {
-                level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX() + side.x * 2.5, getY() + 0.1, getZ() + side.z * 2.5, 0, 0.005, 0);
-                level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX() - side.x * 2.5, getY() + 0.1, getZ() - side.z * 2.5, 0, 0.005, 0);
+                level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX() + side.x * 1.65, getY() + 0.1, getZ() + side.z * 1.65, 0, 0.005, 0);
+                level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX() - side.x * 1.65, getY() + 0.1, getZ() - side.z * 1.65, 0, 0.005, 0);
             }
             return;
         }
         if (v == RigVariant.INTERCEPTOR) {
-            // Smoke puffs from the zoomie pipes along each side.
-            Vec3 fwd = Vec3.directionFromRotation(0, getYRot()).scale(0.45 * SCALE);
-            Vec3 out = side.scale(1.75);
+            // Smoke puffs from the end of the exhaust along each side.
+            Vec3 fwd = Vec3.directionFromRotation(0, getYRot()).scale(-0.64 * SCALE);
+            Vec3 out = side.scale(1.67);
             if (tickCount % (speed > 0.1 ? 3 : 6) == 0) {
                 for (int k = -1; k <= 1; k += 2) {
-                    level().addParticle(ParticleTypes.SMOKE, getX() + fwd.x + out.x * k, getY() + 0.55 * SCALE,
+                    level().addParticle(ParticleTypes.SMOKE, getX() + fwd.x + out.x * k, getY() + 0.2 * SCALE,
                             getZ() + fwd.z + out.z * k, out.x * k * 0.05, 0.03, out.z * k * 0.05);
                 }
             }
@@ -597,8 +709,8 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         }
         if (tickCount % (speed > 0.1 ? 2 : 5) == 0) {
             for (int k = -1; k <= 1; k += 2) {
-                level().addParticle(ParticleTypes.SMOKE, getX() + back.x * 0.7 + side.x * k, getY() + 1.5 * SCALE,
-                        getZ() + back.z * 0.7 + side.z * k, 0, 0.06, 0);
+                level().addParticle(ParticleTypes.SMOKE, getX() + back.x * 0.69 + side.x * 1.19 * k, getY() + 1.62 * SCALE,
+                        getZ() + back.z * 0.69 + side.z * 1.19 * k, 0, 0.06, 0);
             }
         }
         if (speed > 0.15 && tickCount % 3 == 0) {
@@ -672,7 +784,7 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         if (getPassengers().isEmpty() || --turretCooldown > 0) {
             return;
         }
-        Vec3 gun = position().add(0, 1.2 * SCALE, 0);
+        Vec3 gun = position().add(0, 1.385 * SCALE, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(-0.4 * SCALE));
         LivingEntity target = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(24),
                         e -> enemy(e) && hasLineOfSight(e))
                 .stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
@@ -685,7 +797,7 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         entityData.set(FLASH, 6);
         playSound(com.xtrip.golemgarage.ModSounds.RIG_CANNON.get(), 2f, 0.95f + random.nextFloat() * 0.1f);
         if (level() instanceof ServerLevel sl) {
-            Vec3 muzzle = gun.add(aim.normalize().scale(2.2));
+            Vec3 muzzle = gun.add(aim.normalize().scale(1.85 * SCALE));
             sl.sendParticles(ParticleTypes.LARGE_SMOKE, muzzle.x, muzzle.y, muzzle.z, 6, 0.1, 0.1, 0.1, 0.02);
             Vec3 hit = target.position();
             sl.sendParticles(ParticleTypes.EXPLOSION, hit.x, hit.y + 0.5, hit.z, 2, 0.4, 0.3, 0.4, 0);

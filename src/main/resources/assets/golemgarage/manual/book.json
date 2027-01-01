@@ -1,6 +1,6 @@
 {
  "title": "Golem Engineer's Manual",
- "subtitle": "Version 0.35.0, by xTrip",
+ "subtitle": "Version 0.36.0, by xTrip",
  "categories": [
   {
    "id": "start",
@@ -9610,6 +9610,57 @@
      ]
     },
     {
+     "id": "job_skill",
+     "title": "Getting Better",
+     "icon": "minecraft:experience_bottle",
+     "pages": [
+      {
+       "type": "text",
+       "text": "A golem gets better at whatever it does. Every job has its own experience and five levels: §lBeginner, Apprentice, Skilled, Expert§r and §lMaster§r. Each level makes it 12% faster at that job.\n\nThe marks on each job button show its level, and a full gold column is a Master. Point at the bar beside the job's name to see what it can do.",
+       "title": "Job Experience"
+      },
+      {
+       "type": "table",
+       "rows": [
+        [
+         "Bodyguard, Guard",
+         "Hit harder. Masters protect you, or heal between fights."
+        ],
+        [
+         "Farmer",
+         "Extra crops, whole patches at once, and helps crops grow."
+        ],
+        [
+         "Hauler",
+         "Moves more stacks at a time and draws items in."
+        ],
+        [
+         "Fisher",
+         "Two catches at once, better luck, and no junk as a Master."
+        ],
+        [
+         "Beekeeper",
+         "More honeycomb, fewer bottles used."
+        ],
+        [
+         "Trader",
+         "Extra emeralds."
+        ],
+        [
+         "Medic",
+         "Gets more out of a Repair Kit and sometimes keeps it."
+        ]
+       ],
+       "title": "What They Learn"
+      },
+      {
+       "type": "text",
+       "text": "One golem can master §levery job§r, and it never forgets one. Picking it up, repairing it and changing its parts all keep what it knows.\n\nThere's an advancement for the first Master of each job, and a legendary one for a single golem that masters all eight. That golem also becomes a Legend and gives you a medal.",
+       "title": "Mastery"
+      }
+     ]
+    },
+    {
      "id": "pointing",
      "title": "Point and Click",
      "icon": "minecraft:spyglass",
@@ -11109,8 +11160,12 @@
       },
       {
        "type": "text",
-       "text": "§lDriving§r: right-click to get in. W and S drive, A and D steer, sneak gets out. A second player can ride shotgun, and a golem or cub rides on the back deck.\n\n§lFuel§r: right-click it with coal, charcoal, logs or any furnace fuel. Without fuel it only crawls.",
+       "text": "§lDriving§r: right-click to get in behind the wheel. W drives, S brakes and backs up, A and D steer, sneak gets out. It takes a moment to get up to speed, and turns tighter when it's slow. The dials show your speed and fuel.\n\nA second player or a cub rides beside you, and up to two golems ride on the back.",
        "title": "Driving"
+      },
+      {
+       "type": "text",
+       "text": "§lFuel§r: right-click it with coal, charcoal, logs or any furnace fuel. Without fuel it only crawls."
       },
       {
        "type": "text",

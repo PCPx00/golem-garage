@@ -115,6 +115,10 @@ public class GolemGarageJade implements IWailaPlugin {
             }
             t.add(Component.translatable("golemgarage.job.line", golem.inCrew() ? Component.translatable("golemgarage.job.crew")
                     : golem.jobOrder().job().title()).withStyle(ChatFormatting.GOLD));
+            if (!golem.inCrew() && com.xtrip.golemgarage.golem.JobSkill.JOBS.contains(golem.jobOrder().job())) {
+                int l = golem.skill(golem.jobOrder().job());
+                t.add(Component.literal("  ").append(com.xtrip.golemgarage.golem.JobSkill.title(l)).withStyle(l == com.xtrip.golemgarage.golem.JobSkill.MASTER ? ChatFormatting.GOLD : ChatFormatting.AQUA));
+            }
             if (golem.getGroup() > 0) {
                 t.add(Component.translatable("screen.golemgarage.golem.group", golem.getGroup()).withStyle(ChatFormatting.YELLOW));
             }

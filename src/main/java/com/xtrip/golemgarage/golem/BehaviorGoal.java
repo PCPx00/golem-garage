@@ -570,18 +570,28 @@ public class BehaviorGoal extends Goal {
         if (opCooldown > 0) {
             return null;
         }
-        opCooldown = workDelay();
+        opCooldown = workDelay(hauling() ? GolemJob.HAUL : golem.jobOrder().job());
+        int moved = 0, most = 1 + haulSkill();
         if (take) {
-            if (!Storage.takeOne(storage, golem::store)) {
+            while (moved < most && !golem.isInventoryFull() && Storage.takeOne(storage, golem::store)) {
+                moved++;
+            }
+            if (moved == 0) {
                 return GolemText.of("fail.empty", name);
             }
             golem.setStatus(GolemText.of("taking", name));
         } else {
-            if (!depositOne(storage)) {
+            while (moved < most && depositOne(storage)) {
+                moved++;
+            }
+            if (moved == 0) {
                 return GolemText.of("fail.full", name);
             }
             golem.setStatus(GolemText.of("storing", name));
             unloading = true;
+        }
+        if (hauling()) {
+            golem.learn(GolemJob.HAUL, JobSkill.STACK * moved);
         }
         golem.onWorkDone();
         return null;
@@ -634,7 +644,7 @@ public class BehaviorGoal extends Goal {
         if (opCooldown > 0) {
             return null;
         }
-        opCooldown = workDelay();
+        opCooldown = workDelay(GolemJob.HAUL);
         var inv = golem.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
@@ -702,6 +712,16 @@ public class BehaviorGoal extends Goal {
         }
         golem.setStatus(GolemText.of("picking_up"));
         double reach = golem.stats().collect ? 3.0 : 2.2;
+        if (haulSkill() >= 3 && check && golem.level() instanceof ServerLevel) {
+            // An expert hauler draws in everything lying close by.
+            for (ItemEntity e : golem.level().getEntitiesOfClass(ItemEntity.class, golem.getBoundingBox().inflate(6), e -> e.isAlive() && !e.hasPickUpDelay() && golem.inArea(e.position()))) {
+                Vec3 pull = golem.position().add(0, 0.5, 0).subtract(e.position());
+                if (pull.lengthSqr() > 1) {
+                    e.setDeltaMovement(e.getDeltaMovement().scale(0.5).add(pull.normalize().scale(0.35)));
+                    e.hurtMarked = true;
+                }
+            }
+        }
         if (best > reach * reach) {
             if (check) {
                 golem.getNavigation().moveTo(nearest, 1.0);
@@ -724,6 +744,9 @@ public class BehaviorGoal extends Goal {
         if (rest.getCount() != nearest.getItem().getCount()) {
             golem.debug("Picked up " + (nearest.getItem().getCount() - rest.getCount()) + " " + nearest.getItem().getHoverName().getString());
             golem.playSound(net.minecraft.sounds.SoundEvents.ITEM_PICKUP, 0.4f, 1.2f);
+            if (hauling()) {
+                golem.learn(GolemJob.HAUL, 1);
+            }
             golem.onWorkDone();
         }
         if (rest.isEmpty()) {
@@ -752,6 +775,7 @@ public class BehaviorGoal extends Goal {
         if (cachedPos == null) {
             golem.setStatus(GolemText.of("no_crops"));
             golem.getNavigation().stop();
+            tend();
             return null;
         }
         Vec3 c = Vec3.atBottomCenterOf(cachedPos);
@@ -770,8 +794,8 @@ public class BehaviorGoal extends Goal {
         if (opCooldown > 0) {
             return null;
         }
-        opCooldown = workDelay();
-        int radius = stats.scytheHarvest ? 1 : 0;
+        opCooldown = workDelay(GolemJob.FARM);
+        int farmer = golem.skill(GolemJob.FARM), radius = (stats.scytheHarvest ? 1 : 0) + (farmer >= (stats.scytheHarvest ? JobSkill.MASTER : 2) ? 1 : 0);
         for (BlockPos p : BlockPos.betweenClosed(cachedPos.offset(-radius, 0, -radius), cachedPos.offset(radius, 0, radius))) {
             harvestAt(p.immutable());
         }
@@ -780,6 +804,35 @@ public class BehaviorGoal extends Goal {
         golem.onWorkDone();
         cachedPos = null;
         return null;
+    }
+
+    private int tendAt;
+
+    /** With nothing ripe, an expert farmer walks its rows and coaxes a young crop along. */
+    private void tend() {
+        if (golem.skill(GolemJob.FARM) < 3 || golem.tickCount < tendAt || !(golem.level() instanceof ServerLevel level)) {
+            return;
+        }
+        tendAt = golem.tickCount + 100;
+        BlockPos c = golem.blockPosition();
+        BlockPos pick = null;
+        int seen = 0;
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-6, -1, -6), c.offset(6, 2, 6))) {
+            if (level.getBlockState(p).getBlock() instanceof CropBlock crop && !crop.isMaxAge(level.getBlockState(p)) && golem.inArea(Vec3.atCenterOf(p))
+                    && golem.getRandom().nextInt(++seen) == 0) {
+                pick = p.immutable();
+            }
+        }
+        if (pick != null) {
+            CropBlock crop = (CropBlock) level.getBlockState(pick).getBlock();
+            level.setBlock(pick, crop.getStateForAge(Math.min(crop.getMaxAge(), crop.getAge(level.getBlockState(pick)) + 1)), 2);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, pick.getX() + 0.5, pick.getY() + 0.5, pick.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0);
+            golem.getLookControl().setLookAt(Vec3.atCenterOf(pick));
+            if (golem.distanceToSqr(Vec3.atCenterOf(pick)) > 9) {
+                golem.getNavigation().moveTo(pick.getX() + 0.5, pick.getY(), pick.getZ() + 0.5, 0.7);
+            }
+            golem.setStatus(GolemText.of("tending"));
+        }
     }
 
     private void harvestAt(BlockPos pos) {
@@ -810,6 +863,11 @@ public class BehaviorGoal extends Goal {
             level.setBlock(pos, replant, 3);
         } else {
             level.removeBlock(pos, false);
+        }
+        golem.learn(GolemJob.FARM, JobSkill.CROP);
+        // A practised hand gets a little more out of each plant.
+        if (!drops.isEmpty() && golem.getRandom().nextFloat() < 0.08f * golem.skill(GolemJob.FARM)) {
+            drops.stream().filter(d -> !d.isEmpty()).findFirst().ifPresent(d -> d.grow(1));
         }
         for (ItemStack d : drops) {
             if (d.isEmpty()) {
@@ -959,8 +1017,17 @@ public class BehaviorGoal extends Goal {
     }
 
     // =================================================================== lookups
-    private int workDelay() {
-        return Math.max(5, Math.round(20f / Math.max(0.3f, golem.stats().work)));
+    private int workDelay(GolemJob skill) {
+        return Math.max(4, Math.round(20f / Math.max(0.3f, golem.stats().work) / (1f + 0.12f * golem.skill(skill))));
+    }
+
+    /** Moving things teaches hauling to a hauler, or a golem on its own rules; for others it's part of their job. */
+    private boolean hauling() {
+        return !golem.onJob() || golem.jobOrder().job() == GolemJob.HAUL;
+    }
+
+    private int haulSkill() {
+        return hauling() ? golem.skill(GolemJob.HAUL) : 0;
     }
 
     private LivingEntity ownerAttacker() {

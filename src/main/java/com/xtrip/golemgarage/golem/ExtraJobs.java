@@ -61,8 +61,12 @@ final class ExtraJobs {
         return (int) Math.max(8, Math.min(16, golem.stats().vision));
     }
 
-    private int delay(int base) {
-        return Math.max(10, Math.round(base / Math.max(0.3f, golem.stats().work)));
+    private int delay(int base, GolemJob skill) {
+        return Math.max(8, Math.round(base / Math.max(0.3f, golem.stats().work) / (1f + 0.12f * golem.skill(skill))));
+    }
+
+    private boolean lucky(float perLevel, GolemJob skill) {
+        return golem.getRandom().nextFloat() < perLevel * golem.skill(skill);
     }
 
     private SimpleContainer inv() {
@@ -149,17 +153,22 @@ final class ExtraJobs {
         if (--cooldown > 0) {
             return null;
         }
-        cooldown = delay(400 + golem.getRandom().nextInt(300));
+        cooldown = delay(320 + golem.getRandom().nextInt(220), GolemJob.FISH);
         if (!(level instanceof ServerLevel sl)) {
             return null;
         }
         LootParams params = new LootParams.Builder(sl).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(spot))
-                .withParameter(LootContextParams.TOOL, new ItemStack(Items.FISHING_ROD)).withLuck(0)
+                .withParameter(LootContextParams.TOOL, new ItemStack(Items.FISHING_ROD)).withLuck(golem.skill(GolemJob.FISH))
                 .create(LootContextParamSets.FISHING);
-        List<ItemStack> catchList = sl.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING).getRandomItems(params);
-        for (ItemStack st : catchList) {
-            pocket(st);
+        // Masters don't reel in boots and sticks, and the better it gets the more often two bite at once.
+        boolean master = golem.skill(GolemJob.FISH) >= JobSkill.MASTER;
+        for (int n = lucky(0.1f, GolemJob.FISH) ? 2 : 1; n > 0; n--) {
+            for (ItemStack st : sl.getServer().reloadableRegistries().getLootTable(master && golem.getRandom().nextInt(4) != 0
+                    ? BuiltInLootTables.FISHING_FISH : master ? BuiltInLootTables.FISHING_TREASURE : BuiltInLootTables.FISHING).getRandomItems(params)) {
+                pocket(st);
+            }
         }
+        golem.learn(GolemJob.FISH, JobSkill.CATCH);
         sl.sendParticles(ParticleTypes.SPLASH, spot.getX() + 0.5, spot.getY() + 1, spot.getZ() + 0.5, 12, 0.3, 0.1, 0.3, 0.1);
         sl.playSound(null, spot, SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.NEUTRAL, 0.6f, 1f);
         golem.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -199,16 +208,21 @@ final class ExtraJobs {
         if (--cooldown > 0) {
             return null;
         }
-        cooldown = delay(30);
+        cooldown = delay(30, GolemJob.BEES);
         BlockState s = level.getBlockState(spot);
+        int keeper = golem.skill(GolemJob.BEES);
         if (bottles > 0) {
-            take(Items.GLASS_BOTTLE, 1);
+            if (!lucky(0.15f, GolemJob.BEES)) {
+                take(Items.GLASS_BOTTLE, 1);
+            }
             pocket(new ItemStack(Items.HONEY_BOTTLE));
             level.playSound(null, spot, SoundEvents.BOTTLE_FILL, SoundSource.NEUTRAL, 1f, 1f);
-        } else {
-            pocket(new ItemStack(Items.HONEYCOMB, 3));
+        }
+        if (bottles == 0 || keeper >= JobSkill.MASTER) {
+            pocket(new ItemStack(Items.HONEYCOMB, 3 + keeper));
             level.playSound(null, spot, SoundEvents.BEEHIVE_SHEAR, SoundSource.NEUTRAL, 1f, 1f);
         }
+        golem.learn(GolemJob.BEES, JobSkill.HIVE);
         // Golems smell of nothing: the bees stay calm.
         level.setBlock(spot, s.setValue(BeehiveBlock.HONEY_LEVEL, 0), 3);
         golem.setStatus(GolemText.of("beekeeping"));
@@ -250,7 +264,7 @@ final class ExtraJobs {
         if (--cooldown > 0) {
             return null;
         }
-        cooldown = delay(20);
+        cooldown = delay(20, GolemJob.HAUL);
         AbstractFurnaceBlockEntity f = (AbstractFurnaceBlockEntity) level.getBlockEntity(spot);
         boolean did = false;
         // Results out.
@@ -356,7 +370,7 @@ final class ExtraJobs {
         if (--cooldown > 0) {
             return null;
         }
-        cooldown = delay(40);
+        cooldown = delay(40, GolemJob.TRADE);
         MerchantOffer offer = sellable(villager);
         if (offer == null) {
             return null;
@@ -366,7 +380,14 @@ final class ExtraJobs {
             take(offer.getCostB().getItem(), offer.getCostB().getCount());
         }
         pocket(offer.assemble());
+        if (lucky(0.08f, GolemJob.TRADE)) {
+            pocket(new ItemStack(Items.EMERALD)); // talked up the price
+        }
+        golem.learn(GolemJob.TRADE, JobSkill.SALE);
         villager.notifyTrade(offer); // counts the use and gives the villager its experience
+        if (golem.skill(GolemJob.TRADE) >= JobSkill.MASTER && golem.getRandom().nextInt(4) == 0) {
+            offer.resetUses(); // and the villager is glad to take more
+        }
         if (level instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, villager.getX(), villager.getEyeY() + 0.3, villager.getZ(), 5, 0.3, 0.2, 0.3, 0);
         }
@@ -503,7 +524,7 @@ final class ExtraJobs {
         if (--cooldown > 0) {
             return null;
         }
-        cooldown = delay(20);
+        cooldown = delay(20, golem.jobOrder().job());
         for (int i = 0; i < h.getSlots(); i++) {
             ItemStack have = h.extractItem(i, golem.jobOrder().job() == GolemJob.TRADE ? 64 : 16, true);
             if (!have.isEmpty() && isSupply(have)) {
@@ -566,9 +587,17 @@ final class ExtraJobs {
         if (--cooldown > 0) {
             return null;
         }
-        cooldown = delay(40);
-        golem.consumeRepairKit();
-        g.useRepairKit();
+        cooldown = delay(40, GolemJob.MEDIC);
+        int medic = golem.skill(GolemJob.MEDIC);
+        if (!lucky(0.12f, GolemJob.MEDIC)) {
+            golem.consumeRepairKit();
+        }
+        g.useRepairKit(1f + 0.25f * medic);
+        if (medic >= JobSkill.MASTER) {
+            // A master sees to everyone within reach while it's at it.
+            golem.level().getEntitiesOfClass(GolemEntity.class, golem.getBoundingBox().inflate(6), o -> o != g && hurt(o)).forEach(o -> o.useRepairKit(1f));
+        }
+        golem.learn(GolemJob.MEDIC, JobSkill.PATCH);
         golem.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         golem.setStatus(GolemText.of("repairing", GolemText.name(g)));
         golem.onWorkDone();

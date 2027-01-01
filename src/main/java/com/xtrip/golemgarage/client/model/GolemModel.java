@@ -199,6 +199,11 @@ public class GolemModel extends EntityModel<GolemEntity> {
             body.y += rumble;
             head.y += rumble;
         }
+        if (swingLegs && golem.getVehicle() instanceof com.xtrip.golemgarage.entity.RigEntity rig && rig.variant() == com.xtrip.golemgarage.entity.RigVariant.WAR_RIG) {
+            // Sat in the truck bed with its legs out in front.
+            rightLeg.xRot = -1.5f;
+            leftLeg.xRot = -1.5f;
+        }
         for (ModelPart wheel : wheels) {
             wheel.xRot = limbSwing * 0.9f;
         }

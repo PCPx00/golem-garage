@@ -170,7 +170,7 @@ public class CarScreen extends WorkshopScreen<CarMenu> {
         var pose = g.pose();
         pose.pushPose();
         pose.translate(cx, cy, 150);
-        pose.scale(30, -30, 30);
+        pose.scale(26, -26, 26);
         pose.mulPose(Axis.XP.rotationDegrees(18));
         pose.mulPose(Axis.YP.rotationDegrees(-35 + time * 0.8f));
         Lighting.setupForEntityInInventory();

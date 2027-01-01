@@ -13,8 +13,9 @@ def chapter():
             ], "Four Rigs"),
             craft(MODID + ":rig", "Four tyres, scrap, two iron blocks and a blast furnace. Use it on the ground "
                   "to unpack it facing the way you look.", "War Rig"),
-            text(B("Driving") + ": right-click to get in. W and S drive, A and D steer, sneak gets out. A second "
-                 "player can ride shotgun, and a golem or cub rides on the back deck.\n\n" + B("Fuel") + ": "
+            text(B("Driving") + ": right-click to get in behind the wheel. W drives, S brakes and backs up, A and D steer, sneak "
+                 "gets out. It takes a moment to get up to speed, and turns tighter when it's slow. The dials show your speed and "
+                 "fuel.\n\nA second player or a cub rides beside you, and up to two golems ride on the back.\n\n" + B("Fuel") + ": "
                  "right-click it with coal, charcoal, logs or any furnace fuel. Without fuel it only crawls.", "Driving"),
             text(B("Repairs") + ": iron ingots, scrap or repair kits, or park it inside a finished Garage.\n\n"
                  + B("Crew") + ": use a Golem Linker on the rig to load your golems and cubs within 8 blocks, and "

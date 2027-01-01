@@ -754,6 +754,24 @@ def behaviors_chapter():
                 ("Medic", "Fixes your other golems with Repair Kits from a chest."),
             ], "The Jobs"),
         ]),
+        entry("job_skill", "Getting Better", "minecraft:experience_bottle", [
+            text("A golem gets better at whatever it does. Every job has its own experience and five levels: " + B("Beginner, "
+                 "Apprentice, Skilled, Expert") + " and " + B("Master") + ". Each level makes it 12% faster at that job.\n\nThe marks "
+                 "on each job button show its level, and a full gold column is a Master. Point at the bar beside the job's name to "
+                 "see what it can do.", "Job Experience"),
+            table([
+                ("Bodyguard, Guard", "Hit harder. Masters protect you, or heal between fights."),
+                ("Farmer", "Extra crops, whole patches at once, and helps crops grow."),
+                ("Hauler", "Moves more stacks at a time and draws items in."),
+                ("Fisher", "Two catches at once, better luck, and no junk as a Master."),
+                ("Beekeeper", "More honeycomb, fewer bottles used."),
+                ("Trader", "Extra emeralds."),
+                ("Medic", "Gets more out of a Repair Kit and sometimes keeps it."),
+            ], "What They Learn"),
+            text("One golem can master " + B("every job") + ", and it never forgets one. Picking it up, repairing it and changing "
+                 "its parts all keep what it knows.\n\nThere's an advancement for the first Master of each job, and a legendary one for "
+                 "a single golem that masters all eight. That golem also becomes a Legend and gives you a medal.", "Mastery"),
+        ]),
         entry("pointing", "Point and Click", "minecraft:spyglass", [
             text("Look at a golem, press " + B("O") + ", then right-click what it should work on, up to 32 blocks "
                  "away. The words under the crosshair say what it will do.\n\nLeft-click cancels. Sneak + "

@@ -2,6 +2,43 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.36.0
+
+### New: cars you really sit in
+- **All four rigs are rebuilt from scratch**, inside and out: round wheels, sloping bonnets, glass, mirrors, lamps, exhausts and
+  a lot of small detail. They're bigger too, so a person fits.
+- **You sit behind the wheel** with your hands on it, in a proper seat with a roof over you. The steering wheel turns, your arms
+  follow it, and the dials show your real speed and fuel. There's a small golem on the dash that nods along.
+- A second player or a cub rides beside you. Golems ride on the back, two side by side.
+- Each engine and set of wheels looks different on the car.
+- Spray paint covers the whole car now, with flames licking back from the nose.
+
+### New: driving
+- Cars gather speed, coast and brake instead of starting and stopping at once. Steering eases over and springs back, and they
+  turn tighter when slow. The Juggernaut can turn on the spot.
+- The body leans in corners, dips when you brake and follows the slope of the ground. Front wheels steer and brake lights work.
+- Your view turns with the car and opens up a little with speed. The camera sits further back from outside. The FOV Effects and
+  Distortion Effects settings turn the camera movement down.
+- You get out beside your door.
+
+### New: golems get better at their jobs
+- Every job has its own experience, from **Beginner** to **Master**. Each level makes a golem 12% faster at that job and adds to
+  its reward:
+  - Fishers land two catches at once and get better luck. Masters never reel in junk.
+  - Farmers bring in extra crops, harvest whole patches at once, and help young crops grow.
+  - Haulers move more stacks at a time and draw in items around them.
+  - Beekeepers get more honeycomb and use fewer bottles.
+  - Traders talk villagers into extra emeralds.
+  - Medics get more out of each Repair Kit and sometimes keep it.
+  - Guards and bodyguards hit harder. Master guards heal between fights, and a Master bodyguard protects you.
+- **One golem can master every job**, and it never forgets one.
+- The Job tab shows its level in each job. Point at the bar to see what it can do.
+- **Nine new advancements:** one for the first Master of each job, and a legendary one for a golem that masters them all.
+- `jobXpPercent` in the server settings makes learning faster or slower.
+
+### Changed
+- Fishing is quicker from the start.
+
 ## 0.35.0
 
 ### New: the repair bay

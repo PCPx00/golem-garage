@@ -27,7 +27,7 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<RigEntity>> RIG = ENTITIES.register(
             "rig",
             () -> EntityType.Builder.of(RigEntity::new, MobCategory.MISC)
-                    .sized(2.4f, 1.5f)
+                    .sized(2.4f, 1.9f)
                     .clientTrackingRange(10)
                     .build("rig"));
 

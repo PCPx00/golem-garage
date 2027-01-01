@@ -170,6 +170,26 @@ Pick a golem up and put it down more than 64 blocks away, and it starts its job 
 The Job tab says so in plain words at the bottom right, such as "Stuck: no chest or storage nearby". It tries again
 every few seconds, so put the chest down and it carries on.
 
+## Getting better at a job
+
+A golem gets better at whatever it does. Every job has its own experience and five levels: Beginner, Apprentice, Skilled, Expert
+and Master. Each level makes it 12% faster at that job and adds to its reward:
+
+| Job | Each level | Later |
+|---|---|---|
+| Follow me (Bodyguard) | 5% more damage, takes 4% less | Master: you take less damage while it fights beside you |
+| Guard | 6% more damage, sees 2 blocks further | Master: heals itself between fights |
+| Farm | 8% chance of an extra crop | Skilled: harvests all around. Expert: helps crops grow. Master: reaches further with scythes |
+| Haul | one more stack at a time | Expert: draws in items within 6 blocks |
+| Fish | 10% chance of two catches, better luck | Master: no more junk |
+| Bees | one more honeycomb, 15% chance to save the bottle | Master: honey and honeycomb from the same hive |
+| Trade | 8% chance of an extra emerald | Master: villagers run out of trades less often |
+| Medic | Repair Kits do 25% more, 12% chance to keep the kit | Master: patches up every golem within reach |
+
+One golem can master every job, and it never forgets one. The marks on each job button show its level; point at the bar beside
+the job's name for the details. There's an advancement for the first Master of each job, and a legendary one for a single golem
+that masters all eight. `jobXpPercent` in the server settings makes it faster or slower.
+
 ## Writing your own rules
 
 Nobody needs this for the jobs above. Click **More options** on the Job tab, then **Edit its rules**. Each one reads like
@@ -523,7 +543,7 @@ the Friendly Creatures slider).
 - **Sounds:** soft footsteps (feet, wheels or treads), a quiet whirr while working, gentle beeps, and hurt, attack and
   breakdown sounds; the Garage hums, zaps and chimes; cubs chirp. Golem sounds fade out within 12 blocks and get
   quieter when many golems are close together, so a busy base stays calm. All have subtitles.
-- **Advancements:** a Golem Garage tab with 51 goals, from placing your first golem to dressing a cub in a matching
+- **Advancements:** a Golem Garage tab with 60 goals, from placing your first golem to dressing a cub in a matching
   set and having a golem take down a Warden.
 - **JEI:** part materials, golem builds and cub colors each show separately, every item has an info page, and the
   Garage Controller shows Garage Repair recipes.

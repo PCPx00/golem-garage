@@ -358,6 +358,8 @@ def main():
     blocks.generate(ASSETS)
     import skin  # noqa: E402
     skin.generate(ASSETS)
+    import car  # noqa: E402
+    car.generate(ASSETS)
     import cub  # noqa: E402
     cub.generate(JAVA, ASSETS)
     import outfits  # noqa: E402
@@ -382,6 +384,7 @@ def main():
     with open(os.path.join(HERE, "strings_en.json")) as fh:
         lang.update(json.load(fh))
     import workshop  # noqa: E402  (0.35: repair bay, car lift, Fabricator screen, Linker, Raceway)
+    import skills  # noqa: E402,F401
     workshop.generate(ASSETS, DATA, lang)
     workshop.translate(HERE)
     with open(lang_path, "w") as fh:

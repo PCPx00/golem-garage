@@ -27,6 +27,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue MAX_GOLEMS_PER_PLAYER;
     public static final ModConfigSpec.IntValue MAX_GOLEMS_PER_CHUNK;
     public static final ModConfigSpec.IntValue WORK_RANGE_FROM_OWNER;
+    public static final ModConfigSpec.IntValue JOB_XP_PERCENT;
     public static final ModConfigSpec.BooleanValue OTHERS_CAN_PICK_UP;
     public static final ModConfigSpec.BooleanValue OTHERS_CAN_EDIT;
     public static final ModConfigSpec.EnumValue<PlayerDamage> PLAYER_DAMAGE;
@@ -83,6 +84,8 @@ public final class Config {
         WORK_RANGE_FROM_OWNER = b.comment("Golems pause their jobs while their owner is offline or further away than this",
                         "many blocks (or in another dimension). 0 = they always work.")
                 .defineInRange("workRangeFromOwner", 0, 0, 100000);
+        JOB_XP_PERCENT = b.comment("How fast golems get better at their jobs, in percent. 0 = they never do, 200 = twice as fast.")
+                .defineInRange("jobXpPercent", 100, 0, 1000);
         OTHERS_CAN_PICK_UP = b.comment("Other players can pick up golems and cubs they don't own.")
                 .define("othersCanPickUp", false);
         OTHERS_CAN_EDIT = b.comment("Other players can open, edit and link golems they don't own.")

@@ -116,6 +116,9 @@ public class GolemEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_GROUP =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
     /** Veterancy experience, synced for the panel, Jade and the rank badge. */
+    /** Points in each job (JobSkill.JOBS), synced for the panel and Jade. */
+    private static final EntityDataAccessor<CompoundTag> DATA_SKILLS =
+            SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Integer> DATA_XP =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
     /** Spray-can finish ("" for none): flames, hazard, rust, camo, chrome or tiger. */
@@ -201,6 +204,7 @@ public class GolemEntity extends PathfinderMob {
         builder.define(DATA_JOB, com.xtrip.golemgarage.golem.JobOrder.DEFAULT.pack());
         builder.define(DATA_OWNER_NAME, "");
         builder.define(DATA_XP, 0);
+        builder.define(DATA_SKILLS, new CompoundTag());
         builder.define(DATA_FINISH, "");
         builder.define(DATA_PERSONALITY, -1);
         builder.define(DATA_STATUS, "");
@@ -420,6 +424,135 @@ public class GolemEntity extends PathfinderMob {
 
     public int getXp() {
         return entityData.get(DATA_XP);
+    }
+
+    // =================================================================== getting better at a job
+    private int[] skillPoints() {
+        int[] p = entityData.get(DATA_SKILLS).getIntArray("P");
+        return p.length == com.xtrip.golemgarage.golem.JobSkill.JOBS.size() ? p : java.util.Arrays.copyOf(p, com.xtrip.golemgarage.golem.JobSkill.JOBS.size());
+    }
+
+    private void setSkillPoints(int[] p) {
+        CompoundTag t = new CompoundTag();
+        t.putIntArray("P", p);
+        entityData.set(DATA_SKILLS, t);
+    }
+
+    /** Points in a job, 0 for one that isn't learned. */
+    public int jobPoints(com.xtrip.golemgarage.golem.GolemJob job) {
+        int i = com.xtrip.golemgarage.golem.JobSkill.JOBS.indexOf(job);
+        return i < 0 ? 0 : skillPoints()[i];
+    }
+
+    /** How good it is at a job, 0 (Beginner) to 4 (Master). */
+    public int skill(com.xtrip.golemgarage.golem.GolemJob job) {
+        return com.xtrip.golemgarage.golem.JobSkill.level(jobPoints(job));
+    }
+
+    public int masteries() {
+        int n = 0;
+        for (int p : skillPoints()) {
+            n += p >= com.xtrip.golemgarage.golem.JobSkill.FULL ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** Has mastered every job there is. */
+    public boolean grandmaster() {
+        return masteries() == com.xtrip.golemgarage.golem.JobSkill.JOBS.size();
+    }
+
+    /** The skill behind what it's doing right now. */
+    private com.xtrip.golemgarage.golem.GolemJob fightingAs() {
+        return onJob() && jobOrder().job() == com.xtrip.golemgarage.golem.GolemJob.FOLLOW ? com.xtrip.golemgarage.golem.GolemJob.FOLLOW : com.xtrip.golemgarage.golem.GolemJob.GUARD;
+    }
+
+    /** Masteries its owner hasn't been told about yet, because they were away: a bit for each job, then one for all. */
+    private int owed;
+
+    public void learn(com.xtrip.golemgarage.golem.GolemJob job, int points) {
+        int i = com.xtrip.golemgarage.golem.JobSkill.JOBS.indexOf(job);
+        if (i < 0 || level().isClientSide || isRogue() || points <= 0) {
+            return;
+        }
+        int full = com.xtrip.golemgarage.golem.JobSkill.FULL;
+        float gain = points * com.xtrip.golemgarage.Config.get(com.xtrip.golemgarage.Config.JOB_XP_PERCENT::get, 100) / 100f;
+        int n = (int) gain + (random.nextFloat() < gain - (int) gain ? 1 : 0);
+        int[] p = skillPoints();
+        if (n <= 0 || p[i] >= full) {
+            return;
+        }
+        int before = com.xtrip.golemgarage.golem.JobSkill.level(p[i]);
+        p[i] = Math.min(full, p[i] + n);
+        setSkillPoints(p);
+        int after = com.xtrip.golemgarage.golem.JobSkill.level(p[i]);
+        if (after == before) {
+            return;
+        }
+        refresh();
+        boolean master = after == com.xtrip.golemgarage.golem.JobSkill.MASTER, all = master && grandmaster();
+        if (master) {
+            owed |= 1 << i;
+        }
+        if (all) {
+            owed |= 1 << com.xtrip.golemgarage.golem.JobSkill.JOBS.size();
+            entityData.set(DATA_XP, Math.max(getXp(), Veterancy.THRESHOLDS[Veterancy.THRESHOLDS.length - 1]));
+        }
+        if (master) {
+            memory.note(this, all ? "master_all" : "master", all ? "" : "@golemgarage.skill." + job.id());
+        }
+        playSound(all ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP, 0.9f, master ? 0.7f : 1.2f);
+        if (level() instanceof ServerLevel sl) {
+            sl.sendParticles(master ? ParticleTypes.TOTEM_OF_UNDYING : ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.6, getZ(), all ? 120 : master ? 50 : 16, 0.6, 0.9, 0.6, 0.25);
+        }
+        Player owner = getOwner();
+        if (owner != null) {
+            owner.displayClientMessage(Component.translatable("golemgarage.skill.up", getDisplayName(), com.xtrip.golemgarage.golem.JobSkill.title(after),
+                    com.xtrip.golemgarage.golem.JobSkill.trade(job)).withStyle(master ? ChatFormatting.GOLD : ChatFormatting.GREEN), !master);
+        }
+        tellOwner();
+    }
+
+    /** Gives the owner what their golem has earned, once they're around to see it. */
+    private void tellOwner() {
+        if (owed == 0 || !(getOwner() instanceof net.minecraft.server.level.ServerPlayer owner)) {
+            return;
+        }
+        int n = com.xtrip.golemgarage.golem.JobSkill.JOBS.size();
+        for (int i = 0; i < n; i++) {
+            if ((owed >> i & 1) != 0) {
+                com.xtrip.golemgarage.advancement.ModTriggers.award(owner, com.xtrip.golemgarage.golem.JobSkill.event(com.xtrip.golemgarage.golem.JobSkill.JOBS.get(i)));
+            }
+        }
+        if ((owed >> n & 1) != 0) {
+            com.xtrip.golemgarage.advancement.ModTriggers.award(owner, "master_all");
+            owner.sendSystemMessage(Component.translatable("golemgarage.skill.all", getDisplayName()).withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+            com.xtrip.golemgarage.deco.MedalItem.award(com.xtrip.golemgarage.deco.DecoBlocks.LEGEND_MEDAL.get(), this, owner, Component.translatable("golemgarage.skill.medal"));
+        }
+        owed = 0;
+    }
+
+    /** Twice a second: what a practised golem does without being told. */
+    private void tickSkills() {
+        if (tickCount % 100 == 0) {
+            tellOwner();
+        }
+        if (isRogue() || isBroken() || hasFlag(FLAG_BREAKING) || derelict() > 0) {
+            return;
+        }
+        LivingEntity foe = getTarget();
+        boolean fighting = foe != null && foe.isAlive();
+        if (!fighting && tickCount % 40 == 0 && getHealth() < getMaxHealth() && fightingAs() == com.xtrip.golemgarage.golem.GolemJob.GUARD
+                && onJob() && jobOrder().job() == com.xtrip.golemgarage.golem.GolemJob.GUARD && skill(com.xtrip.golemgarage.golem.GolemJob.GUARD) >= com.xtrip.golemgarage.golem.JobSkill.MASTER) {
+            heal(1f);
+        }
+        if (fighting && fightingAs() == com.xtrip.golemgarage.golem.GolemJob.FOLLOW && skill(com.xtrip.golemgarage.golem.GolemJob.FOLLOW) >= com.xtrip.golemgarage.golem.JobSkill.MASTER
+                && getOwner() instanceof Player p && p.distanceToSqr(this) < 64) {
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 60, 0, true, false, true));
+        }
+        if (tickCount % 30 == 0 && grandmaster() && level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.WAX_ON, getX(), getY() + 1.4, getZ(), 2, 0.6, 0.8, 0.6, 0);
+        }
     }
 
     public int combatXp() {
@@ -691,6 +824,7 @@ public class GolemEntity extends PathfinderMob {
         } else if (!isRogue()) {
             Veterancy.apply(this, s);
             Personality.apply(getPersonality(), s);
+            s.vision += 2f * skill(com.xtrip.golemgarage.golem.GolemJob.GUARD);
         }
         return s;
     }
@@ -700,7 +834,7 @@ public class GolemEntity extends PathfinderMob {
 
     private int bonusKey() {
         return (isTitan() ? 1 : 0) | (isRogue() ? 2 : 0) | (isForeman() ? 1 << 12 : 0) | (hasTrait(Veterancy.Trait.BRAWLER) ? 4 : 0)
-                | rank() << 3 | getPersonality().ordinal() << 6;
+                | rank() << 3 | getPersonality().ordinal() << 6 | skill(com.xtrip.golemgarage.golem.GolemJob.GUARD) << 13;
     }
 
     private void applyAttributes() {
@@ -750,6 +884,9 @@ public class GolemEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide && tickCount % 10 == 0) {
+            tickSkills();
+        }
         // A little personality now and then while idle.
         if (!level().isClientSide && !isRogue() && !broken && tickCount % 160 == (getId() & 127)
                 && random.nextInt(3) == 0 && level() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -1215,10 +1352,15 @@ public class GolemEntity extends PathfinderMob {
 
     /** A Repair Kit restores a quarter of every part and a quarter of health. */
     public void useRepairKit() {
+        useRepairKit(1f);
+    }
+
+    /** A skilled medic gets more out of a kit. */
+    public void useRepairKit(float skill) {
         for (PartInstance p : parts.values()) {
-            p.repair(Math.max(1, p.maxDurability() / 4));
+            p.repair(Math.max(1, Math.round(p.maxDurability() * 0.25f * skill)));
         }
-        heal(getMaxHealth() / 4f);
+        heal(getMaxHealth() / 4f * skill);
         refresh();
         playSound(SoundEvents.IRON_GOLEM_REPAIR, 1f, 1f);
         if (level() instanceof ServerLevel sl) {
@@ -2018,6 +2160,9 @@ public class GolemEntity extends PathfinderMob {
         if (getPersonality() == Personality.GRUMPY && !isRogue()) {
             amount *= 0.9f;
         }
+        if (!isRogue() && fightingAs() == com.xtrip.golemgarage.golem.GolemJob.FOLLOW) {
+            amount *= 1f - 0.04f * skill(com.xtrip.golemgarage.golem.GolemJob.FOLLOW);
+        }
         if (isInvulnerableTo(source) || (fireImmune() && source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE))) {
             return false;
         }
@@ -2105,6 +2250,7 @@ public class GolemEntity extends PathfinderMob {
         dmg *= (0.8f + random.nextFloat() * 0.4f) * strikeBonus;
         if (!isRogue()) {
             dmg *= memory.courage(this);
+            dmg *= 1f + (fightingAs() == com.xtrip.golemgarage.golem.GolemJob.FOLLOW ? 0.05f : 0.06f) * skill(fightingAs());
         }
         DamageSource src = damageSources().mobAttack(this);
         boolean hit = target.hurt(src, dmg);
@@ -2873,6 +3019,8 @@ public class GolemEntity extends PathfinderMob {
         }
         tag.putBoolean("Paused", paused);
         tag.putInt("Xp", getXp());
+        tag.putIntArray("Skills", skillPoints());
+        tag.putInt("SkillsOwed", owed);
         tag.putString("Finish", getFinish());
         tag.putInt("Personality", getPersonality().ordinal());
         if (derelict() > 0) {
@@ -2924,6 +3072,8 @@ public class GolemEntity extends PathfinderMob {
         entityData.set(DATA_OWNER_NAME, tag.getString("OwnerName"));
         paused = tag.getBoolean("Paused");
         entityData.set(DATA_XP, tag.getInt("Xp"));
+        setSkillPoints(java.util.Arrays.copyOf(tag.getIntArray("Skills"), com.xtrip.golemgarage.golem.JobSkill.JOBS.size()));
+        owed = tag.getInt("SkillsOwed");
         entityData.set(DATA_FINISH, tag.getString("Finish"));
         entityData.set(DATA_DERELICT, tag.getInt("Derelict"));
         if (tag.contains("ArenaWins")) {
