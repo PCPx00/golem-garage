@@ -257,7 +257,7 @@ public final class Race {
     }
 
     private int gate() {
-        return raceway() ? 11 : GATE;
+        return raceway() ? 16 : GATE;
     }
 
     private void step(Racer x) {
@@ -311,7 +311,7 @@ public final class Race {
             x.rig = null;
         }
         if (x.ghost != null) {
-            Vec3 to = Vec3.atBottomCenterOf(next(x)).subtract(x.ghost).multiply(1, 0, 1);
+            Vec3 to = (raceway() ? RacewayTrack.ahead(x.ghost, x.gates, 10) : Vec3.atBottomCenterOf(next(x))).subtract(x.ghost).multiply(1, 0, 1);
             x.ghost = x.ghost.add(to.normalize().scale((raceway() ? 0.8 : GHOST_SPEED) * x.skill));
             BlockPos at = BlockPos.containing(x.ghost);
             if (crowd > 56 || !level.isLoaded(at) || ticks % 10 != 0) {
@@ -328,7 +328,7 @@ public final class Race {
         double behind = racers.stream().filter(o -> o.player != null).mapToDouble(this::left).min().orElse(left(x)) - left(x);
         float pace = (raceway() ? 1.4f : 1.12f) * x.skill * (behind < -9000 ? 1.12f : behind > 15000 ? 0.8f : 1f);
         if (ticks % 5 == 0 || rig.getNavigation().isDone()) {
-            Vec3 step = RogueMarchGoal.hop(rig, next(x), 16);
+            Vec3 step = RogueMarchGoal.hop(rig, raceway() ? BlockPos.containing(RacewayTrack.ahead(rig.position(), x.gates, 15)) : next(x), 16);
             rig.getNavigation().moveTo(step.x, step.y, step.z, pace);
         }
         Vec3 v = rig.getDeltaMovement();
@@ -343,7 +343,7 @@ public final class Race {
             x.stuck = 0;
         } else if (++x.stuck > 60) {
             x.stuck = 0;
-            Vec3 to = Vec3.atBottomCenterOf(next(x)).subtract(rig.position()).multiply(1, 0, 1).normalize().scale(7).add(rig.position());
+            Vec3 to = (raceway() ? RacewayTrack.ahead(rig.position(), x.gates, 8) : Vec3.atBottomCenterOf(next(x))).subtract(rig.position()).multiply(1, 0, 1).normalize().scale(7).add(rig.position());
             BlockPos q = Raceway.ground(level, BlockPos.containing(to));
             rig.teleportTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
         }
@@ -358,6 +358,17 @@ public final class Race {
             }
             BlockPos g = next(x);
             boolean last = x.gates == total() - 1;
+            if (raceway()) {
+                // Out here it's a flare: a column of red smoke over a fire.
+                var flare = new DustParticleOptions(last ? new Vector3f(1f, 0.75f, 0.15f) : new Vector3f(0.9f, 0.05f, 0.05f), 4f);
+                for (int y = 0; y < 34; y += 2) {
+                    level.sendParticles(p, flare, true, g.getX() + 0.5 + Math.sin(ticks * 0.03 + y * 0.12) * y * 0.05, g.getY() + y, g.getZ() + 0.5 + y * 0.04, 2, 0.3 + y * 0.03, 0.6, 0.3 + y * 0.03, 0);
+                }
+                level.sendParticles(p, ParticleTypes.FLAME, true, g.getX() + 0.5, g.getY() + 0.3, g.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.02);
+                level.sendParticles(p, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, g.getX() + 0.5, g.getY() + 0.8, g.getZ() + 0.5, 1, 0.2, 0.2, 0.2, 0.01);
+                pointer(p, x, g, order);
+                continue;
+            }
             var dust = new DustParticleOptions(last ? new Vector3f(1f, 0.8f, 0.2f) : new Vector3f(0.3f, 1f, 0.9f), 3f);
             for (int y = 0; y < 26; y += 2) {
                 level.sendParticles(p, dust, true, g.getX() + 0.5, g.getY() + y, g.getZ() + 0.5, 2, 0.25, 0.4, 0.25, 0);
@@ -367,11 +378,16 @@ public final class Race {
                 level.sendParticles(p, ParticleTypes.END_ROD, true, g.getX() + 0.5 + Math.cos(a) * GATE * 0.8, g.getY() + 0.6,
                         g.getZ() + 0.5 + Math.sin(a) * GATE * 0.8, 1, 0, 0, 0, 0);
             }
-            float turn = (float) (Mth.atan2(g.getZ() + 0.5 - p.getZ(), g.getX() + 0.5 - p.getX()) * Mth.RAD_TO_DEG) - 90 - p.getYRot();
-            String arrow = ARROWS[Math.floorMod(Math.round(Mth.wrapDegrees(turn) / 45f), 8)];
-            p.displayClientMessage(Component.literal(arrow + "  ").append(Component.translatable("golemgarage.race.status", order.indexOf(x) + 1, order.size(), x.gates / track.size() + 1, laps,
-                    x.gates % track.size() + 1, track.size(), (int) Math.sqrt(p.distanceToSqr(Vec3.atCenterOf(g))), time(ticks))).withStyle(ChatFormatting.GOLD), true);
+            pointer(p, x, g, order);
         }
+    }
+
+    /** The line over the hotbar: which way, your place, and how long it's been. */
+    private void pointer(ServerPlayer p, Racer x, BlockPos g, List<Racer> order) {
+        float turn = (float) (Mth.atan2(g.getZ() + 0.5 - p.getZ(), g.getX() + 0.5 - p.getX()) * Mth.RAD_TO_DEG) - 90 - p.getYRot();
+        String arrow = ARROWS[Math.floorMod(Math.round(Mth.wrapDegrees(turn) / 45f), 8)];
+        p.displayClientMessage(Component.literal(arrow + "  ").append(Component.translatable(raceway() ? "golemgarage.race.status_run" : "golemgarage.race.status", order.indexOf(x) + 1, order.size(), x.gates / track.size() + 1, laps,
+                x.gates % track.size() + 1, track.size(), (int) Math.sqrt(p.distanceToSqr(Vec3.atCenterOf(g))), time(ticks))).withStyle(ChatFormatting.GOLD), true);
     }
 
     private void announce(Component c) {

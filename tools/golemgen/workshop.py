@@ -1,6 +1,6 @@
 """
 Assets for 0.35: the repair bay, the car lift, the Fabricator's screen, the Linker as a handheld controller and the
-Badlands Raceway. Text comes in all four languages here; translate() puts the others into tools/golemgen/lang.
+Scrap Run. Text comes in all four languages here; translate() puts the others into tools/golemgen/lang.
 """
 import json
 import os
@@ -33,9 +33,14 @@ t("golemgarage.hint.first_cub", "Cubs collect items around you. Right-click to m
   "小傀儡会收集你周围的物品。右键让它停留，潜行右键打开口袋和衣橱。")
 
 A = "advancement.golemgarage."
-t(A + "raceway", "Badlands Bound", "Rumbo a las badlands", "Ab in die Badlands", "奔赴恶地")
-t(A + "raceway.desc", "Take a rival's dare and go to the Badlands Raceway", "Acepta el reto de un rival y ve al circuito de las badlands",
-  "Nimm die Herausforderung eines Rivalen an und fahr zur Badlands-Rennstrecke", "接受对手的挑战，前往恶地赛道")
+t(A + "raceway", "Into the Dust",
+  "Hacia el polvo",
+  "Ab in den Staub",
+  "冲进沙尘")
+t(A + "raceway.desc", "Take a rival's dare and go to the Scrap Run",
+  "Acepta el reto de un rival y ve a la Carrera de Chatarra",
+  "Nimm die Herausforderung eines Rivalen an und fahr beim Schrottrennen mit",
+  "接受对手的挑战，参加废铁狂奔")
 t(A + "car_built", "Built, Not Bought", "Hecho, no comprado", "Selbst gebaut", "亲手打造")
 t(A + "car_built.desc", "Build a car piece by piece on a car lift", "Construye un coche pieza a pieza en el elevador",
   "Baue ein Auto Stück für Stück auf der Hebebühne", "在升降台上一件件组装一辆车")
@@ -193,6 +198,10 @@ for k, w, tr, sk, tip in (
 t(C + "gadget.on", "Click to bolt it on (uses one)", "Clic para montarlo (gasta uno)", "Klick zum Anbauen (verbraucht eins)", "点击安装（消耗一个）")
 t(C + "gadget.off", "Click to take it off", "Clic para quitarlo", "Klick zum Abbauen", "点击拆下")
 t(C + "paint.tip", "Paint it for 2 Scrap", "Pintarlo por 2 de Chatarra", "Lackieren für 2 Schrott", "花费 2 个废料喷漆")
+t(C + "paint", "Paint", "Pintar", "Lackieren", "喷漆")
+t(C + "paint.back", "Back to parts", "Volver a piezas", "Zu den Teilen", "返回零件")
+t(C + "paint.shop", "Paint this rig any color you like", "Pinta este vehículo del color que quieras", "Lackiere dieses Fahrzeug in jeder Farbe", "把这辆车喷成任意颜色")
+t(C + "paint.pick", "Pick any color. It's free.", "Elige un color. Es gratis.", "Such dir eine Farbe aus. Kostenlos.", "任选颜色，免费。")
 t(C + "paint.free", "Free", "Gratis", "Kostenlos", "免费")
 for k, n in (("plain", ("No paint", "Sin pintura", "Unlackiert", "无涂装")), ("camo", ("Camo", "Camuflaje", "Tarnmuster", "迷彩")), ("chrome", ("Chrome", "Cromo", "Chrom", "镀铬")),
              ("flames", ("Flames", "Llamas", "Flammen", "火焰")), ("hazard", ("Hazard stripes", "Franjas de peligro", "Warnstreifen", "警示条纹")),
@@ -218,39 +227,50 @@ t(L + "forget.tip", "Clears the places marked on the Linker itself. Golems keep 
   "Löscht die Markierungen auf dem Linker selbst. Golems behalten ihre Links.", "清空链接器自身的标记，傀儡的链接不受影响。")
 t("tooltip.golemgarage.linker_h1", "Right-click the air: open it", "Clic derecho al aire: abrirlo", "Rechtsklick in die Luft: öffnen", "右键空气：打开界面")
 
-# ------------------------------------------------------------------ the Raceway
+# ------------------------------------------------------------------ the Scrap Run
 W = G + "raceway."
-t(W + "invite", "We've got the Badlands Raceway to ourselves today. Two laps, all three crews. You in? First place takes 16 emeralds and a cup.",
-  "Hoy tenemos el Circuito Badlands para nosotros. Dos vueltas, los tres talleres. ¿Te apuntas? El primero se lleva 16 esmeraldas y una copa.",
-  "Heute gehört uns der Badlands-Raceway. Zwei Runden, alle drei Crews. Dabei? Der Erste kriegt 16 Smaragde und einen Pokal.",
-  "今天恶地赛道归我们了。两圈，三支车队全到。来吗？冠军得16颗绿宝石和一座奖杯。")
+t(W + "invite", "Everyone's heading out to the Scrap Run. No road, no rules, just twice round the wasteland against all three crews. You in? First back takes 16 emeralds and a cup.",
+  "Todos salen hacia la Carrera de Chatarra. Sin carretera y sin reglas: dos vueltas al páramo contra los tres talleres. ¿Te apuntas? El primero en volver se lleva 16 esmeraldas y una copa.",
+  "Alle fahren raus zum Schrottrennen. Keine Straße, keine Regeln, nur zweimal durchs Ödland gegen alle drei Crews. Dabei? Wer zuerst zurück ist, kriegt 16 Smaragde und einen Pokal.",
+  "大家都去废铁狂奔了。没有路，没有规矩，和三支车队在荒原上跑两圈。来吗？第一个回来的拿16颗绿宝石和一座奖杯。")
 t(W + "accept", "Race", "Correr", "Fahren", "参赛")
-t(W + "accept.tip", "Takes you to the Raceway, with your rig if it's close by. You come back to this spot afterwards.",
-  "Te lleva al circuito, con tu vehículo si está cerca. Después vuelves a este sitio.", "Bringt dich zum Raceway, mit deinem Fahrzeug, wenn es in der Nähe ist. Danach kommst du hierher zurück.",
-  "带你去赛道，附近的车也会一起去。结束后回到这里。")
+t(W + "accept.tip", "Takes you out to the wasteland, with your rig if it's close by. You come back to this spot afterwards.",
+  "Te lleva al páramo, con tu vehículo si está cerca. Después vuelves a este sitio.",
+  "Bringt dich raus ins Ödland, mit deinem Fahrzeug, wenn es in der Nähe ist. Danach kommst du hierher zurück.",
+  "带你去荒原，附近的车也会一起去。结束后回到这里。")
 t(W + "decline", "No thanks", "No, gracias", "Nein danke", "不了")
 t(W + "decline.tip", "Maybe next time.", "Otra vez será.", "Vielleicht nächstes Mal.", "下次吧。")
 t(W + "declined", "Suit yourself.", "Tú te lo pierdes.", "Wie du meinst.", "随你。")
 t(W + "no_invite", "That challenge is over.", "Ese reto ya pasó.", "Die Einladung ist abgelaufen.", "挑战已经过期。")
-t(W + "welcome", "Welcome to the Badlands Raceway! %s laps. Your rig is on the grid.", "¡Bienvenido al Circuito Badlands! %s vueltas. Tu vehículo está en la parrilla.",
-  "Willkommen auf dem Badlands-Raceway! %s Runden. Dein Fahrzeug steht am Start.", "欢迎来到恶地赛道！共 %s 圈。你的车已就位。")
-t(W + "welcome_loaner", "Welcome to the Badlands Raceway! %s laps. You had no rig close by, so here's a loaner. Hold jump for nitro.",
-  "¡Bienvenido al Circuito Badlands! %s vueltas. No tenías vehículo cerca, así que te prestamos uno. Mantén saltar para el nitro.",
-  "Willkommen auf dem Badlands-Raceway! %s Runden. Du hattest kein Fahrzeug dabei, also kriegst du eins geliehen. Springen halten für Nitro.",
-  "欢迎来到恶地赛道！共 %s 圈。附近没有你的车，借你一辆。按住跳跃使用氮气。")
+t(W + "welcome", "This is the Scrap Run. %s times round. Follow the red smoke, any way you like.",
+  "Esta es la Carrera de Chatarra. %s vueltas. Sigue el humo rojo por donde quieras.",
+  "Das hier ist das Schrottrennen. %s Runden. Folge dem roten Rauch, egal auf welchem Weg.",
+  "这里是废铁狂奔，共 %s 圈。跟着红烟走，怎么走随你。")
+t(W + "welcome_loaner", "This is the Scrap Run. %s times round. Follow the red smoke, any way you like. You had no rig close by, so here's a loaner. Hold jump for nitro.",
+  "Esta es la Carrera de Chatarra. %s vueltas. Sigue el humo rojo por donde quieras. No tenías vehículo cerca, así que te prestamos uno. Mantén saltar para el nitro.",
+  "Das hier ist das Schrottrennen. %s Runden. Folge dem roten Rauch, egal auf welchem Weg. Du hattest kein Fahrzeug dabei, also kriegst du eins geliehen. Springen halten für Nitro.",
+  "这里是废铁狂奔，共 %s 圈。跟着红烟走，怎么走随你。附近没有你的车，借你一辆。按住跳跃使用氮气。")
 t(W + "result", "Place %s in %s. You've already won today's prize.", "Puesto %s en %s. Ya ganaste el premio de hoy.", "Platz %s in %s. Den Preis für heute hast du schon.", "第 %s 名，用时 %s。今天的奖励已领取。")
 t(W + "result_prize", "Place %s in %s. Prize: %s emeralds.", "Puesto %s en %s. Premio: %s esmeraldas.", "Platz %s in %s. Preis: %s Smaragde.", "第 %s 名，用时 %s。奖励：%s 颗绿宝石。")
+t("golemgarage.race.status_run", "Place %s/%s   Round %s/%s   Flare %s/%s   %s blocks   %s", "Puesto %s/%s   Vuelta %s/%s   Bengala %s/%s   %s bloques   %s",
+  "Platz %s/%s   Runde %s/%s   Fackel %s/%s   %s Blöcke   %s", "名次 %s/%s   圈数 %s/%s   信号 %s/%s   %s格   %s")
 t(W + "leaving", "Heading home in a few seconds.", "Volvemos a casa en unos segundos.", "In ein paar Sekunden geht's nach Hause.", "几秒后送你回去。")
-t("screen.golemgarage.rival.raceway", "Badlands Raceway", "Circuito Badlands", "Badlands-Raceway", "恶地赛道")
-t("screen.golemgarage.rival.raceway.tip", "Takes you to their racetrack in the Badlands for two laps against all three crews. You come back here afterwards. No rig? They lend you one.",
-  "Te lleva a su circuito en los Badlands: dos vueltas contra los tres talleres. Después vuelves aquí. ¿Sin vehículo? Te prestan uno.",
-  "Bringt dich auf ihre Rennstrecke in den Badlands: zwei Runden gegen alle drei Crews. Danach kommst du hierher zurück. Kein Fahrzeug? Sie leihen dir eins.",
-  "带你去他们的恶地赛道，与三支车队比两圈。之后会回到这里。没有车？他们借你一辆。")
-t("screen.golemgarage.race.raceway", "Badlands Raceway", "Circuito Badlands", "Badlands-Raceway", "恶地赛道")
-t("screen.golemgarage.race.raceway.tip", "Travel to the Raceway and race all three crews. Friends sitting in rigs by this board come too. The prize is once a day.",
-  "Viaja al circuito y compite contra los tres talleres. Los amigos sentados en vehículos junto al tablón también van. El premio es una vez al día.",
-  "Reise zum Raceway und fahr gegen alle drei Crews. Freunde, die hier in Fahrzeugen sitzen, kommen mit. Den Preis gibt's einmal am Tag.",
-  "前往赛道与三支车队比赛。坐在附近车里的朋友也会一起去。奖励每天一次。")
+t("screen.golemgarage.rival.raceway", "Scrap Run",
+  "Carrera de Chatarra",
+  "Schrottrennen",
+  "废铁狂奔")
+t("screen.golemgarage.rival.raceway.tip", "Takes you out to the wasteland for an unofficial race against all three crews, twice round. You come back here afterwards. No rig? They lend you one.",
+  "Te lleva al páramo para una carrera clandestina contra los tres talleres: dos vueltas. Después vuelves aquí. ¿Sin vehículo? Te prestan uno.",
+  "Bringt dich raus ins Ödland zu einem inoffiziellen Rennen gegen alle drei Crews, zwei Runden. Danach kommst du hierher zurück. Kein Fahrzeug? Sie leihen dir eins.",
+  "带你去荒原，与三支车队来一场私下的比赛，共两圈。之后会回到这里。没有车？他们借你一辆。")
+t("screen.golemgarage.race.raceway", "Scrap Run",
+  "Carrera de Chatarra",
+  "Schrottrennen",
+  "废铁狂奔")
+t("screen.golemgarage.race.raceway.tip", "Head out to the wasteland and race all three crews. Friends sitting in rigs by this board come too. The prize is once a day.",
+  "Sal al páramo y compite contra los tres talleres. Los amigos sentados en vehículos junto al tablón también van. El premio es una vez al día.",
+  "Fahr raus ins Ödland und tritt gegen alle drei Crews an. Freunde, die hier in Fahrzeugen sitzen, kommen mit. Den Preis gibt's einmal am Tag.",
+  "前往荒原与三支车队比赛。坐在附近车里的朋友也会一起去。奖励每天一次。")
 t("jei.golemgarage.info.linker", "A handheld controller. Right-click the air to open it: see what every golem nearby is linked to, and clear one link or all of them. Pick what to mark, right-click a block to mark it, then right-click a golem to link it. Hold it to see every golem's links in the world. Jobs don't need it: show a golem its places from the Job tab.",
   "Un mando de mano. Clic derecho al aire para abrirlo: mira a qué está enlazado cada gólem cercano y borra un enlace o todos. Elige qué marcar, clic derecho en un bloque para marcarlo y luego en un gólem para enlazarlo. Sostenlo para ver los enlaces en el mundo. Los trabajos no lo necesitan: enséñale los sitios desde la pestaña Trabajo.",
   "Eine Fernbedienung. Rechtsklick in die Luft öffnet sie: Sieh, womit jeder Golem in der Nähe verlinkt ist, und lösch einen Link oder alle. Wähl aus, was du markierst, Rechtsklick auf einen Block markiert ihn, Rechtsklick auf einen Golem verlinkt ihn. In der Hand zeigt sie alle Links in der Welt. Für Jobs brauchst du sie nicht: Zeig dem Golem seine Orte im Job-Tab.",

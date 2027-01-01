@@ -1,6 +1,6 @@
 {
  "title": "Golem Engineer's Manual",
- "subtitle": "Version 0.36.0, by xTrip",
+ "subtitle": "Version 0.37.0, by xTrip",
  "categories": [
   {
    "id": "start",
@@ -11404,18 +11404,18 @@
     },
     {
      "id": "raceway",
-     "title": "The Badlands Raceway",
+     "title": "The Scrap Run",
      "icon": "golemgarage:race_cup",
      "pages": [
       {
        "type": "text",
-       "text": "Some mornings a rival crew dares you to race at the §lBadlands Raceway§r, a track in a world of its own. Click §lRace§r in the chat to go, or §lNo thanks§r. You can also go from a rival garage's boss or a Race Board.\n\nYour rig comes along if it's within 16 blocks. If not, you get a loaner.",
-       "title": "The Invitation"
+       "text": "Some mornings a rival crew dares you to join the §lScrap Run§r, an unofficial race across a wasteland in a world of its own. Click §lRace§r in the chat to go, or §lNo thanks§r. You can also go from a rival garage's boss or a Race Board.\n\nYour rig comes along if it's within 16 blocks. If not, you get a loaner.",
+       "title": "The Dare"
       },
       {
        "type": "text",
-       "text": "It's two laps against all three crews. Hold jump for nitro if your rig has it. Nobody gets hurt there.\n\nFirst place takes 16 emeralds and a §lRace Cup§r, second 6 and third 2, once a day. Afterwards you and your rig go back to where you were. §l/golemgarage raceway leave§r takes you home early.",
-       "title": "Race Day"
+       "text": "There's no road. Follow the red smoke from flare to flare, any way you like, twice round against all three crews. Nobody gets hurt there.\n\nFirst place takes 16 emeralds and a §lRace Cup§r, second 6 and third 2, once a day. Then you go back to where you were. §l/golemgarage scraprun leave§r takes you home early.",
+       "title": "Out There"
       }
      ]
     },
@@ -11545,8 +11545,12 @@
       },
       {
        "type": "text",
-       "text": "Hold the pointer over a part to see its cost. Parts come from the supply row, chests within 6 blocks and your inventory. The §lx§r takes a part off and gives it back.\n\n§lPut rig on lift§r brings in a rig you already have, to swap its parts, bolt on gadgets or paint it. §lRoll it out§r sends it through the door, and §lPark it§r keeps up to three inside.",
+       "text": "Hold the pointer over a part to see its cost. Parts come from the supply row, chests within 6 blocks and your inventory. The §lx§r takes a part off and gives it back.\n\n§lPut rig on lift§r brings in a rig you already have, to swap its parts, bolt on gadgets or paint it. §lPaint§r has every color for free, for any rig.",
        "title": "Working On It"
+      },
+      {
+       "type": "text",
+       "text": "§lRoll it out§r sends it through the door, and §lPark it§r keeps up to three inside."
       }
      ]
     },

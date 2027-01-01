@@ -1,4 +1,4 @@
-"""Garage skin tiles 96-119: materials for the roofs, posts, frames and trim in GarageShell.java."""
+"""Garage skin tiles 96-123: materials for the roofs, posts, frames and trim in GarageShell.java."""
 import math
 
 
@@ -26,7 +26,7 @@ def tiles(img, Tile):
             t.set(x, (y + k) % 16, (c[0] * 0.92 + 14, c[1] * 0.66, c[2] * 0.46))
     # 97: the same iron gone fully to rust
     t = new(97)
-    rib = [(164, 92, 50), (138, 74, 40), (104, 54, 32), (126, 68, 38)]
+    rib = [(138, 84, 56), (116, 70, 48), (86, 52, 38), (104, 62, 44)]
     fill(t, lambda x, y: jit(t, rib[x % 4], 7))
     for _ in range(5):
         x, y = t.rng.randint(0, 15), t.rng.randint(0, 15)
@@ -135,3 +135,48 @@ def tiles(img, Tile):
     # 119: brass
     t = new(119)
     fill(t, lambda x, y: jit(t, (214, 164, 70), 8))
+    # 120: old bone, yellowed, with cracks
+    t = new(120)
+    fill(t, lambda x, y: jit(t, (206, 190, 152), 9))
+    for _ in range(4):
+        x, y = t.rng.randint(0, 15), t.rng.randint(0, 15)
+        for k in range(t.rng.randint(3, 7)):
+            t.set(x, (y + k) % 16, (146, 124, 90)); x = (x + t.rng.choice([0, 0, 1, -1])) % 16
+    # 121: a rag, once red
+    t = new(121)
+    fill(t, lambda x, y: jit(t, (116, 34, 28) if (x + y // 3) % 5 else (88, 24, 22), 7))
+    # 122: hides and sacking sewn together
+    t = new(122)
+    fill(t, lambda x, y: jit(t, (138, 108, 72) if x < 9 else (116, 92, 66), 7))
+    for y in range(16):
+        t.set(9, y, (62, 46, 34))
+        if y % 3 == 0:
+            t.set(8, y, (196, 180, 142)); t.set(10, y, (196, 180, 142))
+    for x in range(16):
+        t.set(x, 11, (90, 68, 46))
+    # 123: plates cut out of old cars and welded up
+    t = new(123)
+    cols = [(122, 62, 40), (112, 106, 98), (150, 122, 84), (78, 90, 86)]
+    for y in range(16):
+        for x in range(16):
+            q = (0 if x < 9 else 1) if y < 7 else (2 if x < 5 else 3)
+            t.set(x, y, jit(t, cols[q], 7))
+    for x in range(16):
+        t.set(x, 7, (48, 38, 34))
+    for y in range(16):
+        t.set(9 if y < 7 else 5, y, (48, 38, 34))
+    for x, y in ((1, 1), (7, 1), (14, 1), (1, 14), (8, 14), (14, 14), (14, 9)):
+        t.set(x, y, (190, 176, 150))
+    # Weather: rust runs and grime on everything that isn't lit, so nothing out here looks new.
+    for i, runs, dust in ((96, 3, 0.1), (98, 3, 0.36), (100, 2, 0.24), (101, 2, 0.24), (102, 5, 0.36), (103, 3, 0.36), (104, 4, 0.16), (111, 6, 0.16), (114, 6, 0.2),
+                          (115, 4, 0.1), (117, 4, 0.2), (118, 6, 0.2), (113, 6, 0.24), (108, 5, 0.2), (119, 4, 0.16)):
+        t = Tile(img, i, 1700 + i)
+        for y in range(16):
+            for x in range(16):
+                c, k = t.get(x, y), dust * (0.6 + 0.8 * t.rng.random())
+                t.set(x, y, tuple(a * (1 - k) + b * k for a, b in zip(c, (150, 112, 74))))
+        for _ in range(runs):
+            x, y, n = t.rng.randint(0, 15), t.rng.randint(0, 15), t.rng.randint(3, 9)
+            for k in range(n):
+                c, f = t.get(x, (y + k) % 16), 0.7 - 0.55 * k / n
+                t.set(x, (y + k) % 16, tuple(a * (1 - f) + b * f for a, b in zip(c, (104, 58, 34))))

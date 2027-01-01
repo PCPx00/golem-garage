@@ -53,7 +53,13 @@ public class RigItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
         float time = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime();
         CarModel.render(Minecraft.getInstance().getBlockRenderer(), pose, buffers, light, time,
-                new CarModel.Options(v, false, false, false, 0f, 0f, false, false, false, 0f));
+                new CarModel.Options(v, false, false, false, 0f, 0f, false, false, false, 0f), CarModel.finishTile(finish(stack)));
         pose.popPose();
+    }
+
+    /** The paint a packed rig was given. */
+    private static String finish(ItemStack stack) {
+        var data = stack.get(com.xtrip.golemgarage.item.ModDataComponents.RIG_DATA.get());
+        return data == null ? "" : data.copyTag().getString("Finish");
     }
 }

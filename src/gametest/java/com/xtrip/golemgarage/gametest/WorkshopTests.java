@@ -242,6 +242,13 @@ public class WorkshopTests {
             h.assertTrue(r.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > RigVariant.WAR_RIG.speed * 1.1, "no faster");
             p.moveTo(r.position());
             c.raise(p);
+            // Any color, for nothing, and it stays on when the rig leaves.
+            int scrap = p.getInventory().countItem(ModItems.SCRAP.get());
+            c.tint(p, 0x2A7FBC);
+            h.assertTrue(c.finish().equals("#2a7fbc") && p.getInventory().countItem(ModItems.SCRAP.get()) == scrap, "painted " + c.finish());
+            c.park(p);
+            c.raise(p);
+            h.assertTrue(c.finish().equals("#2a7fbc"), "the color came off: " + c.finish());
             h.assertTrue(r.isRemoved() && c.complete() && c.engine() == CarEngine.V8, "couldn't put it back on the lift");
             // A ready-made rig gives scrap back, not the price of a new one.
             int had = p.getInventory().countItem(Items.IRON_INGOT);
@@ -311,10 +318,10 @@ public class WorkshopTests {
                 BlockPos at = BlockPos.containing(c.add(-q.z * side, 0, q.x * side));
                 int top = RacewayTrack.ground(at.getX(), at.getZ()) - 1;
                 h.assertTrue(Math.abs(top - last) <= 1, "a cliff at " + i);
-                h.assertTrue(gen.getBaseHeight(at.getX(), at.getZ(), null, h.getLevel(), null) == top + 1, "the road isn't on the ground at " + i);
+                h.assertTrue(gen.getBaseHeight(at.getX(), at.getZ(), null, h.getLevel(), null) == top + 1, "the way isn't on the ground at " + i);
                 for (int y = top; y < top + 5; y++) {
                     var s = gen.block(at.getX(), y, at.getZ());
-                    h.assertTrue(y == top ? s.isSolidRender(h.getLevel(), at) && !s.is(Blocks.RED_SAND) : s.isAir(), "at " + i + ", " + (y - top) + " up: " + s);
+                    h.assertTrue(y == top ? s.isSolidRender(h.getLevel(), at) : s.isAir(), "at " + i + ", " + (y - top) + " up: " + s);
                 }
             }
             last = RacewayTrack.height(i);

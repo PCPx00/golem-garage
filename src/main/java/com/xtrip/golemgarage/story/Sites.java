@@ -11,6 +11,7 @@ import com.xtrip.golemgarage.golem.GolemMaterials;
 import com.xtrip.golemgarage.item.ModItems;
 import com.xtrip.golemgarage.world.Raids;
 import com.xtrip.golemgarage.world.Salvage;
+import com.xtrip.golemgarage.world.Scrap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -172,6 +173,21 @@ public final class Sites {
         }
     }
 
+    /** Pikes standing in a ring, spikes and rags against the sky, with a fire by every other one. */
+    private static void pikes(ServerLevel l, BlockPos c, int n, double r, RandomSource rnd) {
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2 * (i + 0.5) / n;
+            BlockPos p = c.offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
+            if (l.getBlockState(p).isAir() && l.getBlockState(p.below()).isSolid()) {
+                Scrap.pike(l, p, 3 + rnd.nextInt(3), rnd);
+                BlockPos f = p.offset(p.getX() < c.getX() ? 1 : -1, 0, 0);
+                if (i % 2 == 0 && l.getBlockState(f).isAir()) {
+                    set(l, f, Scrap.drum(true));
+                }
+            }
+        }
+    }
+
     // =================================================================== the opening
     /** A shallow crater with a golem sunk to its chest, a supply barrel with what it takes, and a fire that smokes. */
     private static void buried(ServerLevel l, BlockPos c, RandomSource rnd) {
@@ -233,6 +249,7 @@ public final class Sites {
         set(l, c.above(15), Blocks.REDSTONE_BLOCK);
         set(l, c.above(16), Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true));
         set(l, c.above(17), Blocks.LIGHTNING_ROD);
+        pikes(l, c, 4, 6.4, rnd);
         box(l, c, 1);
         crate(l, c.offset(4, 0, 4), rnd, Salvage.crate(rnd, false));
         crate(l, c.offset(-4, 0, 4), rnd, List.of(new ItemStack(ModItems.REPAIR_KIT.get(), 2), new ItemStack(Items.REDSTONE, 12), new ItemStack(Items.COAL, 8)));
@@ -255,6 +272,8 @@ public final class Sites {
                 set(l, p, any(rnd, DecoBlocks.OIL_DRUMS.get("red").get(), DecoBlocks.OIL_DRUMS.get("blue").get(), DecoBlocks.TYRE_STACK.get(), Blocks.CAMPFIRE));
             }
         }
+        pikes(l, c, 7, 10, rnd);
+        Scrap.ribs(l, c.offset(-2, 0, 6), Direction.EAST, 3);
         box(l, c, 2);
         crate(l, c.offset(4, 0, -2), rnd, Salvage.crate(rnd, true));
         crate(l, c.offset(-4, 0, 3), rnd, List.of(new ItemStack(DecoBlocks.JERRY_CAN.get()), new ItemStack(ModItems.TYRE.get(), 6),
@@ -272,7 +291,7 @@ public final class Sites {
                         set(l, c.offset(dx, y, dz), (dx + 20) % 4 == 0 && (dz + 20) % 4 == 0 ? Blocks.SEA_LANTERN : any(rnd, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES));
                     } else if (wall && !(dz == 5 && Math.abs(dx) <= 1 && y < 3)) {
                         set(l, c.offset(dx, y, dz), y == 2 && Math.abs(dx) != 5 && dx % 2 == 0 ? ModBlocks.GARAGE_WINDOW.get()
-                                : any(rnd, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICKS, Blocks.CRACKED_DEEPSLATE_BRICKS));
+                                : rnd.nextInt(4) == 0 ? Scrap.plate(rnd).getBlock() : any(rnd, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICKS, Blocks.CRACKED_DEEPSLATE_BRICKS));
                     }
                 }
             }
@@ -285,6 +304,8 @@ public final class Sites {
         set(l, c.offset(-4, 0, 0), ModBlocks.FABRICATOR.get());
         set(l, c.offset(4, 0, 0), DecoBlocks.WORKBENCH.get());
         set(l, c.offset(4, 0, 1), Blocks.SMITHING_TABLE);
+        Scrap.skull(l, c.offset(0, 3, 6), Direction.SOUTH);
+        pikes(l, c, 4, 9, rnd);
         box(l, c, 3);
         crate(l, c.offset(-4, 0, 3), rnd, List.of(new ItemStack(com.xtrip.golemgarage.colossus.Colossus.LINK_CORE.get()), Salvage.brokenGolem(rnd, true), new ItemStack(ModItems.MODULE_CASING.get(), 3),
                 new ItemStack(ModItems.STEEL_INGOT.get(), 12), new ItemStack(Items.DIAMOND, 2)));
@@ -321,6 +342,7 @@ public final class Sites {
                 set(l, p, Blocks.SOUL_LANTERN);
             }
         }
+        pikes(l, c, 6, 10, rnd);
         box(l, c, 4);
         crate(l, c.offset(3, 0, 3), rnd, Salvage.crate(rnd, true));
         crate(l, c.offset(-3, 0, -3), rnd, List.of(new ItemStack(Items.GOLDEN_APPLE, 2), new ItemStack(ModItems.REPAIR_KIT.get(), 6),
@@ -339,8 +361,8 @@ public final class Sites {
                 for (int y = 0; y < 9; y++) {
                     if (wall && !(gate && y < 5)) {
                         boolean pillar = (dx + 28) % 7 == 0 && (dz + 28) % 7 == 0;
-                        set(l, c.offset(dx, y, dz), pillar ? Blocks.IRON_BLOCK : y == 6 && (dx + dz) % 3 != 0 ? Blocks.ORANGE_STAINED_GLASS
-                                : any(rnd, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS, Blocks.DEEPSLATE_BRICKS));
+                        set(l, c.offset(dx, y, dz), pillar ? Blocks.WAXED_EXPOSED_COPPER : y == 6 && (dx + dz) % 3 != 0 ? Blocks.ORANGE_STAINED_GLASS
+                                : rnd.nextInt(4) == 0 ? Scrap.plate(rnd).getBlock() : any(rnd, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS, Blocks.DEEPSLATE_BRICKS));
                     }
                 }
                 // Roof girders, open to the sky between them.
@@ -348,6 +370,17 @@ public final class Sites {
                     set(l, c.offset(dx, 9, dz), Blocks.DEEPSLATE_TILES);
                 }
             }
+        }
+        // Spikes of chain and iron along the walls, a skull over the gate.
+        for (int d = -r; d <= r; d += 4) {
+            for (BlockPos p : new BlockPos[]{c.offset(d, 9, -r), c.offset(d, 9, r), c.offset(-r, 9, d), c.offset(r, 9, d)}) {
+                set(l, p, Blocks.IRON_BARS);
+                set(l, p.above(), Blocks.LIGHTNING_ROD);
+            }
+        }
+        Scrap.skull(l, c.offset(0, 6, r + 1), Direction.SOUTH);
+        for (int s = -1; s <= 1; s += 2) {
+            Scrap.pike(l, c.offset(s * 4, 0, r + 1), 5, rnd);
         }
         // Molten channels under gratings, crossing in front of the presses.
         for (int d = -12; d <= 12; d++) {

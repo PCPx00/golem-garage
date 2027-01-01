@@ -143,7 +143,7 @@ public final class Config {
                 .define("companionsTeleport", true);
         RIVALS = b.comment("Rival garages drive up some mornings to trade, race and duel.")
                 .define("rivals", true);
-        RACEWAY_INVITES = b.comment("Rival garages sometimes challenge players to a race at the Badlands Raceway. Nobody goes unless they accept.")
+        RACEWAY_INVITES = b.comment("Rival garages sometimes challenge players to the Scrap Run, a race across the wasteland. Nobody goes unless they accept.")
                 .define("racewayInvites", true);
         RAIDS = b.comment("Raider convoys of rogue golems can attack players' bases at nightfall.")
                 .define("raids", true);

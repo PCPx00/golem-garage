@@ -106,8 +106,23 @@ public final class CarModel {
             case "camo" -> CarMesh.FINISH + 3;
             case "chrome" -> CarMesh.FINISH + 4;
             case "tiger" -> CarMesh.FINISH + 5;
-            default -> -1;
+            default -> tint(finish);
         };
+    }
+
+    /** Marks a paint number as a color rather than a pattern. */
+    public static final int COLOR = 0x1000000;
+
+    /** "#rrggbb" from the car lift's paint shop, or -1 for factory paint. */
+    private static int tint(String finish) {
+        if (finish.length() == 7 && finish.charAt(0) == '#') {
+            try {
+                return COLOR | Integer.parseInt(finish.substring(1), 16) & 0xFFFFFF;
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+        }
+        return -1;
     }
 
     public static void render(BlockRenderDispatcher blocks, PoseStack pose, MultiBufferSource buffers, int light,
@@ -143,18 +158,27 @@ public final class CarModel {
     private static void put(List<CarMesh.Quad> quads, VertexConsumer vc, PoseStack.Pose p, int light, int lit) {
         for (int n = 0; n < quads.size(); n++) {
             CarMesh.Quad q = quads.get(n);
-            int mat = q.mat() < 8 && paint >= 0 ? paint : q.mat();
-            boolean big = mat < 100;
-            float size = big ? 0.125f : 0.0625f;
-            float u0 = big ? mat % 8 * size : (mat - 100) % 16 * size, v0 = big ? mat / 8 * size : 0.5f + (mat - 100) / 16 * size;
-            int shade = Math.round(q.shade() * 255), c = 0xFF000000 | shade << 16 | shade << 8 | shade;
             int l = q.glow() != 0 && (lit >> q.glow() & 1) != 0 ? 0xF000F0 : light;
-            float[] x = q.p(), t = q.uv();
-            for (int i = 0; i < 4; i++) {
-                float u = Mth.clamp(t[i * 2], 0.002f, 0.998f), v = Mth.clamp(t[i * 2 + 1], 0.002f, 0.998f);
-                vc.addVertex(p, x[i * 3], x[i * 3 + 1], x[i * 3 + 2]).setColor(c).setUv(u0 + u * size, v0 + v * size)
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(l).setNormal(p, q.nx(), q.ny(), q.nz());
+            if (q.mat() < 8 && paint >= COLOR) {
+                // Bare, rusty metal first, then the color over it wherever the paint has held.
+                quad(q, CarMesh.METAL + (q.mat() & 1), 0xFFFFFF, vc, p, l);
+                quad(q, CarMesh.COAT + (q.mat() & 1), paint, vc, p, l);
+            } else {
+                quad(q, q.mat() < 8 && paint >= 0 ? paint : q.mat(), 0xFFFFFF, vc, p, l);
             }
+        }
+    }
+
+    private static void quad(CarMesh.Quad q, int mat, int color, VertexConsumer vc, PoseStack.Pose p, int light) {
+        boolean big = mat < 100;
+        float size = big ? 0.125f : 0.0625f;
+        float u0 = big ? mat % 8 * size : (mat - 100) % 16 * size, v0 = big ? mat / 8 * size : 0.5f + (mat - 100) / 16 * size;
+        int c = 0xFF000000 | Math.round((color >> 16 & 255) * q.shade()) << 16 | Math.round((color >> 8 & 255) * q.shade()) << 8 | Math.round((color & 255) * q.shade());
+        float[] x = q.p(), t = q.uv();
+        for (int i = 0; i < 4; i++) {
+            float u = Mth.clamp(t[i * 2], 0.002f, 0.998f), v = Mth.clamp(t[i * 2 + 1], 0.002f, 0.998f);
+            vc.addVertex(p, x[i * 3], x[i * 3 + 1], x[i * 3 + 2]).setColor(c).setUv(u0 + u * size, v0 + v * size)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, q.nx(), q.ny(), q.nz());
         }
     }
 

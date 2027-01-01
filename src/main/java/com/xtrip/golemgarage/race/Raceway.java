@@ -54,8 +54,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Trips to the Badlands Raceway. A rival crew sends a challenge; a player who accepts is taken there with their rig (or
- * a loaned one), races all three crews for two laps, and is brought back to where they were. Where that was, and the
+ * Trips to the wasteland race. A rival crew sends a challenge; a player who accepts is taken there with their rig (or
+ * a loaned one), races all three crews twice round, and is brought back to where they were. Where that was, and the
  * rig, are saved for the length of the trip, so a crash or a logout halfway doesn't lose either.
  */
 @EventBusSubscriber(modid = GolemGarage.MOD_ID)
@@ -98,7 +98,7 @@ public final class Raceway {
 
     private static net.minecraft.network.chat.MutableComponent button(String what, ChatFormatting color) {
         return Component.literal("[").append(Component.translatable("golemgarage.raceway." + what)).append("]").withStyle(Style.EMPTY.withColor(color).withBold(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/golemgarage raceway " + what))
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/golemgarage scraprun " + what))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("golemgarage.raceway." + what + ".tip"))));
     }
 
@@ -134,7 +134,7 @@ public final class Raceway {
             return false;
         }
         Trips trips = Trips.get(server);
-        int lane = 0;
+        int lane = RacewayTrack.FIRST;
         Set<Integer> taken = new HashSet<>();
         trips.all.values().forEach(t -> taken.add(t.lane));
         while (taken.contains(lane)) {
@@ -211,7 +211,6 @@ public final class Raceway {
             rig.finalizeSpawn(track, track.getCurrentDifficultyAt(rig.blockPosition()), MobSpawnType.EVENT, null);
             if (t.rig.isEmpty()) {
                 rig.setVariant(RigVariant.INTERCEPTOR);
-                rig.setFinish("hazard");
                 rig.setFuel(RigEntity.MAX_FUEL);
                 rig.addTag(LOANER);
             } else {

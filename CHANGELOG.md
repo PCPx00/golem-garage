@@ -2,6 +2,39 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.37.0
+
+### New: the Scrap Run
+- **The race is now an unofficial run across open wasteland.** There's no road. Follow the red smoke from flare to flare, any way
+  you like, twice round.
+- It's a new place to race in: dusty skies, flats and mesas, old wheel ruts, truck wrecks, junk heaps, burning drums, pikes, giant
+  ribcages, rock arches, a camp for the crowd, and a gate of scrap with a horned skull on it.
+- Rivals pick their way across it too, and there's far more room to overtake.
+- The loaner is a beaten-up Interceptor.
+- The command is `/golemgarage scraprun`. The old `raceway` one still works.
+
+### New: paint shop
+- **Every vehicle can be recolored in the Garage.** Put it on the car lift, press **Paint** and pick any color. It's free, and you
+  can go back to factory paint whenever you like.
+- The color wears like real paint, with rust and bare metal showing through. It stays on when you pack or park the rig.
+- Packed rigs show their paint in your inventory.
+
+### Changed: cars
+- **All four rigs look like they've been through it.** Faded paint, rust, dust, panels that don't match, and repairs on top of repairs.
+- **The Interceptor is black now**: sooty paint, rusted-out sills and the last of an old red stripe. Its body takes black dye instead of red.
+- Each one has its own extras: horned skulls, tusks, spikes, chains, bolted plates, roll cages, scaffolding, fuel drums, spare
+  tyres, pikes and torn flags.
+- Inside there's a skull for a gear knob, a patched dash, loose wires and bars on the windows.
+- Race numbers are painted on by hand.
+- Wheels throw up dust in the colour of the ground.
+
+### Changed: buildings
+- **All four garage styles are rougher.** Patched walls, spikes, chains, stakes, flags and a skull over the front. Each style also
+  has its own details, like a lookout and truck exhausts on the Wasteland garage and a scrap rampart on the Showroom.
+- Ruined garages are built out of scrap and timber, and scrapyards have pikes, burning drums and sometimes old bones. This goes
+  for newly explored land.
+- The places in the story got the same treatment.
+
 ## 0.36.0
 
 ### New: cars you really sit in

@@ -352,20 +352,21 @@ def car_lift():
         ], "Engines and Wheels"),
         text("Hold the pointer over a part to see its cost. Parts come from the supply row, chests within 6 blocks and "
              "your inventory. The " + B("x") + " takes a part off and gives it back.\n\n" + B("Put rig on lift")
-             + " brings in a rig you already have, to swap its parts, bolt on gadgets or paint it. " + B("Roll it out")
+             + " brings in a rig you already have, to swap its parts, bolt on gadgets or paint it. " + B("Paint") + " has every color for free, for any rig. " + B("Roll it out")
              + " sends it through the door, and " + B("Park it") + " keeps up to three inside.", "Working On It"),
     ])
 
 
 def raceway():
-    return entry("raceway", "The Badlands Raceway", MODID + ":race_cup", [
-        text("Some mornings a rival crew dares you to race at the " + B("Badlands Raceway") + ", a track in a world of its "
-             "own. Click " + B("Race") + " in the chat to go, or " + B("No thanks") + ". You can also go from a rival "
-             "garage's boss or a Race Board.\n\nYour rig comes along if it's within 16 blocks. If not, you get a loaner.",
-             "The Invitation"),
-        text("It's two laps against all three crews. Hold jump for nitro if your rig has it. Nobody gets hurt there.\n\nFirst place "
-             "takes 16 emeralds and a " + B("Race Cup") + ", second 6 and third 2, once a day. Afterwards you and your rig "
-             "go back to where you were. " + B("/golemgarage raceway leave") + " takes you home early.", "Race Day"),
+    return entry("raceway", "The Scrap Run", MODID + ":race_cup", [
+        text("Some mornings a rival crew dares you to join the " + B("Scrap Run") + ", an unofficial race across a "
+             "wasteland in a world of its own. Click " + B("Race") + " in the chat to go, or " + B("No thanks") + ". You "
+             "can also go from a rival garage's boss or a Race Board.\n\nYour rig comes along if it's within 16 blocks. "
+             "If not, you get a loaner.", "The Dare"),
+        text("There's no road. Follow the red smoke from flare to flare, any way you like, twice round against all three "
+             "crews. Nobody gets hurt there.\n\nFirst place takes 16 emeralds and a " + B("Race Cup") + ", second 6 and "
+             "third 2, once a day. Then you go back to where you were. " + B("/golemgarage scraprun leave") + " takes you "
+             "home early.", "Out There"),
     ])
 
 

@@ -655,6 +655,31 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         }
     }
 
+    /** Loose ground gets thrown up behind the wheels, in the ground's own colour. */
+    private void plume(double speed, Vec3 back, Vec3 side) {
+        if (speed < 0.18 || !onGround()) {
+            return;
+        }
+        BlockPos under = getOnPos();
+        var s = level().getBlockState(under);
+        if (!s.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL) && !s.is(net.minecraft.tags.BlockTags.TERRACOTTA) || s.is(net.minecraft.tags.BlockTags.SNOW)) {
+            return;
+        }
+        int c = s.getMapColor(level(), under).col;
+        if (s.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)) {
+            c = 0x8A6A48;
+        }
+        // Dust is paler than what it came from.
+        var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.35f + 0.65f * (c >> 16 & 255) / 255f, 0.3f + 0.65f * (c >> 8 & 255) / 255f,
+                0.24f + 0.65f * (c & 255) / 255f), 3.4f);
+        for (int k = -1; k <= 1; k += 2) {
+            for (int n = speed > 0.45 ? 2 : 1; n > 0; n--) {
+                level().addParticle(dust, getX() + back.x * 1.1 + side.x * k * 1.4 + (random.nextDouble() - 0.5) * 0.9, getY() + 0.2 + random.nextDouble() * 0.7,
+                        getZ() + back.z * 1.1 + side.z * k * 1.4 + (random.nextDouble() - 0.5) * 0.9, 0, 0.05, 0);
+            }
+        }
+    }
+
     private void clientEffects(double speed) {
         if (!engineOn()) {
             return;
@@ -675,6 +700,7 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
             }
             return;
         }
+        plume(speed, back, side);
         if (boosting()) {
             for (int k = -1; k <= 1; k += 2) {
                 level().addParticle(ParticleTypes.SOUL_FIRE_FLAME, getX() + back.x * 1.4 + side.x * k * 0.5, getY() + 0.4,

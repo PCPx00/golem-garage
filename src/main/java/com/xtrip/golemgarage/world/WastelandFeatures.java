@@ -92,10 +92,6 @@ public final class WastelandFeatures {
 
     // =================================================================== scrapyard
     static final class Scrapyard extends Feature<NoneFeatureConfiguration> {
-        private static final Block[] JUNK = {Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.IRON_BARS,
-                Blocks.WEATHERED_COPPER, Blocks.EXPOSED_CUT_COPPER, Blocks.OXIDIZED_CUT_COPPER, Blocks.SMOOTH_BASALT,
-                Blocks.POLISHED_BLACKSTONE, Blocks.CHAIN, Blocks.GRAVEL, Blocks.COARSE_DIRT, Blocks.IRON_BLOCK};
-
         Scrapyard(com.mojang.serialization.Codec<NoneFeatureConfiguration> codec) {
             super(codec);
         }
@@ -147,13 +143,15 @@ public final class WastelandFeatures {
                         }
                         int height = Math.max(0, r + 1 - Math.abs(dx) - Math.abs(dz) + rnd.nextInt(2) - 1);
                         for (int k = 0; k < height; k++) {
-                            Block b = JUNK[rnd.nextInt(rnd.nextInt(10) == 0 ? JUNK.length : JUNK.length - 1)];
-                            level.setBlock(new BlockPos(hx + dx, y + k, hz + dz), b.defaultBlockState(), 2);
+                            int pick = rnd.nextInt(14);
+                            BlockState b = pick == 0 ? Scrap.tyres(4) : pick == 1 ? Scrap.drum(false) : pick < 4 ? Blocks.IRON_BARS.defaultBlockState()
+                                    : pick == 4 ? Blocks.IRON_BLOCK.defaultBlockState() : Scrap.plate(rnd);
+                            level.setBlock(new BlockPos(hx + dx, y + k, hz + dz), b, 2);
                         }
                     }
                 }
             }
-            // A battered anvil, a cobweb or two and a tyre stack (black wool).
+            // A battered anvil, a cobweb or two and a stack of tyres.
             BlockPos anvil = surface(level, o.offset(rnd.nextInt(9) - 4, 0, rnd.nextInt(9) - 4));
             if (anvil != null) {
                 level.setBlock(anvil, Blocks.DAMAGED_ANVIL.defaultBlockState()
@@ -161,14 +159,30 @@ public final class WastelandFeatures {
             }
             BlockPos tyres = surface(level, o.offset(rnd.nextInt(9) - 4, 0, rnd.nextInt(9) - 4));
             if (tyres != null) {
-                for (int k = 0; k < 2 + rnd.nextInt(2); k++) {
-                    level.setBlock(tyres.above(k), Blocks.BLACK_WOOL.defaultBlockState(), 2);
-                }
+                level.setBlock(tyres, Scrap.tyres(2 + rnd.nextInt(3)), 2);
             }
             for (int k = 0; k < 2; k++) {
                 BlockPos web = surface(level, o.offset(rnd.nextInt(11) - 5, 0, rnd.nextInt(11) - 5));
                 if (web != null) {
                     level.setBlock(web, Blocks.COBWEB.defaultBlockState(), 2);
+                }
+            }
+            // A fire still going, pikes to warn people off, and sometimes the bones of whatever didn't listen.
+            BlockPos fire = surface(level, o.offset(rnd.nextInt(7) - 3, 0, rnd.nextInt(7) - 3));
+            if (fire != null) {
+                level.setBlock(fire, Scrap.drum(true), 2);
+            }
+            for (int k = 0; k < 3; k++) {
+                double at = Math.PI * 2 * (k + rnd.nextDouble() * 0.6) / 3;
+                BlockPos pike = surface(level, o.offset((int) Math.round(Math.cos(at) * 7), 0, (int) Math.round(Math.sin(at) * 7)));
+                if (pike != null) {
+                    Scrap.pike(level, pike, 3 + rnd.nextInt(3), rnd);
+                }
+            }
+            if (rnd.nextInt(3) == 0) {
+                BlockPos bones = surface(level, o.offset(rnd.nextInt(5) - 2, 0, rnd.nextInt(5) - 2));
+                if (bones != null) {
+                    Scrap.ribs(level, bones, Direction.Plane.HORIZONTAL.getRandomDirection(rnd), 3);
                 }
             }
             // The salvage crate.
@@ -240,16 +254,17 @@ public final class WastelandFeatures {
                         boolean roof = dy == 4;
                         BlockState s;
                         if (floor) {
-                            s = (rnd.nextInt(4) == 0 ? Blocks.CRACKED_STONE_BRICKS : Blocks.SMOOTH_STONE).defaultBlockState();
+                            s = (rnd.nextInt(4) == 0 ? Blocks.CRACKED_STONE_BRICKS : rnd.nextInt(5) == 0 ? Blocks.PACKED_MUD : Blocks.SMOOTH_STONE).defaultBlockState();
                         } else if (edge || roof) {
                             // Ruined: the higher up, the more is missing.
                             int missing = roof ? 45 : dy * 12;
                             if (rnd.nextInt(100) < missing) {
                                 s = Blocks.AIR.defaultBlockState();
                             } else {
-                                int r = rnd.nextInt(10);
-                                s = (r < 4 ? Blocks.STONE_BRICKS : r < 7 ? Blocks.CRACKED_STONE_BRICKS : Blocks.MOSSY_STONE_BRICKS)
-                                        .defaultBlockState();
+                                // Corner posts of timber, a stone footing, and whatever plate could be found above it.
+                                boolean corner = (dx == 0 || dx == 6) && (dz == 0 || dz == 6);
+                                s = corner ? Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState() : dy == 0 && rnd.nextInt(3) > 0
+                                        ? (rnd.nextBoolean() ? Blocks.STONE_BRICKS : Blocks.CRACKED_STONE_BRICKS).defaultBlockState() : Scrap.plate(rnd);
                             }
                         } else {
                             s = Blocks.AIR.defaultBlockState();
@@ -282,6 +297,21 @@ public final class WastelandFeatures {
                         .setValue(GarageDoorBlock.FACING, facing).setValue(GarageDoorBlock.OPEN, false), 2);
             }
             level.setBlock(door.above(2), Blocks.AIR.defaultBlockState(), 2);
+            // Over the door a skull; outside it pikes, drums and tyres, and a mast still standing on one corner.
+            Scrap.skull(level, door.relative(facing).above(3), facing);
+            for (int k = -1; k <= 1; k += 2) {
+                BlockPos side = surface(level, door.relative(facing, 2).relative(facing.getClockWise(), k * 2));
+                if (side != null) {
+                    Scrap.pike(level, side, 4, rnd);
+                }
+                BlockPos junk = surface(level, door.relative(facing).relative(facing.getClockWise(), k * 3));
+                if (junk != null) {
+                    level.setBlock(junk, k < 0 ? Scrap.drum(rnd.nextBoolean()) : Scrap.tyres(3), 2);
+                }
+            }
+            BlockPos mast = center.relative(facing.getOpposite(), 3).relative(facing.getClockWise(), 3).above(4);
+            level.setBlock(mast, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), 2);
+            Scrap.pike(level, mast.above(), 3, rnd);
             // Cobwebs, a work table and the crate with a broken golem in it.
             for (int k = 0; k < 3; k++) {
                 BlockPos web = center.offset(rnd.nextInt(5) - 2, 1 + rnd.nextInt(3), rnd.nextInt(5) - 2);

@@ -65,16 +65,20 @@ final class CarShapes {
     }
 
     static CarMesh body(RigVariant v, CarEngine e) {
-        return once("body" + v + e, () -> switch (v) {
+        return once("body" + v + e, () -> CarScrap.dress(switch (v) {
             case INTERCEPTOR -> interceptor(e);
             case JUGGERNAUT -> juggernaut();
             case SKIMMER -> skimmer();
             default -> warRig(e);
-        });
+        }, v));
     }
 
     static CarMesh cabin(RigVariant v) {
-        return once("cabin" + v, () -> cabin(new CarMesh(), v));
+        return once("cabin" + v, () -> {
+            CarMesh m = cabin(new CarMesh(), v);
+            CarScrap.cabin(m, v, plan(v));
+            return m;
+        });
     }
 
     // =================================================================== inside
@@ -438,7 +442,7 @@ final class CarShapes {
             seam(m, -0.44f, 0.19f, 0.57f, 0.551f);
             seam(m, 0.34f, 0.19f, 0.57f, 0.551f);
             m.box(CHROME, -0.39f, 0.49f, 0.55f, -0.3f, 0.51f, 0.57f);
-            m.faceZ(NUMBER, 0.564f, 1, -0.16f, 0.14f, 0.2f, 0.42f);
+            m.faceZ(NUMBER, 0.564f, 1, 0.05f, 0.33f, 0.22f, 0.5f);
             arch(m, p.front, RED, 0.49f, 0.655f, 0.035f);
             arch(m, p.rear, RED, 0.51f, 0.73f, 0.045f);
             // Four pipes out of each flank into a side exhaust.
@@ -503,11 +507,9 @@ final class CarShapes {
             for (int k = 0; k < 5; k++) {
                 seam(m, -0.8f + k * 0.42f, 0.35f, 0.53f, 0.836f);
             }
-            // Boxes and a shovel along the sponson.
+            // Boxes along the sponson.
             m.box(DIAMOND, -1.2f, 0.66f, 0.56f, -0.84f, 0.8f, 0.8f);
             m.box(JERRY, -0.78f, 0.66f, 0.6f, -0.66f, 0.84f, 0.78f);
-            m.slab(WOOD, -0.56f, 0.685f, 0.0f, 0.685f, 0.022f, 0.68f, 0.702f);
-            m.box(STEEL, 0f, 0.67f, 0.64f, 0.1f, 0.695f, 0.74f);
             m.box(RUBBER, -0.5f, 0.66f, 0.77f, 0.9f, 0.7f, 0.81f);
             // Lamps in cages, tow hooks.
             m.tube(STEEL, STEEL, 0, 1.24f, 1.33f, 0.76f, 0.4f, 0.066f, 10);
@@ -564,6 +566,7 @@ final class CarShapes {
                 }
             });
             m.tube(RUBBER, RUBBER, 1, 0.5f, 1.2f, -0.36f, -0.16f, 0.006f, 4);
+            CarScrap.turret(m);
             return m;
         });
     }

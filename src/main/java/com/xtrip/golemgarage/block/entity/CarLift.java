@@ -184,7 +184,7 @@ public final class CarLift {
             }
             case BODY -> switch (v) {
                 case WAR_RIG -> List.of(need(Tags.Items.INGOTS_IRON, 6), need(ModItems.SCRAP.get(), 6));
-                case INTERCEPTOR -> List.of(need(Tags.Items.INGOTS_IRON, 8), need(Items.GLASS_PANE, 4), need(Tags.Items.DYES_RED, 2));
+                case INTERCEPTOR -> List.of(need(Tags.Items.INGOTS_IRON, 8), need(Items.GLASS_PANE, 4), need(Tags.Items.DYES_BLACK, 2));
                 case JUGGERNAUT -> List.of(need(Tags.Items.INGOTS_IRON, 20), need(ModItems.SCRAP.get(), 12), need(Items.IRON_BARS, 4));
                 case SKIMMER -> List.of(need(Tags.Items.INGOTS_IRON, 6), need(net.minecraft.tags.ItemTags.PLANKS, 8), need(Items.IRON_BARS, 6));
             };
@@ -423,6 +423,21 @@ public final class CarLift {
             clank(SoundEvents.FIRE_EXTINGUISH, 1.6f);
             changed();
         }
+    }
+
+    /** Any color at all, for nothing. */
+    public void tint(ServerPlayer p, int rgb) {
+        String color = String.format(java.util.Locale.ROOT, "#%06x", rgb & 0xFFFFFF);
+        if (!installed || color.equals(finish)) {
+            return;
+        }
+        if (!body) {
+            tell(p, Component.translatable("golemgarage.car.first.body"), ChatFormatting.RED);
+            return;
+        }
+        finish = color;
+        clank(SoundEvents.FIRE_EXTINGUISH, 1.6f);
+        changed();
     }
 
     // =================================================================== in and out

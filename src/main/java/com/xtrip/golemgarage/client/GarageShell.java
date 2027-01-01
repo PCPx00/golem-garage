@@ -21,7 +21,8 @@ import java.util.List;
 final class GarageShell {
     static final int IRON = 96, RUSTED = 97, CLAD = 98, LED = 99, CONCRETE = 100, FORMED = 101, BARN_RED = 102, WHITE = 103,
             SHINGLE = 104, STONE = 105, AWNING = 106, SANDBAG = 107, LOUVRE = 108, BULB = 109, PLANK = 110, DARK = 111,
-            PANE = 112, ROLLER = 113, HAZARD = 114, POST = 115, CONTROL = 116, CAMO = 117, GRAPHITE = 118, BRASS = 119;
+            PANE = 112, ROLLER = 113, HAZARD = 114, POST = 115, CONTROL = 116, CAMO = 117, GRAPHITE = 118, BRASS = 119,
+            BONE = 120, RAG = 121, HIDE = 122, PATCH = 123;
     static final int FRONT = 0, BACK = 1, LEFT = 2, RIGHT = 3;
     private static final int GLOW = 0xF000F0;
 
@@ -80,6 +81,254 @@ final class GarageShell {
             case BUNKER -> bunker();
             case BARN -> barn();
             default -> wasteland();
+        }
+        rough();
+    }
+
+    // =================================================================== what's been nailed on since
+    /** A number from 0 to 1 that's always the same for the same place. */
+    private static float chance(int a, int b) {
+        int k = (a + 1) * 73856093 ^ (b + 1) * 19349663 ^ 0x5bd1e995;
+        k ^= k >>> 13;
+        k *= 0x5bd1e995;
+        k ^= k >>> 15;
+        return (k & 1023) / 1023f;
+    }
+
+    /** Every style gets the same treatment out here: patches, spikes, chains, rags and bones. */
+    private void rough() {
+        int[] sheets = {PATCH, RUSTED, IRON, PATCH, HIDE};
+        for (int side = 0; side < 4; side++) {
+            int n = cells(side), own = style.ordinal() * 31;
+            float half = half(side);
+            // Sheets nailed over the walls, none of them level.
+            for (int i = 0; i < n; i++) {
+                for (int y = 0; y < h; y += 2) {
+                    // The sign hangs by the controller: keep it readable.
+                    boolean sign = side == FRONT && y < 4 && Math.abs(i + 0.5f - n / 2f - room.entry()) < 2.2f;
+                    if (sign || chance(i * 5 + side + own, y * 3 + 1) < 0.42f || !solid(side, i, i, y, Math.min(h - 1, y + 1))) {
+                        continue;
+                    }
+                    float u = i + 0.5f - n / 2f, tilt = (chance(i, y + side * 7) - 0.5f) * 0.22f, tall = 0.55f + 0.6f * chance(side + 3, i * 3 + y);
+                    float v = y + 0.45f + 0.5f * chance(i + 11, y + side), out = 0.028f + 0.02f * chance(y, i);
+                    int tile = sheets[(int) (chance(side * 9 + y + own, i) * 4.99f)];
+                    brace(side, u - 0.43f, v - tilt, u + 0.43f, v + tilt, tall, out, tile);
+                    for (int k = -1; k <= 1; k += 2) {
+                        slab(side, u + k * 0.36f - 0.03f, v + tall * 0.36f + k * tilt * 0.8f - 0.03f, u + k * 0.36f + 0.03f, v + tall * 0.36f + k * tilt * 0.8f + 0.03f, out, out + 0.025f, DARK);
+                    }
+                }
+            }
+            // Stakes leaning out from the corners.
+            for (int k = -1; k <= 1; k += 2) {
+                for (int j = 0; j < 3; j++) {
+                    float u = k * (half - 0.15f - j * 0.34f);
+                    int cell = (int) Math.floor(u + n / 2f);
+                    if (cell >= 0 && cell < n && room.at(side, cell, 0) != 0) {
+                        continue;
+                    }
+                    float up = 1.35f - j * 0.22f + 0.2f * chance(side * 3 + j, k + 5);
+                    spar(onWall(side, u, 0, 0.1f), onWall(side, u + k * 0.1f, up, 0.62f - j * 0.05f), 0.055f, 0.006f, j == 1 ? POST : PLANK);
+                }
+            }
+        }
+        float c = Mth.clamp(room.entry(), -a + 1.2f, a - 1.2f), cy = Math.min(h - 0.9f, 3f);
+        switch (style) {
+            case SHOWROOM -> {
+                crown(top + 0.58f, 0.46f, 1.1f, RUSTED);
+                skull(Mth.clamp(room.entry(), -a + 0.2f + Math.min(a - 0.2f, 3.2f), a - 0.2f - Math.min(a - 0.2f, 3.2f)), Math.min(h - 0.9f, 3.3f) + 0.85f, -1.78f, 1f);
+                for (int s = -1; s <= 1; s += 2) {
+                    mast(s * (a + 0.2f), top + 0.5f, -0.2f, 2.3f, RAG, s);
+                    chain(new Vector3f(s * (a + 0.44f), top + 0.1f, 0.3f), new Vector3f(s * (a + 0.44f), top + 0.1f, len / 2), 0.5f);
+                    chain(new Vector3f(s * (a + 0.44f), top + 0.1f, len / 2), new Vector3f(s * (a + 0.44f), top + 0.1f, len - 0.3f), 0.5f);
+                }
+                peak = Math.max(peak, top + 2.9f);
+            }
+            case BUNKER -> {
+                skull(c, cy + 0.62f, -0.84f, 1.1f);
+                for (int s = -1; s <= 1; s += 2) {
+                    mast(s * (a + 0.1f), top + 0.7f, len - 0.2f, 2.4f, s < 0 ? RAG : HIDE, s);
+                    chain(new Vector3f(c + s * 1.84f, cy + 0.05f, -0.8f), new Vector3f(c, cy + 0.05f, -0.8f), 0.3f);
+                }
+                spikes(top + 0.15f, 0.33f, 1.3f);
+                peak = Math.max(peak, top + 3.2f);
+            }
+            case BARN -> {
+                if (!room.roofRoom()) {
+                    break;
+                }
+                float ry = top + a * 0.8f;
+                skull(0, ry + 0.34f, -0.82f, 1.15f);
+                for (float z = 0.1f; z < len; z += 0.9f) {
+                    spar(new Vector3f(0, ry + 0.1f, z), new Vector3f(0, ry + 0.55f + 0.2f * chance((int) (z * 10), 3), z + 0.08f), 0.05f, 0.005f, POST);
+                }
+                for (int s = -1; s <= 1; s += 2) {
+                    mast(s * (a + 0.28f), h * 0.5f, -0.2f, h * 0.5f + 2.2f, s < 0 ? HIDE : RAG, s);
+                    // Sheets over the holes in the roof.
+                    float x0 = s * (a + 0.3f), y0 = top, x1 = s * a * 0.76f, y1 = top + a * 0.38f;
+                    plane(x0, y0 + 0.16f, x1, y1 + 0.16f, len * (s < 0 ? 0.2f : 0.55f), len * (s < 0 ? 0.2f : 0.55f) + 1.7f, 0.05f, s < 0 ? RUSTED : IRON);
+                }
+            }
+            default -> {
+                float hi = top + 1.35f;
+                if (!room.roofRoom()) {
+                    spikes(top, 0.2f, 0.9f);
+                    skull(c, top + 0.1f, -0.3f, 1.1f);
+                    break;
+                }
+                skull(c, hi + 0.5f, -0.78f, 1.5f);
+                for (float x = -a - 0.3f; x <= a + 0.3f; x += 0.55f) {
+                    if (Math.abs(x - c) > 0.9f) {
+                        spar(new Vector3f(x, hi + 0.02f, -0.5f), new Vector3f(x + 0.05f, hi + 0.5f + 0.25f * chance((int) (x * 20), 8), -0.72f), 0.045f, 0.004f, POST);
+                    }
+                }
+                nest(-a * 0.52f, top + 0.5f, len * 0.68f);
+                for (int s = -1; s <= 1; s += 2) {
+                    mast(s * (a + 0.28f), h * 0.4f, -0.28f, h * 0.6f + 3.6f, s < 0 ? RAG : HIDE, s);
+                }
+                stacks();
+            }
+        }
+        // Chain slung along the front, off the eaves.
+        if (style != GarageStyle.SHOWROOM) {
+            float y = h + 0.55f;
+            for (float x = -a + 0.3f; x + 1.4f < a; x += 1.5f) {
+                chain(new Vector3f(x, y, -0.2f), new Vector3f(x + 1.4f, y, -0.2f), 0.28f + 0.12f * chance((int) (x * 10), 2));
+            }
+        }
+    }
+
+    /** Spikes pointing out and up all the way round, every so often. */
+    private void spikes(float y, float out, float step) {
+        for (int side = 0; side < 4; side++) {
+            float half = half(side);
+            int n = Math.max(2, Math.round(half * 2 / step));
+            for (int i = 0; i <= n; i++) {
+                float u = -half + half * 2 * i / n;
+                spar(onWall(side, u, y, out), onWall(side, u, y + 0.34f, out + 0.5f), 0.05f, 0.004f, POST);
+            }
+        }
+    }
+
+    /** Ragged sheets standing along the top of a wall, with spikes between them. */
+    private void crown(float y, float out, float step, int tile) {
+        for (int side = 0; side < 4; side++) {
+            float half = half(side) + out - 0.1f;
+            int n = Math.max(2, Math.round(half * 2 / step));
+            float w = half * 2 / n;
+            for (int i = 0; i < n; i++) {
+                float u = -half + w * i, tall = 0.25f + 0.55f * chance(i * 3, side + 2);
+                slab(side, u + 0.04f, y - 0.05f, u + w - 0.04f, y + tall, out - 0.1f, out - 0.04f, i % 3 == 0 ? PATCH : i % 3 == 1 ? tile : IRON);
+                spar(onWall(side, u, y, out - 0.12f), onWall(side, u, y + 0.95f, out - 0.02f), 0.045f, 0.004f, POST);
+            }
+        }
+    }
+
+    /** A pole with a rag streaming from it. side is which way the rag blows. */
+    private void mast(float x, float y, float z, float tall, int rag, int side) {
+        spar(new Vector3f(x, y, z), new Vector3f(x, y + tall, z), 0.045f, 0.035f, PLANK);
+        spar(new Vector3f(x, y + tall, z), new Vector3f(x, y + tall + 0.4f, z), 0.05f, 0.004f, DARK);
+        box(x - 0.07f, y + tall - 0.12f, z - 0.07f, x + 0.07f, y + tall - 0.04f, z + 0.07f, HIDE, HIDE);
+        float[] l = {0.9f, 1.15f, 0.95f, 1.25f, 0.8f, 1.0f, 0.45f};
+        for (int k = 0; k < l.length; k++) {
+            float y1 = y + tall - 0.16f - k * 0.13f, x1 = x + side * l[k], o = (k % 2) * 0.012f;
+            box(Math.min(x + side * 0.03f, x1), y1 - 0.13f, z - 0.012f + o, Math.max(x + side * 0.03f, x1), y1, z + 0.012f + o, rag, rag);
+        }
+        peak = Math.max(peak, y + tall + 0.4f);
+    }
+
+    /** A lookout on the roof: four crooked legs, a floor of planks, a rail and a scrap of shade. */
+    private void nest(float x, float y, float z) {
+        float f = y + 1.7f;
+        for (int i = -1; i <= 1; i += 2) {
+            for (int j = -1; j <= 1; j += 2) {
+                spar(new Vector3f(x + i * 0.72f, y - 0.1f, z + j * 0.72f), new Vector3f(x + i * 0.58f, f + 1.75f + (i < 0 ? 0.25f : 0), z + j * 0.58f), 0.06f, 0.05f, PLANK);
+            }
+            spar(new Vector3f(x + i * 0.7f, y + 0.2f, z - 0.68f), new Vector3f(x + i * 0.62f, f - 0.1f, z + 0.62f), 0.035f, 0.035f, POST);
+            spar(new Vector3f(x - 0.66f, f + 0.55f, z + i * 0.66f), new Vector3f(x + 0.66f, f + 0.6f, z + i * 0.66f), 0.035f, 0.035f, POST);
+            spar(new Vector3f(x + i * 0.66f, f + 0.58f, z - 0.66f), new Vector3f(x + i * 0.66f, f + 0.52f, z + 0.66f), 0.035f, 0.035f, POST);
+        }
+        box(x - 0.78f, f, z - 0.78f, x + 0.78f, f + 0.09f, z + 0.78f, PLANK, PLANK);
+        box(x - 0.7f, f + 0.1f, z - 0.7f, x + 0.1f, f + 0.62f, z - 0.64f, RUSTED, RUSTED);
+        box(x - 0.72f, f + 0.12f, z - 0.2f, x - 0.66f, f + 0.7f, z + 0.6f, PATCH, PATCH);
+        sheet(new Vector3f(x - 0.85f, f + 2.02f, z - 0.85f), new Vector3f(x - 0.85f, f + 2.0f, z + 0.85f), new Vector3f(x + 0.85f, f + 1.74f, z + 0.85f),
+                new Vector3f(x + 0.85f, f + 1.76f, z - 0.85f), 0.04f, HIDE);
+        glow = true;
+        box(x - 0.1f, f + 1.5f, z - 0.1f, x + 0.1f, f + 1.68f, z + 0.1f, BULB, BULB);
+        glow = false;
+        peak = Math.max(peak, f + 2.1f);
+    }
+
+    /** Two great exhausts off some dead truck, running up the right-hand wall. */
+    private void stacks() {
+        for (int k = 0; k < 2; k++) {
+            float z = len * 0.3f + k * 0.42f, x = a + 0.24f, t = top + 1.9f + k * 0.35f;
+            spar(new Vector3f(x, h * 0.45f, z), new Vector3f(x, t, z), 0.12f, 0.12f, RUSTED);
+            spar(new Vector3f(x, t - 0.06f, z), new Vector3f(x + 0.16f, t + 0.42f, z), 0.13f, 0.16f, POST);
+            spar(new Vector3f(a - 0.05f, h * 0.45f + 0.1f, z), new Vector3f(x + 0.02f, h * 0.45f + 0.1f, z), 0.1f, 0.1f, POST);
+            for (float y = h * 0.7f; y < t; y += 1.1f) {
+                box(x - 0.16f, y, z - 0.16f, x + 0.16f, y + 0.07f, z + 0.16f, DARK, DARK);
+            }
+        }
+    }
+
+    /** Links hanging between two points. */
+    private void chain(Vector3f p, Vector3f q, float sag) {
+        int n = Math.max(4, Math.round((p.distance(q) + sag) / 0.13f));
+        for (int i = 0; i <= n; i++) {
+            float t = i / (float) n;
+            Vector3f c = new Vector3f(p).lerp(q, t).sub(0, sag * 4 * t * (1 - t), 0);
+            float r = i % 2 == 0 ? 0.045f : 0.018f, v = i % 2 == 0 ? 0.018f : 0.045f;
+            box(c.x - 0.045f, c.y - v, c.z - r, c.x + 0.045f, c.y + v, c.z + r, POST, POST);
+        }
+    }
+
+    /** The horned skull of some great beast over the way in, its crown at y, looking out of the front. */
+    private void skull(float x, float y, float z, float s) {
+        box(x - 0.2f * s, y - 0.2f * s, z - 0.12f * s, x + 0.2f * s, y, z + 0.1f * s, BONE, BONE);
+        box(x - 0.15f * s, y - 0.34f * s, z - 0.14f * s, x + 0.15f * s, y - 0.2f * s, z + 0.08f * s, BONE, BONE);
+        box(x - 0.1f * s, y - 0.56f * s, z - 0.18f * s, x + 0.1f * s, y - 0.34f * s, z + 0.04f * s, BONE, BONE);
+        for (int k = -1; k <= 1; k += 2) {
+            float e = x + k * 0.1f * s, q = x + k * 0.045f * s;
+            box(e - 0.05f * s, y - 0.28f * s, z - 0.146f * s, e + 0.05f * s, y - 0.16f * s, z - 0.05f * s, DARK, DARK);
+            box(q - 0.02f * s, y - 0.5f * s, z - 0.186f * s, q + 0.02f * s, y - 0.44f * s, z - 0.1f * s, DARK, DARK);
+            float[][] h = {{0.18f, -0.08f, 0, 0.075f}, {0.42f, -0.1f, -0.02f, 0.065f}, {0.62f, -0.02f, -0.07f, 0.05f}, {0.74f, 0.16f, -0.14f, 0.032f}, {0.76f, 0.36f, -0.2f, 0.004f}};
+            for (int i = 0; i + 1 < h.length; i++) {
+                spar(new Vector3f(x + k * h[i][0] * s, y + h[i][1] * s, z + h[i][2] * s), new Vector3f(x + k * h[i + 1][0] * s, y + h[i + 1][1] * s, z + h[i + 1][2] * s),
+                        h[i][3] * s, h[i + 1][3] * s, BONE);
+            }
+        }
+        peak = Math.max(peak, y + 0.4f * s);
+    }
+
+    /** A square beam or spike between any two points, r0 thick (half) at the first and r1 at the second. */
+    private void spar(Vector3f p, Vector3f q, float r0, float r1, int tile) {
+        Vector3f dir = new Vector3f(q).sub(p);
+        float l = dir.length();
+        if (l < 1e-4f) {
+            return;
+        }
+        dir.div(l);
+        Vector3f side = Math.abs(dir.y) > 0.9f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0).cross(dir).normalize();
+        Vector3f up = new Vector3f(dir).cross(side).normalize();
+        side = new Vector3f(up).cross(dir).normalize();
+        Vector3f[] e = {new Vector3f(side).add(up), new Vector3f(up).sub(side), new Vector3f(side).add(up).negate(), new Vector3f(side).sub(up)};
+        int k = Math.max(1, Mth.ceil(l - 1e-3f));
+        for (int i = 0; i < k; i++) {
+            float t0 = i / (float) k, t1 = (i + 1) / (float) k, a0 = Mth.lerp(t0, r0, r1), a1 = Mth.lerp(t1, r0, r1);
+            Vector3f c0 = new Vector3f(p).lerp(q, t0), c1 = new Vector3f(p).lerp(q, t1);
+            for (int f = 0; f < 4; f++) {
+                Vector3f x = e[f], y = e[(f + 1) % 4];
+                add(at(c0, x, a0, y, 0), at(c0, y, a0, x, 0), at(c1, y, a1, x, 0), at(c1, x, a1, y, 0),
+                        new float[]{0, 0, a0 * 2, 0, a1 * 2, l / k, 0, l / k}, new Vector3f(x).add(y).normalize(), tile);
+            }
+        }
+        for (int end = 0; end < 2; end++) {
+            float w = end == 0 ? r0 : r1;
+            if (w > 0.01f) {
+                Vector3f c = end == 0 ? p : q;
+                add(at(c, e[0], w, e[1], 0), at(c, e[1], w, e[0], 0), at(c, e[2], w, e[0], 0), at(c, e[3], w, e[0], 0),
+                        new float[]{0, 0, w * 2, 0, w * 2, w * 2, 0, w * 2}, end == 0 ? new Vector3f(dir).negate() : dir, tile);
+            }
         }
     }
 

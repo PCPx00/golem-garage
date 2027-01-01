@@ -1,6 +1,6 @@
 # Golem Garage: Player Guide
 
-Version 0.36.0 for Minecraft 1.21.1 (NeoForge). By xTrip.
+Version 0.37.0 for Minecraft 1.21.1 (NeoForge). By xTrip.
 
 Build golems from parts. Every golem has five slots (head, torso, arms, legs and core), and every
 part is a **shape** made from a **material**. Iron arms look like iron and gold legs look like gold, and each
@@ -595,7 +595,8 @@ A finished Garage at least 5 x 5 inside can hold cars. Right-click the controlle
 3. Roll it out through the door, or park it. Up to three stay inside.
 
 Engines are stock, V8 (faster, thirstier) or nitro (fastest, thirstiest). Wheels are stock, slicks (quicker), off-road (climbs higher
-steps) or spiked (rams harder). Rigs you already have can go on the lift to swap parts, bolt on gadgets or get painted. Parts
+steps) or spiked (rams harder). Rigs you already have can go on the lift to swap parts, bolt on gadgets or get painted:
+**Paint** has every color for free, for all four rigs. Parts
 come from the supply row, chests within 6 blocks and your inventory, and the x gives a part back.
 
 ## The Parts Fabricator
@@ -603,15 +604,17 @@ come from the supply row, chests within 6 blocks and your inventory, and the x g
 Right-click it, pick a part, a material and how many, and press **Make**. It uses material from its slots and your
 inventory, and you can take material back out at any time. **Nonstop** keeps making the part while a hopper or golem feeds it.
 
-## The Badlands Raceway
+## The Scrap Run
 
-Some mornings a rival crew dares you to race at the Raceway, a badlands track in a world of its own. Click **Race** in the
-chat to go, or **No thanks**. You can also go from a rival garage's boss or a Race Board.
+Some mornings a rival crew dares you to join the Scrap Run, an unofficial race across a wasteland in a world of its own.
+Click **Race** in the chat to go, or **No thanks**. You can also go from a rival garage's boss or a Race Board.
 
+- There's no road. Follow the red smoke from one flare to the next, any way you like, twice round.
+- Wrecks, bones and junk lie about everywhere. Steer round them.
+- All three crews race you. Hold jump for nitro if your rig has it. Nobody gets hurt there.
 - Your rig comes along if it's within 16 blocks. If not, you get a loaner.
-- Two laps against all three crews. Hold jump for nitro if your rig has it. Nobody gets hurt there.
 - First place takes 16 emeralds and a Race Cup, second 6, third 2, once a day.
-- Afterwards you and your rig go back to where you were. `/golemgarage raceway leave` takes you home early.
+- Afterwards you and your rig go back to where you were. `/golemgarage scraprun leave` takes you home early.
 - Server owners can turn the morning invitations off with `racewayInvites`.
 
 ## Rival garages

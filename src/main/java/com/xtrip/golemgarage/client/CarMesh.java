@@ -12,11 +12,11 @@ final class CarMesh {
     /** Big tiles of car.png, 64 pixels for 2.9 units. The first eight are body paint: side, then top. */
     static final int WAR = 0, RED = 2, OLIVE = 4, TEAL = 6, FINISH = 8, STEEL = 14, CHROME = 15, LEATHER = 16, LEATHER2 = 17, CARPET = 18,
             PLASTIC = 19, RUBBER = 20, PLANKS = 21, DIAMOND = 22, CANVAS = 23, RUST = 24, MESH = 25, SKIRT = 26, GLASS = 27, WOOD = 28,
-            SCRAP = 29, ENGINE = 30, TRACK = 31;
+            SCRAP = 29, ENGINE = 30, TRACK = 31, METAL = 40, COAT = 42;
     /** Small pictures, 32 pixels each, stretched over one face. */
     static final int HEADLIGHT = 100, TAIL = 101, AMBER = 102, GRILLE = 103, SPEEDO = 104, FUEL = 105, RADIO = 106, RIM = 107, RIM_CHROME = 108,
             SIDEWALL = 109, JERRY = 110, NITRO = 111, VENT = 112, PLATE = 113, BADGE = 114, MIRROR = 115, HAZARD = 116, SPEAKER = 117, BLADE = 118,
-            SWITCHES = 119, PHOTO = 120, TREAD = 121, NUMBER = 122, HATCH = 123, RING = 124, WARN = 125;
+            SWITCHES = 119, PHOTO = 120, TREAD = 121, NUMBER = 122, HATCH = 123, RING = 124, WARN = 125, BONE = 126, MARK = 127, RAG = 128;
     /** What lights a quad up: nothing, the headlights, the tail lights or the dash. */
     static final int HEAD = 1, REAR = 2, DASH = 3;
 

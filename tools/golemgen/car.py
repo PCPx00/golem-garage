@@ -38,14 +38,46 @@ def _rust(rng, a, amount, rows=None):
     w = np.ones(S) if rows is None else np.asarray(rows)
     k = n + (amount * w)[:, None]
     edge, deep = k > 0.95, k > 1.03
-    a[edge, :3] = np.array([150, 78, 34]) + rng.integers(-14, 15, (int(edge.sum()), 1))
-    a[deep, :3] = np.array([92, 48, 28]) + rng.integers(-12, 13, (int(deep.sum()), 1))
+    a[edge, :3] = np.array([122, 70, 42]) + rng.integers(-10, 11, (int(edge.sum()), 1))
+    a[deep, :3] = np.array([74, 46, 34]) + rng.integers(-9, 10, (int(deep.sum()), 1))
 
 
 def _chips(rng, a, n, col):
     for _ in range(n):
         x, y = rng.integers(1, S - 2, 2)
         a[y, x:x + rng.integers(1, 3), :3] = col
+
+
+def _patches(rng, a, n, rows=(8, 37)):
+    """Panels from other cars: a different colour, a dark edge where they meet, rivets along the sides."""
+    for _ in range(n):
+        w, h = rng.integers(6, 15), rng.integers(4, 9)
+        x, y = rng.integers(0, S - w), rng.integers(rows[0], max(rows[0] + 1, rows[1] - h))
+        col = np.array([(112, 108, 104), (134, 92, 62), (88, 80, 74), (150, 132, 104)][rng.integers(0, 4)])
+        a[y:y + h, x:x + w, :3] = col + rng.integers(-7, 8, (h, w, 1))
+        a[y, x:x + w, :3] = col * 1.25
+        a[y + h - 1, x:x + w, :3] = col * 0.45
+        a[y:y + h, x + w - 1, :3] = col * 0.55
+        a[y + 1, x + 1:x + w - 1:3, :3] = (188, 180, 166)
+        a[y + h - 2, x + 1:x + w - 1:3, :3] = (52, 46, 42)
+
+
+def _runs(rng, a, n, top=10):
+    """Streaks of rust running down from a seam."""
+    for _ in range(n):
+        x, y, h = rng.integers(0, S), rng.integers(top, 32), rng.integers(3, 9)
+        for k in range(h):
+            if y + k < S:
+                a[y + k, x, :3] = a[y + k, x, :3] * (0.35 + 0.5 * k / h) + np.array([104, 60, 36]) * (0.65 - 0.5 * k / h)
+
+
+def _dust(rng, a, side, k=0.6):
+    """Sand over everything: thick by the ground on a side, in drifts on top."""
+    n = _noise(rng, S, 7)
+    for y in range(S):
+        f = np.clip((y - 23) / 15.0, 0, 1) * k + 0.08 if side else 0.24 * k
+        w = np.clip(f * (0.6 + 0.8 * n[y]), 0, 0.8)[:, None]
+        a[y, :, :3] = a[y, :, :3] * (1 - w) + np.array([176, 134, 88]) * w
 
 
 def paints(rng):
@@ -62,17 +94,18 @@ def paints(rng):
     _rust(rng, a, 0.16)
     _chips(rng, a, 22, (126, 96, 62))
     out[1] = a
-    # Interceptor: deep red, darker low down, cream stripe along the sill
-    a = _fill(rng, (176, 24, 26), 3, 6)
-    a[20:24, :, :3] += 18
-    a[29:, :, :3] = np.array([40, 36, 38]) + rng.integers(-3, 4, (S - 29, S, 1))
-    a[28, :, :3] = (232, 222, 200)
-    _chips(rng, a, 12, (110, 14, 18))
+    # Interceptor: soot black gone dull in the sun, with what's left of an old red stripe over the top
+    a = _fill(rng, (40, 40, 44), 3, 7)
+    a[19:22, :, :3] += 9
+    a[31:, :, :3] = np.array([30, 28, 30]) + rng.integers(-3, 4, (S - 31, S, 1))
+    _chips(rng, a, 30, (78, 76, 76))
     out[2] = a
-    a = _fill(rng, (184, 26, 28), 3, 6)
-    for y0, y1 in ((25, 30), (34, 39)):
-        a[y0:y1, :, :3] = np.array([236, 228, 208]) + rng.integers(-5, 6, (y1 - y0, S, 1))
-    _chips(rng, a, 12, (112, 16, 20))
+    a = _fill(rng, (44, 44, 48), 3, 8)
+    worn = _noise(rng, S, 14)
+    for y0, y1 in ((27, 30), (34, 37)):
+        keep = worn[y0:y1] < 0.58
+        a[y0:y1, :, :3][keep] = np.array([112, 38, 30]) + rng.integers(-7, 8, (int(keep.sum()), 1))
+    _chips(rng, a, 30, (80, 78, 78))
     out[3] = a
     # Juggernaut: olive drab in camouflage
     for i, seed in ((4, 1), (5, 2)):
@@ -139,19 +172,63 @@ def paints(rng):
                 if abs(x - c) < t:
                     a[y, x, :3] = (28, 22, 22)
     out[13] = a
+    # Years out in the sand: paint gone to bare metal, odd panels, rust and dust. The spray cans only get a little of it.
+    for i in range(8):
+        a, side = out[i], i % 2 == 0
+        n = _noise(rng, S, 11) * 0.55 + _noise(rng, S, 24) * 0.45
+        bare = n > (0.74 if i in (2, 3) else 0.69)
+        a[bare, :3] = np.array([104, 98, 92]) + rng.integers(-9, 10, (int(bare.sum()), 1))
+        black = i in (2, 3)
+        if black:
+            # Kept in one piece: no odd panels, but the sills have all but rotted through.
+            _rust(rng, a, 0.5, np.clip((np.arange(S) - 24) / 8.0, 0, 1) if side else np.full(S, 0.15))
+        else:
+            _patches(rng, a, 5, (9, 34) if side else (10, 54))
+        _rust(rng, a, 0.2 if black else 0.36, None if not side else np.clip(0.7 + low * 0.55, 0, 1.3))
+        _runs(rng, a, 11 if black else 34)
+        _dust(rng, a, side, 0.4 if black else 0.6)
+    for i in (8, 9, 11, 12, 13):
+        _rust(rng, out[i], 0.4 if i == 12 else 0.3)
+        _runs(rng, out[i], 30 if i == 12 else 14)
+        _dust(rng, out[i], False, 0.5)
+    return out
+
+
+def coats(rng):
+    """For any color: bare metal (40 side, 41 top) and white paint with holes in it (42, 43) that's tinted over it."""
+    out = {}
+    low = np.clip((np.arange(S) - 22) / 14.0, 0, 1)
+    for k in range(2):
+        a = _fill(rng, (96, 86, 78), 7, 12)
+        _rust(rng, a, 0.55)
+        _dust(rng, a, k == 0, 0.5)
+        out[40 + k] = a
+        b = _fill(rng, (226, 226, 226), 5, 14)
+        if k == 0:
+            b[20:23, :, :3] += 12
+            b[30:, :, :3] *= 0.72
+        _chips(rng, b, 24, (186, 184, 180))
+        n = _noise(rng, S, 9) * 0.6 + _noise(rng, S, 20) * 0.4
+        gone = n + ((0.05 + 0.22 * low) if k == 0 else np.full(S, 0.07))[:, None] > 0.72
+        if k == 0:
+            gone |= rng.random((S, S)) < (0.2 * low ** 2)[:, None]
+        b[gone] = 0
+        out[42 + k] = b
     return out
 
 
 def materials(rng):
     out = {}
     a = _fill(rng, (64, 64, 70), 5, 9)
-    _rust(rng, a, 0.14)
-    _chips(rng, a, 24, (110, 110, 116))
+    _rust(rng, a, 0.36)
+    _chips(rng, a, 34, (118, 114, 112))
+    _dust(rng, a, False, 0.5)
     out[14] = a  # steel
-    a = _fill(rng, (186, 188, 194), 3, 5)
+    a = _fill(rng, (150, 146, 142), 5, 12)
     for y in range(S):
         for x in range(S):
-            a[y, x, :3] += 34 * math.sin((x + y) * 0.9) + 16 * math.sin((x - y) * 0.37)
+            a[y, x, :3] += 24 * math.sin((x + y) * 0.9) + 14 * math.sin((x - y) * 0.37)
+    _rust(rng, a, 0.3)
     out[15] = a  # chrome
     for i, c in ((16, (150, 84, 44)), (17, (40, 38, 42))):
         a = _fill(rng, c, 5, 8)
@@ -187,7 +264,7 @@ def materials(rng):
     a[1::2, 1::2, :3] -= 8
     a[:, ::16, :3] *= 0.75
     out[23] = a  # canvas
-    a = _fill(rng, (128, 68, 36), 8, 16)
+    a = _fill(rng, (108, 66, 44), 7, 16)
     _rust(rng, a, 0.4)
     out[24] = a  # rust
     a = _fill(rng, (120, 118, 112), 6, 4)
@@ -316,7 +393,7 @@ def pictures(rng):
 
     def rim(dark, spokes, face):
         def draw(d, n):
-            _circle(d, n, 0.5, (210, 210, 214))
+            _circle(d, n, 0.5, (122, 104, 90))
             _circle(d, n, 0.44, dark)
             for k in range(spokes):
                 a = 2 * math.pi * k / spokes - math.pi / 2
@@ -325,22 +402,22 @@ def pictures(rng):
                 for r, w in ((0.08, 0.07), (0.46, 0.1), (0.46, -0.1), (0.08, -0.07)):
                     pts.append(((0.5 + math.cos(a) * r + px * w) * n, (0.5 + math.sin(a) * r + py * w) * n))
                 d.polygon(pts, fill=face)
-                d.line([pts[0], pts[1]], fill=(238, 238, 242), width=n // 40)
-            _circle(d, n, 0.17, face)
+                d.line([pts[0], pts[1]], fill=(150, 128, 108), width=n // 40)
+            _circle(d, n, 0.17, (98, 64, 46))
             for k in range(spokes):
                 a = 2 * math.pi * (k + 0.5) / spokes - math.pi / 2
                 _circle(d, n, 0.022, (40, 40, 44), 0.5 + math.cos(a) * 0.12, 0.5 + math.sin(a) * 0.12)
         return draw
-    p[7] = _hard(_pic(rim((26, 26, 30), 5, (168, 170, 178))))
+    p[7] = _hard(_pic(rim((22, 20, 20), 5, (112, 96, 84))))
 
     def moon(d, n):
-        _circle(d, n, 0.5, (232, 234, 240))
+        _circle(d, n, 0.5, (150, 138, 126))
         for k in range(10):
             r = 0.46 - k * 0.04
-            v = int(190 + 50 * math.sin(k * 1.3))
-            _circle(d, n, r, (v, v, v + 6))
-        d.polygon([(0.5 * n, 0.5 * n), (0.1 * n, 0.24 * n), (0.24 * n, 0.1 * n)], fill=(250, 250, 255))
-        d.polygon([(0.5 * n, 0.5 * n), (0.9 * n, 0.76 * n), (0.76 * n, 0.9 * n)], fill=(250, 250, 255))
+            v = int(132 + 34 * math.sin(k * 1.3))
+            _circle(d, n, r, (v + 8, v, v - 8))
+        d.polygon([(0.5 * n, 0.5 * n), (0.1 * n, 0.24 * n), (0.24 * n, 0.1 * n)], fill=(186, 172, 156))
+        d.polygon([(0.5 * n, 0.5 * n), (0.9 * n, 0.76 * n), (0.76 * n, 0.9 * n)], fill=(186, 172, 156))
     p[8] = _hard(_pic(moon))
 
     def side(d, n):
@@ -467,15 +544,18 @@ def pictures(rng):
     p[21] = _pic(tread)
 
     def number(d, n):
-        _circle(d, n, 0.5, (236, 228, 206))
-        _circle(d, n, 0.44, (236, 228, 206))
-        u = n / 32
-        for i, g in enumerate((["111", "001", "011", "001", "111"], ["111", "100", "111", "001", "111"])):
-            for y, row in enumerate(g):
-                for x, c in enumerate(row):
-                    if c == "1":
-                        x0, y0 = (6.5 + i * 10 + x * 3) * u, (8.5 + y * 3) * u
-                        d.rectangle([x0, y0, x0 + 3 * u, y0 + 3 * u], fill=(34, 30, 34))
+        # Brushed on by hand: a rough blot of off-white, the number in black, and it ran.
+        for k in range(26):
+            a = 2 * math.pi * k / 26
+            _circle(d, n, 0.1, (206, 192, 160), 0.5 + math.cos(a) * (0.33 + 0.05 * math.sin(k * 2.7)), 0.45 + math.sin(a) * (0.3 + 0.04 * math.sin(k * 1.9)))
+        _circle(d, n, 0.34, (206, 192, 160), 0.5, 0.45)
+        for x, y1 in ((0.3, 0.94), (0.52, 0.88), (0.66, 0.99)):
+            d.rectangle([x * n, 0.7 * n, (x + 0.035) * n, y1 * n], fill=(206, 192, 160))
+        w = n // 9
+        ink = (34, 28, 28)
+        d.line([0.2 * n, 0.25 * n, 0.44 * n, 0.22 * n, 0.33 * n, 0.43 * n, 0.44 * n, 0.52 * n, 0.4 * n, 0.66 * n, 0.2 * n, 0.68 * n], fill=ink, width=w, joint="curve")
+        d.line([0.8 * n, 0.21 * n, 0.57 * n, 0.24 * n, 0.56 * n, 0.43 * n, 0.74 * n, 0.45 * n, 0.77 * n, 0.58 * n, 0.68 * n, 0.68 * n, 0.53 * n, 0.67 * n], fill=ink, width=w, joint="curve")
+        d.rectangle([0.71 * n, 0.66 * n, 0.735 * n, 0.82 * n], fill=ink)
     p[22] = _hard(_pic(number))
 
     def hatch(d, n):
@@ -493,6 +573,38 @@ def pictures(rng):
         _circle(d, n, 0.26, (0, 0, 0, 0))
     p[24] = _hard(_pic(ring))
     p[25] = p[16]
+
+    def bone(d, n):
+        d.rectangle([0, 0, n, n], fill=(214, 200, 164))
+        for _ in range(34):
+            x, y = rng.random() * n, rng.random() * n
+            w, h = n * (0.02 + rng.random() * 0.08), n * (0.05 + rng.random() * 0.2)
+            c = int(rng.integers(-26, 20))
+            d.rectangle([x, y, x + w, y + h], fill=(206 + c, 190 + c, 152 + c))
+        d.rectangle([0, n * 0.9, n, n], fill=(150, 126, 90))
+        d.line([n * 0.3, 0, n * 0.38, n * 0.3, n * 0.32, n * 0.6], fill=(118, 96, 68), width=n // 32)
+    p[26] = _pic(bone)
+
+    def mark(d, n):
+        # A cog with a spanner through it, slapped on with a brush.
+        col = (224, 214, 190)
+        for k in range(8):
+            a = math.pi / 4 * k + 0.2
+            _circle(d, n, 0.075, col, 0.5 + math.cos(a) * 0.3, 0.46 + math.sin(a) * 0.3)
+        _circle(d, n, 0.28, col, 0.5, 0.46)
+        _circle(d, n, 0.15, (0, 0, 0, 0), 0.5, 0.46)
+        d.line([0.16 * n, 0.8 * n, 0.84 * n, 0.14 * n], fill=col, width=n // 9)
+        for x, l in ((0.3, 0.22), (0.47, 0.14), (0.62, 0.26), (0.72, 0.12)):
+            d.line([x * n, 0.66 * n, x * n, (0.72 + l) * n], fill=col, width=n // 26)
+    p[27] = _hard(_pic(mark))
+
+    def rag(d, n):
+        d.rectangle([0, 0, n, n], fill=(128, 34, 26))
+        for k in range(9):
+            x = k * n / 9
+            d.rectangle([x, 0, x + n * 0.04, n], fill=(98, 24, 20) if k % 2 else (150, 48, 34))
+        d.rectangle([0, n * 0.84, n, n], fill=(84, 24, 20))
+    p[28] = _pic(rag)
     return p
 
 
@@ -501,6 +613,7 @@ def generate(assets):
     im = Image.new("RGBA", (512, 512))
     big = paints(rng)
     big.update(materials(rng))
+    big.update(coats(rng))
     for i, a in big.items():
         im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA"), (i % 8 * S, i // 8 * S))
     for i, q in pictures(rng).items():

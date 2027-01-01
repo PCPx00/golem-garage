@@ -22,8 +22,9 @@ import java.util.Locale;
 
 /** The car lift: the rig as far as it's built on the left, its parts on the right. One click builds a piece, x takes it off. */
 public class CarScreen extends WorkshopScreen<CarMenu> {
-    private static final int[] PAINT_COLORS = {0xFF6B3A2A, 0xFF6F7A4A, 0xFFD8E4F0, 0xFFF0782A, 0xFFF2C22E, 0xFF9A5A34, 0xFFE8963C};
+    private static final int[] PAINT_COLORS = {0xFF4A443E, 0xFF6F7A4A, 0xFFD8E4F0, 0xFFF0782A, 0xFFF2C22E, 0xFF9A5A34, 0xFFE8963C};
     private int engine = -1, wheels = -1;
+    private boolean painting;
 
     public CarScreen(CarMenu menu, Inventory inv, Component title) {
         super(menu, inv, title, 232);
@@ -83,45 +84,41 @@ public class CarScreen extends WorkshopScreen<CarMenu> {
         }
         fit(g, type.getString(), x0 + 55, y0 + 93, free ? 62 : 88, free ? ACCENT : TEXT);
 
+        button(g, x0 + 10, y0 + 26, 90, 12, t(painting ? "paint.back" : "paint"), ACCENT, painting, List.of(t("paint.shop")), () -> painting = !painting);
+
         int x = x0 + 106, w = 122, need = CarLift.wheelCount(car.type());
-        row(g, x, y0 + 24, w, Step.FRAME, t("frame").getString(), null, car.hasFrame(), car.hasFrame(), car, 0);
-        CarEngine e = CarEngine.of(engine);
-        row(g, x, y0 + 38, w, Step.ENGINE, t("engine." + e.id()).getString(), () -> engine = (engine + 1) % CarEngine.values().length,
-                car.engine() == e, car.engine() != null, car, engine);
-        CarWheels k = CarWheels.of(wheels);
-        String gear = need == 4 ? "wheels." : need == 2 ? "tracks." : "skirt.";
-        row(g, x, y0 + 52, w, Step.WHEELS, t(gear + k.id()).getString() + (need > 1 ? " " + (k == car.wheelKind() ? car.wheels() : 0) + "/" + need : ""),
-                () -> wheels = (wheels + 1) % CarWheels.values().length, k == car.wheelKind() && car.wheels() >= need, car.wheels() > 0, car, wheels);
-        row(g, x, y0 + 66, w, Step.BODY, t("body").getString(), null, car.hasBody(), car.hasBody(), car, 0);
-        // Gadgets.
-        int[] bits = RigEntity.upgradeBits();
-        for (int i = 0; i < bits.length; i++) {
-            int gx = x + i * 17 + 1, gy = y0 + 81, index = i;
-            boolean on = (car.upgrades() & bits[i]) != 0, hover = over(gx, gy, 16, 16);
-            ItemStack icon = new ItemStack(RigEntity.upgradeItem(bits[i]));
-            g.fill(gx, gy, gx + 16, gy + 16, on ? 0xFF1F3A2C : hover ? 0xFF2E3A50 : PANEL);
-            g.renderItem(icon, gx, gy);
-            if (!on) {
-                g.pose().pushPose();
-                g.pose().translate(0, 0, 200);
-                g.fill(gx, gy, gx + 16, gy + 16, car.hasBody() ? 0x60171C26 : 0xB0171C26);
-                g.pose().popPose();
+        if (painting) {
+            paints(g, car, x, y0 + 24);
+        } else {
+            row(g, x, y0 + 24, w, Step.FRAME, t("frame").getString(), null, car.hasFrame(), car.hasFrame(), car, 0);
+            CarEngine e = CarEngine.of(engine);
+            row(g, x, y0 + 38, w, Step.ENGINE, t("engine." + e.id()).getString(), () -> engine = (engine + 1) % CarEngine.values().length,
+                    car.engine() == e, car.engine() != null, car, engine);
+            CarWheels k = CarWheels.of(wheels);
+            String gear = need == 4 ? "wheels." : need == 2 ? "tracks." : "skirt.";
+            row(g, x, y0 + 52, w, Step.WHEELS, t(gear + k.id()).getString() + (need > 1 ? " " + (k == car.wheelKind() ? car.wheels() : 0) + "/" + need : ""),
+                    () -> wheels = (wheels + 1) % CarWheels.values().length, k == car.wheelKind() && car.wheels() >= need, car.wheels() > 0, car, wheels);
+            row(g, x, y0 + 66, w, Step.BODY, t("body").getString(), null, car.hasBody(), car.hasBody(), car, 0);
+            // Gadgets.
+            int[] bits = RigEntity.upgradeBits();
+            for (int i = 0; i < bits.length; i++) {
+                int gx = x + i * 17 + 1, gy = y0 + 81, index = i;
+                boolean on = (car.upgrades() & bits[i]) != 0, hover = over(gx, gy, 16, 16);
+                ItemStack icon = new ItemStack(RigEntity.upgradeItem(bits[i]));
+                g.fill(gx, gy, gx + 16, gy + 16, on ? 0xFF1F3A2C : hover ? 0xFF2E3A50 : PANEL);
+                g.renderItem(icon, gx, gy);
+                if (!on) {
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    g.fill(gx, gy, gx + 16, gy + 16, car.hasBody() ? 0x60171C26 : 0xB0171C26);
+                    g.pose().popPose();
+                }
+                g.renderOutline(gx - 1, gy - 1, 18, 18, on ? GOOD : hover ? 0xFFFFFFFF : EDGE);
+                if (hover) {
+                    tip = List.of(icon.getHoverName(), t(on ? "gadget.off" : "gadget.on").copy().withStyle(ChatFormatting.GRAY));
+                }
+                hot(gx, gy, 16, 16, () -> press(CarMenu.GADGET + index));
             }
-            g.renderOutline(gx - 1, gy - 1, 18, 18, on ? GOOD : hover ? 0xFFFFFFFF : EDGE);
-            if (hover) {
-                tip = List.of(icon.getHoverName(), t(on ? "gadget.off" : "gadget.on").copy().withStyle(ChatFormatting.GRAY));
-            }
-            hot(gx, gy, 16, 16, () -> press(CarMenu.GADGET + index));
-        }
-        for (int i = 0; i < CarLift.PAINTS.length; i++) {
-            int px = x + i * 17, py = y0 + 100, index = i;
-            boolean on = car.hasBody() && CarLift.PAINTS[i].equals(car.finish()), hover = over(px, py, 16, 6);
-            g.fill(px, py, px + 16, py + 6, PAINT_COLORS[i]);
-            g.renderOutline(px, py, 16, 6, on ? 0xFFFFFFFF : hover ? ACCENT : 0xFF0B0E14);
-            if (hover) {
-                tip = List.of(t("paint." + (CarLift.PAINTS[i].isEmpty() ? "plain" : CarLift.PAINTS[i])), t(i == 0 ? "paint.free" : "paint.tip").copy().withStyle(ChatFormatting.GRAY));
-            }
-            hot(px, py, 16, 6, () -> press(CarMenu.PAINT + index));
         }
         boolean done = car.complete();
         button(g, x0 + 8, y0 + 108, 72, 14, t("raise"), ACCENT, false, List.of(t("raise.tip")), free ? () -> press(CarMenu.RAISE) : null);
@@ -133,6 +130,52 @@ public class CarScreen extends WorkshopScreen<CarMenu> {
         } else if (over(x0 + 10, y0 + 146, 20, 60)) {
             tip = List.of(t("parked.tip"));
         }
+    }
+
+    private static final int HUES = 23, SHADES = 7;
+
+    /** The paint shop: seven ready-made jobs, and every color there is. */
+    private void paints(GuiGraphics g, CarLift car, int x, int y) {
+        g.fill(x, y, x + 122, y + 81, PANEL);
+        for (int i = 0; i < CarLift.PAINTS.length; i++) {
+            int px = x + 2 + i * 17, py = y + 2, index = i;
+            boolean on = car.hasBody() && CarLift.PAINTS[i].equals(car.finish()), hover = over(px, py, 16, 11);
+            g.fill(px, py, px + 16, py + 11, PAINT_COLORS[i]);
+            g.renderOutline(px, py, 16, 11, on ? 0xFFFFFFFF : hover ? ACCENT : 0xFF0B0E14);
+            if (hover) {
+                tip = List.of(t("paint." + (CarLift.PAINTS[i].isEmpty() ? "plain" : CarLift.PAINTS[i])), t(i == 0 ? "paint.free" : "paint.tip").copy().withStyle(ChatFormatting.GRAY));
+            }
+            hot(px, py, 16, 11, () -> press(CarMenu.PAINT + index));
+        }
+        // Greys down the left, then round the color wheel; light at the top, dark at the bottom.
+        for (int h = 0; h <= HUES; h++) {
+            for (int k = 0; k < SHADES; k++) {
+                int px = x + 1 + h * 5, py = y + 16 + k * 7, rgb = swatch(h, k);
+                g.fill(px, py, px + 5, py + 7, 0xFF000000 | rgb);
+                boolean on = car.hasBody() && car.finish().equals(String.format(Locale.ROOT, "#%06x", rgb)), hover = over(px, py, 5, 7);
+                if (on || hover) {
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 10);
+                    g.renderOutline(px - 1, py - 1, 7, 9, 0xFFFFFFFF);
+                    g.pose().popPose();
+                }
+                if (hover) {
+                    tip = List.of(Component.literal("\u2588 ").withColor(rgb).append(Component.literal(String.format(Locale.ROOT, "#%06X", rgb)).withStyle(ChatFormatting.WHITE)),
+                            t("paint.free").copy().withStyle(ChatFormatting.GRAY));
+                }
+                hot(px, py, 5, 7, () -> press(CarMenu.COLOR | rgb));
+            }
+        }
+        line(g, t("paint.pick").getString(), x + 3, y + 70, 116, DIM);
+    }
+
+    private static int swatch(int h, int k) {
+        if (h == 0) {
+            int v = new int[]{238, 200, 160, 122, 86, 54, 26}[k];
+            return v << 16 | v << 8 | v;
+        }
+        float s = new float[]{0.32f, 0.55f, 0.78f, 0.9f, 0.9f, 0.88f, 0.8f}[k], b = new float[]{0.96f, 0.95f, 0.92f, 0.78f, 0.58f, 0.4f, 0.24f}[k];
+        return net.minecraft.util.Mth.hsvToRgb((h - 1f) / HUES, s, b) & 0xFFFFFF;
     }
 
     /** One part: its name (click it for another kind), a button to build it and one to take it off. */

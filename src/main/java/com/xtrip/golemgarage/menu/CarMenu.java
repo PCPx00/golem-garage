@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 /** The car lift's screen. Parts are paid for from the supplies, chests nearby and the player's pockets. */
 public class CarMenu extends AbstractContainerMenu {
     /** Button numbers. Building adds step * 10 + kind, taking off the step, gadgets their place in the list, paint its number. */
-    public static final int INSTALL = 0, PREV = 1, NEXT = 2, RAISE = 3, OUT = 4, PARK = 5, BUILD = 100, STRIP = 200, GADGET = 300, PAINT = 400;
+    public static final int INSTALL = 0, PREV = 1, NEXT = 2, RAISE = 3, OUT = 4, PARK = 5, BUILD = 100, STRIP = 200, GADGET = 300, PAINT = 400, COLOR = 0x1000000;
     private static final int OWN = CarLift.PARKED + RepairQueue.SUPPLIES;
     private final BlockPos pos;
     @Nullable
@@ -75,7 +75,9 @@ public class CarMenu extends AbstractContainerMenu {
             return false;
         }
         CarLift car = garage.car();
-        if (b >= PAINT) {
+        if (b >= COLOR) {
+            car.tint(p, b & 0xFFFFFF);
+        } else if (b >= PAINT) {
             car.paint(p, b - PAINT);
         } else if (b >= GADGET) {
             int[] bits = RigEntity.upgradeBits();
