@@ -45,6 +45,8 @@ final class JobPanel {
     /** What was just clicked, shown until the server answers. */
     private JobOrder shown;
     private long shownUntil;
+    /** Showing the less common switches. */
+    private boolean more;
     private List<net.minecraft.util.FormattedCharSequence> tip;
 
     JobPanel(GolemEntity golem, Runnable advanced) {
@@ -101,8 +103,8 @@ final class JobPanel {
         int by = y + 3 * (TILE_H + GAP) + 2, bw = 3 * TILE_W + 2 * GAP;
         button(g, font, x, by, bw, 20, I18n.get("screen.golemgarage.job.point"), ACCENT, mx, my,
                 "screen.golemgarage.job.point.tip", () -> PointMode.start(golem, JobPoint.Kind.ANY, true));
-        button(g, font, x, y0 + h - 22, 74, 14, I18n.get("screen.golemgarage.job.advanced"), DIM, mx, my,
-                "screen.golemgarage.job.advanced.tip", advanced);
+        button(g, font, x, y0 + h - 22, 74, 14, I18n.get(more ? "screen.golemgarage.job.less" : "screen.golemgarage.job.more"), DIM, mx, my,
+                more ? null : "screen.golemgarage.job.more.tip", () -> more = !more);
 
         details(g, font, o, x0 + 188, y0 + 28, w - 196, h - 36, mx, my);
         if (tip != null) {
@@ -163,7 +165,19 @@ final class JobPanel {
             }
         }
         y += 4;
-        if (golem.inCrew()) {
+        if (golem.ownRules() && !golem.inCrew()) {
+            for (var l : font.split(Component.translatable("screen.golemgarage.job.own_rules"), iw)) {
+                g.drawString(font, l, ix, y, WARN);
+                y += 9;
+            }
+            button(g, font, ix, y + 4, iw / 2 - 2, 15, I18n.get("screen.golemgarage.job.normal"), GOOD, mx, my, "screen.golemgarage.job.normal.tip", () -> send(order()));
+            button(g, font, ix + iw / 2 + 2, y + 4, iw / 2 - 2, 15, I18n.get("screen.golemgarage.job.edit_rules"), ACCENT, mx, my, null, advanced);
+        } else if (more && !golem.inCrew() && o.job() != GolemJob.CUSTOM) {
+            for (JobSwitch s : o.job().extras) {
+                y = toggle(g, font, o, s, ix, y, iw, mx, my);
+            }
+            button(g, font, ix, y + 6, 110, 14, I18n.get("screen.golemgarage.job.fine_tune"), DIM, mx, my, "screen.golemgarage.job.fine_tune.tip", advanced);
+        } else if (golem.inCrew()) {
             for (var l : font.split(Component.translatable("screen.golemgarage.job.crew"), iw)) {
                 g.drawString(font, l, ix, y, WARN);
                 y += 9;
@@ -196,16 +210,7 @@ final class JobPanel {
                 y += 17;
             }
             for (JobSwitch s : o.job().switches) {
-                boolean on = o.on(s), hover = in(mx, my, ix, y, iw, 13);
-                g.fill(ix, y + 2, ix + 20, y + 11, on ? 0xFF2F7A48 : 0xFF0B0E14);
-                g.renderOutline(ix, y + 2, 20, 9, on ? GOOD : EDGE);
-                g.fill(on ? ix + 12 : ix + 2, y + 4, on ? ix + 18 : ix + 8, y + 9, on ? 0xFFEAFFF0 : DIM);
-                g.drawString(font, s.title(), ix + 26, y + 3, hover ? 0xFFFFFFFF : TEXT);
-                if (hover) {
-                    tip = font.split(s.help(), 190);
-                }
-                hots.add(new Hot(ix, y, iw, 13, () -> send(order().flip(s))));
-                y += 14;
+                y = toggle(g, font, o, s, ix, y, iw, mx, my);
             }
             if (o.job() == GolemJob.CUSTOM) {
                 button(g, font, ix, y, 110, 16, I18n.get("screen.golemgarage.job.edit_rules"), ACCENT, mx, my, null, advanced);
@@ -220,6 +225,19 @@ final class JobPanel {
         for (int i = 0; i < n; i++) {
             g.drawString(font, lines.get(i), ix, sy + i * 9, GolemText.isProblem(status) ? 0xFFFF7A6B : 0xFF8FE39A);
         }
+    }
+
+    private int toggle(GuiGraphics g, Font font, JobOrder o, JobSwitch s, int ix, int y, int iw, int mx, int my) {
+        boolean on = o.on(s), hover = in(mx, my, ix, y, iw, 13);
+        g.fill(ix, y + 2, ix + 20, y + 11, on ? 0xFF2F7A48 : 0xFF0B0E14);
+        g.renderOutline(ix, y + 2, 20, 9, on ? GOOD : EDGE);
+        g.fill(on ? ix + 12 : ix + 2, y + 4, on ? ix + 18 : ix + 8, y + 9, on ? 0xFFEAFFF0 : DIM);
+        g.drawString(font, s.title(), ix + 26, y + 3, hover ? 0xFFFFFFFF : TEXT);
+        if (hover) {
+            tip = font.split(s.help(), 190);
+        }
+        hots.add(new Hot(ix, y, iw, 13, () -> send(order().flip(s))));
+        return y + 14;
     }
 
     /** One place the job uses: what it is now, "Show it" to point at another, and x to forget it. */

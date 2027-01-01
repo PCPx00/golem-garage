@@ -2,6 +2,55 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.35.0
+
+### New: the repair bay
+- Right-click a finished Garage's controller and put up to **four worn golems** in the slots. They go up on the lift one at a
+  time and are fixed by themselves.
+- Or just set a golem down in the middle of the Garage.
+- Pay with ingots or **Scrap**: 3 Scrap stand in for any ingot that's missing. Put them in the row below the slots or in any
+  chest within 6 blocks. The screen says what's still missing.
+- Golems on a job walk to your Garage on their own when they're badly worn. You can switch that off for each golem.
+
+### New: build cars
+- Add a **car lift** to any Garage at least 5 x 5 inside, for 12 iron, 2 pistons and 4 redstone.
+- Build any of the four rigs piece by piece: frame, engine, wheels, body. The car stands on the lift as you work, and a missing
+  wheel, engine or body is missing there too.
+- New parts: V8 and nitro engines, and slick, off-road and spiked wheels.
+- Put a rig you already have on the lift to swap its parts, add gadgets or paint it. Park up to three more inside.
+
+### New: the Badlands Raceway
+- Some mornings a rival crew dares you to a race. Accept, and you're taken to a badlands circuit in a world of its own, with
+  your rig if it's close by or a loaner if it isn't.
+- Two laps against all three crews. First place takes 16 emeralds and a Race Cup, once a day. Then you're brought back to
+  where you were.
+- You can also go from a rival garage's boss or a Race Board. `/golemgarage raceway leave` takes you home early, and
+  `racewayInvites` in the config turns the morning dares off.
+
+### New: the Golem Linker is a controller
+- It's a handheld controller now, and you see it in your hand.
+- Right-click the air to open its screen: pick a golem, see its links, clear one with the x or all of them at once.
+
+### New: Parts Fabricator screen
+- Pick the part, the material and how many, then press Make. It no longer starts on a sentry head by itself.
+- Material can be taken back out at any time.
+
+### New: cubs can stay
+- Right-click a cub with an empty hand and it sits and stays, like a cat or dog. Again, and it follows.
+- Its pockets and wardrobe are now on sneak + right-click. Press G to pick it up.
+
+### Changed
+- Look at a golem, cub or rig to see its owner's name.
+- **Advanced is now More options**: a few plain switches, and a button to edit the steps of the golem's job. Golems can have up
+  to 12 rules.
+- Rigs being driven no longer get stuck on each other.
+
+### Fixed
+- Editing a golem's rules made it drop its job and follow you. It keeps its job now.
+- Grass, flowers and other small things on the floor no longer stop a Garage from working.
+- Right-clicking a chest with the Golem Linker marks it instead of opening it.
+- The Garage Radio went quiet after a few songs. It keeps playing until you switch it off.
+
 ## 0.34.1
 
 ### Fixed

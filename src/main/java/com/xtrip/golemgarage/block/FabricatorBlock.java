@@ -6,11 +6,8 @@ import com.xtrip.golemgarage.block.entity.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -50,42 +47,12 @@ public class FabricatorBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
-                                              InteractionHand hand, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof FabricatorBlockEntity fab)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (!fab.canPlaceItem(0, stack)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (!level.isClientSide) {
-            fab.insert(stack);
-        }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof FabricatorBlockEntity fab)) {
-            return InteractionResult.SUCCESS;
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof FabricatorBlockEntity fab) {
+            player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new com.xtrip.golemgarage.menu.FabricatorMenu(id, inv, fab),
+                    Component.translatable("block.golemgarage.fabricator")), buf -> buf.writeBlockPos(pos));
         }
-        if (player.isSecondaryUseActive()) {
-            fab.cycle(player, 1);
-            return InteractionResult.SUCCESS;
-        }
-        ItemStack out = fab.takeOutput();
-        if (!out.isEmpty()) {
-            if (!player.addItem(out)) {
-                player.drop(out, false);
-            }
-            return InteractionResult.SUCCESS;
-        }
-        var m = fab.material();
-        int need = FabricatorBlockEntity.cost(fab.shape().slot());
-        player.displayClientMessage(m == null
-                ? Component.translatable("golemgarage.fab.feed", fab.preview().getHoverName(), need)
-                : Component.translatable("golemgarage.fab.status", fab.preview().getHoverName(), fab.input().getCount(), need), true);
-        return InteractionResult.SUCCESS;
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

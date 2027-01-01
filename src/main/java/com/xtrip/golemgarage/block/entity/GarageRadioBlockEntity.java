@@ -13,10 +13,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** Plays the jukebox songs on shuffle and moves on to the next one when a song ends. */
+/**
+ * Plays the jukebox songs on shuffle and moves on to the next one when a song ends. It only says what's on: each
+ * client keeps the sound going itself ({@code client/RadioSounds}), so walking off and coming back doesn't lose it.
+ */
 public class GarageRadioBlockEntity extends BlockEntity {
     private int song = -1;
     private long endsAt;
+    private int serial;
 
     public GarageRadioBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.GARAGE_RADIO.get(), pos, state);
@@ -57,23 +61,55 @@ public class GarageRadioBlockEntity extends BlockEntity {
         }
         song = pick;
         endsAt = level.getGameTime() + s.lengthInTicks() + 40;
-        level.levelEvent(1011, worldPosition, 0);
-        level.levelEvent(null, 1010, worldPosition, pick);
+        serial++;
         level.setBlock(worldPosition, getBlockState().setValue(GarageRadioBlock.PLAYING, true), 3);
         if (who != null) {
             who.displayClientMessage(Component.translatable("golemgarage.radio.now_playing", s.description()), true);
         }
         setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+
+    public int song() {
+        return song;
+    }
+
+    /** Goes up with every song, so a client can tell the same song played again. */
+    public int serial() {
+        return serial;
+    }
+
+    /** Ticks until the next song. */
+    public long left() {
+        return level == null ? 0 : endsAt - level.getGameTime();
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide) {
+            com.xtrip.golemgarage.client.RadioSounds.stop(worldPosition);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     public void stop() {
         if (level == null) {
             return;
         }
-        level.levelEvent(1011, worldPosition, 0);
         level.setBlock(worldPosition, getBlockState().setValue(GarageRadioBlock.PLAYING, false), 3);
         song = -1;
         setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
 
     @Override
@@ -81,6 +117,7 @@ public class GarageRadioBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putInt("Song", song);
         tag.putLong("EndsAt", endsAt);
+        tag.putInt("Serial", serial);
     }
 
     @Override
@@ -88,5 +125,6 @@ public class GarageRadioBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         song = tag.getInt("Song");
         endsAt = tag.getLong("EndsAt");
+        serial = tag.getInt("Serial");
     }
 }

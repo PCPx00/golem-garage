@@ -47,6 +47,9 @@ import java.util.UUID;
  * Garage. Sneak + right-click with an empty hand packs it back into an item.
  */
 public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerRideableJumping {
+    private static final EntityDataAccessor<String> OWNER_NAME = SynchedEntityData.defineId(RigEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Byte> ENGINE = SynchedEntityData.defineId(RigEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> WHEELS = SynchedEntityData.defineId(RigEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> FUEL = SynchedEntityData.defineId(RigEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> VARIANT = SynchedEntityData.defineId(RigEntity.class, EntityDataSerializers.BYTE);
     /** Ticks of nitro left (Interceptor) and of cannon flash (Juggernaut), for speed and the renderer. */
@@ -102,6 +105,9 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FUEL, 0);
+        builder.define(OWNER_NAME, "");
+        builder.define(ENGINE, (byte) 0);
+        builder.define(WHEELS, (byte) 0);
         builder.define(UPGRADES, (byte) 0);
         builder.define(TURRET_YAW, 0f);
         builder.define(VARIANT, (byte) 0);
@@ -122,6 +128,37 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
 
     public net.minecraft.world.SimpleContainer rack() {
         return rack;
+    }
+
+    /** Who it belongs to, for people to read. */
+    public String ownerName() {
+        return entityData.get(OWNER_NAME);
+    }
+
+    // =================================================================== custom engine and wheels
+    public CarEngine engine() {
+        return CarEngine.of(entityData.get(ENGINE));
+    }
+
+    public CarWheels wheels() {
+        return CarWheels.of(entityData.get(WHEELS));
+    }
+
+    public void setEngine(CarEngine e) {
+        entityData.set(ENGINE, (byte) e.ordinal());
+        tune();
+    }
+
+    public void setWheels(CarWheels w) {
+        entityData.set(WHEELS, (byte) w.ordinal());
+        tune();
+    }
+
+    /** Speed and step height: the rig's own, changed by its engine and wheels. */
+    private void tune() {
+        RigVariant v = variant();
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(v.speed * engine().speed * wheels().speed);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(v.step + wheels().step);
     }
 
     // =================================================================== state
@@ -153,9 +190,8 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         entityData.set(VARIANT, (byte) v.ordinal());
         boolean full = getHealth() >= getMaxHealth();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(v.health);
-        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(v.speed);
         getAttribute(Attributes.ARMOR).setBaseValue(v.armor + (has(PLATING) ? 10.0 : 0.0));
-        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(v.step);
+        tune();
         if (full || getHealth() > getMaxHealth()) {
             setHealth(getMaxHealth());
         }
@@ -396,6 +432,12 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         return false;
     }
 
+    /** A rig on the move never wedges against another one: two drivers can always get past each other. */
+    @Override
+    public boolean canCollideWith(net.minecraft.world.entity.Entity other) {
+        return !(other instanceof RigEntity r && (isVehicle() || r.isVehicle())) && super.canCollideWith(other);
+    }
+
     @Override
     public boolean canBeCollidedWith() {
         return isAlive();
@@ -442,8 +484,14 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
             clientEffects(speed);
             return;
         }
+        if ((tickCount + getId()) % 40 == 1) {
+            String n = com.xtrip.golemgarage.golem.Trust.nameOf(level(), owner);
+            if (owner == null || n != null) {
+                entityData.set(OWNER_NAME, n == null ? "" : n);
+            }
+        }
         if (engineOn() && speed > 0.02) {
-            setFuel(getFuel() - 1);
+            setFuel(getFuel() - (random.nextFloat() < engine().thirst - 1 ? 2 : 1));
         }
         // Engine note: a start-up cough, then a burble (or the Skimmer's fan) pitched up with speed.
         boolean on = engineOn();
@@ -567,7 +615,7 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         if (hit.isEmpty()) {
             return;
         }
-        float damage = (float) ((has(RAM) ? 26 : 8) * speed * variant().ram);
+        float damage = (float) ((has(RAM) ? 26 : 8) * speed * variant().ram * wheels().ram);
         for (Entity e : hit) {
             if (e.hurt(damageSources().mobAttack(this), damage)) {
                 e.push(fwd.x * speed * 2, 0.35, fwd.z * speed * 2);
@@ -665,7 +713,7 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
     // =================================================================== nitro (Interceptor)
     @Override
     public boolean canJump() {
-        return variant() == RigVariant.INTERCEPTOR && getFuel() > 300 && boostCooldown <= 0 && !boosting();
+        return (variant() == RigVariant.INTERCEPTOR || engine() == CarEngine.NITRO) && getFuel() > 300 && boostCooldown <= 0 && !boosting();
     }
 
     @Override
@@ -854,7 +902,7 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         }
         // Sneak with an empty hand packs it up.
         if (held.isEmpty() && player.isSecondaryUseActive()) {
-            if (!client && getPassengers().isEmpty() && mayManage(player)) {
+            if (!client && getPassengers().isEmpty() && mayManage(player) && !com.xtrip.golemgarage.race.Raceway.at(this)) {
                 ItemStack item = toItem();
                 if (!player.addItem(item)) {
                     spawnAtLocation(item);
@@ -950,6 +998,9 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         tag.putString("Variant", variant().id());
         tag.putString("Finish", finish());
         tag.putBoolean("LightsOff", !lightsOn());
+        tag.putByte("Engine", entityData.get(ENGINE));
+        tag.putByte("Wheels", entityData.get(WHEELS));
+        tag.putString("OwnerName", ownerName());
         tag.put("Rack", rack.createTag(registryAccess()));
         if (owner != null) {
             tag.putUUID("Owner", owner);
@@ -969,6 +1020,9 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
             setHealth(Math.min(hp, getMaxHealth()));
         }
         setFuel(tag.getInt("Fuel"));
+        setEngine(CarEngine.of(tag.getByte("Engine")));
+        setWheels(CarWheels.of(tag.getByte("Wheels")));
+        entityData.set(OWNER_NAME, tag.getString("OwnerName"));
         entityData.set(FINISH, tag.getString("Finish"));
         entityData.set(LIGHTS, !tag.getBoolean("LightsOff"));
         rack.fromTag(tag.getList("Rack", net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
@@ -988,6 +1042,8 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         t.putInt("Fuel", getFuel());
         t.putByte("Upgrades", entityData.get(UPGRADES));
         t.putFloat("Health", getHealth());
+        t.putByte("Engine", entityData.get(ENGINE));
+        t.putByte("Wheels", entityData.get(WHEELS));
         t.putString("Finish", finish());
         if (!rack.isEmpty()) {
             t.put("Rack", rack.createTag(registryAccess()));
@@ -1014,6 +1070,8 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         }
         CompoundTag t = data.copyTag();
         setFuel(t.getInt("Fuel"));
+        setEngine(CarEngine.of(t.getByte("Engine")));
+        setWheels(CarWheels.of(t.getByte("Wheels")));
         entityData.set(FINISH, t.getString("Finish"));
         if (t.contains("Rack")) {
             rack.fromTag(t.getList("Rack", net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
@@ -1027,6 +1085,20 @@ public class RigEntity extends Mob implements net.minecraft.world.entity.PlayerR
         if (t.contains("Health")) {
             setHealth(Math.max(1, t.getFloat("Health")));
         }
+    }
+
+    /** Every upgrade bit, and the item that fits it. */
+    public static int[] upgradeBits() {
+        return ALL_UPGRADES.clone();
+    }
+
+    public static net.minecraft.world.item.Item upgradeItem(int bit) {
+        return switch (bit) {
+            case RAM -> ModItems.RIG_RAM.get();
+            case TURRET -> ModItems.RIG_TURRET.get();
+            case PLATING -> ModItems.RIG_PLATING.get();
+            default -> gadgetItem(bit);
+        };
     }
 
     // =================================================================== gadgets

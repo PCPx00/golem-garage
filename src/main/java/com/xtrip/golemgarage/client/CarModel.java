@@ -3,6 +3,8 @@ package com.xtrip.golemgarage.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.xtrip.golemgarage.entity.CarEngine;
+import com.xtrip.golemgarage.entity.CarWheels;
 import com.xtrip.golemgarage.entity.RigVariant;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -41,6 +43,35 @@ public final class CarModel {
     /** Rig gadgets fitted (RigEntity upgrade bits) and whether the headlights are on. Set around one render call. */
     private static int gadgets = 0;
     private static boolean lights = true;
+
+    /** How much of a rig has been built, for one on the car lift. A null stage draws all of it. */
+    public record Stage(CarEngine engine, int wheels, boolean body) {
+    }
+
+    private static Stage stage;
+    private static CarWheels wheelKind = CarWheels.STOCK;
+    private static CarEngine engineKind = CarEngine.STOCK;
+    private static int wheelsDrawn;
+
+    /** Draws a rig with these wheels and this engine; on the lift, only as far as it's built. */
+    public static void with(CarEngine engine, CarWheels wheels, Stage built, Runnable draw) {
+        stage = built;
+        engineKind = engine;
+        wheelKind = wheels;
+        wheelsDrawn = 0;
+        try {
+            draw.run();
+        } finally {
+            stage = null;
+            wheelKind = CarWheels.STOCK;
+            engineKind = CarEngine.STOCK;
+        }
+    }
+
+    /** Whether the next wheel, track or skirt is fitted yet. */
+    private static boolean nextWheel() {
+        return stage == null || wheelsDrawn++ < stage.wheels();
+    }
 
     /** The skin tile for a spray-can finish id ("flames", ...), or -1. */
     public static int finishTile(String finish) {
@@ -103,11 +134,64 @@ public final class CarModel {
 
     private static void renderModel(BlockRenderDispatcher blocks, PoseStack pose, MultiBufferSource buffers, int light,
                                     float time, Options o) {
+        if (stage != null && !stage.body()) {
+            bare(pose, buffers, light, time, o);
+            return;
+        }
         switch (o.variant()) {
             case INTERCEPTOR -> interceptor(blocks, pose, buffers, light, time, o);
             case JUGGERNAUT -> juggernaut(blocks, pose, buffers, light, time, o);
             case SKIMMER -> skimmer(blocks, pose, buffers, light, time, o);
             default -> warRig(blocks, pose, buffers, light, time, o);
+        }
+    }
+
+    /** A rig without its body: chassis rails, axles, a seat and the steering, with whatever else is on by now. */
+    private static void bare(PoseStack pose, MultiBufferSource buffers, int light, float time, Options o) {
+        RigVariant v = o.variant();
+        switch (v) {
+            case INTERCEPTOR -> interceptorWheels(buffers, pose, o, light);
+            case JUGGERNAUT -> tracks(buffers, pose, o, light);
+            case SKIMMER -> skirt(buffers, pose, light);
+            default -> warWheels(buffers, pose, o, light);
+        }
+        float y = v == RigVariant.INTERCEPTOR ? 0.2f : 0.3f, len = 1.2f, w = v == RigVariant.JUGGERNAUT || v == RigVariant.SKIMMER ? 0.42f : 0.34f;
+        pair(buffers, pose, -len, y, w - 0.08f, len, y + 0.1f, w, GarageSkin.RUST, GarageSkin.RUST, light);
+        for (float x : new float[]{-1.16f, -0.82f, -0.2f, 0.4f, 0.84f, 1.1f}) {
+            boolean axle = x == -0.82f || x == 0.84f;
+            float z = axle && v != RigVariant.SKIMMER ? 0.5f : w;
+            box(buffers, pose, x - 0.04f, y + 0.01f, -z, x + 0.04f, y + 0.08f, z, axle ? CHROME : GarageSkin.SOOT, axle ? CHROME : GarageSkin.SOOT, light);
+        }
+        // Where the driver will sit.
+        box(buffers, pose, -0.42f, y + 0.1f, -0.16f, -0.1f, y + 0.18f, 0.16f, GarageSkin.SOOT, GarageSkin.SOOT, light);
+        box(buffers, pose, -0.46f, y + 0.18f, -0.16f, -0.4f, y + 0.52f, 0.16f, GarageSkin.SOOT, GarageSkin.SOOT, light);
+        box(buffers, pose, 0.18f, y + 0.1f, -0.02f, 0.22f, y + 0.42f, 0.02f, CHROME, CHROME, light);
+        box(buffers, pose, 0.14f, y + 0.4f, -0.12f, 0.18f, y + 0.5f, 0.12f, GarageSkin.TYRE, GarageSkin.TYRE, light);
+        if (stage.engine() != null) {
+            float ex = v == RigVariant.JUGGERNAUT || v == RigVariant.SKIMMER ? -0.78f : 0.68f;
+            pose.pushPose();
+            pose.translate(ex, y + 0.1f, 0);
+            engine(pose, buffers, light, time);
+            pose.popPose();
+        }
+    }
+
+    /** The engine by itself, standing on y = 0. */
+    private static void engine(PoseStack pose, MultiBufferSource buffers, int light, float time) {
+        box(buffers, pose, -0.22f, 0, -0.16f, 0.22f, 0.22f, 0.16f, GarageSkin.SOOT, GarageSkin.SOOT, light);
+        pair(buffers, pose, -0.2f, 0.16f, 0.1f, 0.2f, 0.3f, 0.2f, CHROME, CHROME, light);
+        box(buffers, pose, 0.22f, 0.04f, -0.1f, 0.26f, 0.2f, 0.1f, GEAR, CHROME, light);
+        int pipes = engineKind == CarEngine.STOCK ? 2 : 4;
+        for (int k = 0; k < pipes; k++) {
+            float x = -0.16f + k * 0.32f / (pipes - 1);
+            pair(buffers, pose, x - 0.025f, 0.1f, 0.2f, x + 0.025f, 0.16f, 0.3f, CHROME, GarageSkin.SOOT, light);
+        }
+        if (engineKind != CarEngine.STOCK) {
+            box(buffers, pose, -0.14f, 0.28f, -0.1f, 0.14f, 0.42f, 0.1f, CHROME, CHROME, light);
+            box(buffers, pose, -0.1f, 0.42f, -0.08f, 0.16f, 0.5f, 0.08f, GarageSkin.SOOT, GRILLE, light);
+        }
+        if (engineKind == CarEngine.NITRO) {
+            pair(buffers, pose, -0.44f, 0.04f, 0.04f, -0.24f, 0.34f, 0.16f, NITRO, CHROME, light);
         }
     }
 
@@ -122,10 +206,7 @@ public final class CarModel {
     // =================================================================== War Rig
     private static void warRig(BlockRenderDispatcher blocks, PoseStack pose, MultiBufferSource buffers, int light,
                                float time, Options o) {
-        wheel(buffers, pose, 0.84f, 0.27f, 0.5f, 0.2f, o.wheelAngle(), light);
-        wheel(buffers, pose, 0.84f, 0.27f, -0.5f, 0.2f, o.wheelAngle(), light);
-        wheel(buffers, pose, -0.82f, 0.33f, 0.52f, 0.26f, o.wheelAngle() * 0.82f, light);
-        wheel(buffers, pose, -0.82f, 0.33f, -0.52f, 0.26f, o.wheelAngle() * 0.82f, light);
+        warWheels(buffers, pose, o, light);
 
         pose.pushPose();
         float shake = shake(pose, time, o, 1f);
@@ -216,10 +297,7 @@ public final class CarModel {
     // =================================================================== Interceptor
     private static void interceptor(BlockRenderDispatcher blocks, PoseStack pose, MultiBufferSource buffers, int light,
                                     float time, Options o) {
-        wheel(buffers, pose, 0.86f, 0.22f, 0.5f, 0.18f, o.wheelAngle() * 1.2f, light);
-        wheel(buffers, pose, 0.86f, 0.22f, -0.5f, 0.18f, o.wheelAngle() * 1.2f, light);
-        wheel(buffers, pose, -0.8f, 0.31f, 0.53f, 0.32f, o.wheelAngle() * 0.85f, light);
-        wheel(buffers, pose, -0.8f, 0.31f, -0.53f, 0.32f, o.wheelAngle() * 0.85f, light);
+        interceptorWheels(buffers, pose, o, light);
 
         pose.pushPose();
         float shake = shake(pose, time, o, 0.6f);
@@ -304,18 +382,7 @@ public final class CarModel {
                                    float time, Options o) {
         pose.pushPose();
         shake(pose, time, o, 0.5f);
-        // Tracks: long belts with sloped ends, road wheels turning along the outside.
-        for (int side = -1; side <= 1; side += 2) {
-            float z0 = side > 0 ? 0.47f : -0.79f, z1 = z0 + 0.32f;
-            box(buffers, pose, -1.2f, 0.02f, z0, 1.2f, 0.44f, z1, TRACK, TRACK_TOP, light);
-            box(buffers, pose, 1.2f, 0.1f, z0, 1.34f, 0.38f, z1, TRACK, TRACK_TOP, light);
-            box(buffers, pose, -1.34f, 0.1f, z0, -1.2f, 0.38f, z1, TRACK, TRACK_TOP, light);
-            float zo = side > 0 ? z1 : z0;
-            for (int k = 0; k < 5; k++) {
-                float x = -0.96f + k * 0.48f;
-                hub(buffers, pose, x, 0.21f, zo, 0.15f, side, o.wheelAngle() * 1.6f, HUB, light);
-            }
-        }
+        tracks(buffers, pose, o, light);
         // Hull, sloped glacis and side skirts.
         box(buffers, pose, -1.2f, 0.36f, -0.48f, 1.16f, 0.8f, 0.48f, ARMOUR, OLIVE, light);
         box(buffers, pose, 1.16f, 0.36f, -0.46f, 1.3f, 0.66f, 0.46f, ARMOUR, OLIVE, light);
@@ -375,9 +442,7 @@ public final class CarModel {
         pose.translate(0, hover, 0);
         shake(pose, time, o, 0.4f);
         // Rubber skirt all round, then the hull with a plank deck.
-        box(buffers, pose, -1.2f, 0.0f, -0.62f, 1.14f, 0.28f, 0.62f, SKIRT, SKIRT, light);
-        box(buffers, pose, 1.14f, 0.04f, -0.52f, 1.3f, 0.28f, 0.52f, SKIRT, SKIRT, light);
-        box(buffers, pose, -1.28f, 0.04f, -0.52f, -1.2f, 0.28f, 0.52f, SKIRT, SKIRT, light);
+        skirt(buffers, pose, light);
         box(buffers, pose, -1.16f, 0.28f, -0.56f, 1.12f, 0.56f, 0.56f, TEAL, GarageSkin.PLANKS, light);
         box(buffers, pose, 0.7f, 0.56f, -0.5f, 1.22f, 0.64f, 0.5f, TEAL, TEAL, light);
         box(buffers, pose, 1.12f, 0.36f, -0.5f, 1.24f, 0.56f, 0.5f, TEAL, TEAL, light);
@@ -548,9 +613,73 @@ public final class CarModel {
         pose.popPose();
     }
 
+    private static void warWheels(MultiBufferSource buffers, PoseStack pose, Options o, int light) {
+        wheel(buffers, pose, 0.84f, 0.27f, 0.5f, 0.2f, o.wheelAngle(), light);
+        wheel(buffers, pose, 0.84f, 0.27f, -0.5f, 0.2f, o.wheelAngle(), light);
+        wheel(buffers, pose, -0.82f, 0.33f, 0.52f, 0.26f, o.wheelAngle() * 0.82f, light);
+        wheel(buffers, pose, -0.82f, 0.33f, -0.52f, 0.26f, o.wheelAngle() * 0.82f, light);
+    }
+
+    private static void interceptorWheels(MultiBufferSource buffers, PoseStack pose, Options o, int light) {
+        wheel(buffers, pose, 0.86f, 0.22f, 0.5f, 0.18f, o.wheelAngle() * 1.2f, light);
+        wheel(buffers, pose, 0.86f, 0.22f, -0.5f, 0.18f, o.wheelAngle() * 1.2f, light);
+        wheel(buffers, pose, -0.8f, 0.31f, 0.53f, 0.32f, o.wheelAngle() * 0.85f, light);
+        wheel(buffers, pose, -0.8f, 0.31f, -0.53f, 0.32f, o.wheelAngle() * 0.85f, light);
+    }
+
+    /** Tracks: long belts with sloped ends, road wheels turning along the outside. */
+    private static void tracks(MultiBufferSource buffers, PoseStack pose, Options o, int light) {
+        for (int side = -1; side <= 1; side += 2) {
+            if (!nextWheel()) {
+                continue;
+            }
+            float z0 = side > 0 ? 0.47f : -0.79f, z1 = z0 + 0.32f;
+            box(buffers, pose, -1.2f, 0.02f, z0, 1.2f, 0.44f, z1, TRACK, TRACK_TOP, light);
+            box(buffers, pose, 1.2f, 0.1f, z0, 1.34f, 0.38f, z1, TRACK, TRACK_TOP, light);
+            box(buffers, pose, -1.34f, 0.1f, z0, -1.2f, 0.38f, z1, TRACK, TRACK_TOP, light);
+            float zo = side > 0 ? z1 : z0;
+            for (int k = 0; k < 5; k++) {
+                float x = -0.96f + k * 0.48f;
+                hub(buffers, pose, x, 0.21f, zo, 0.15f, side, o.wheelAngle() * 1.6f, HUB, light);
+                if (wheelKind == CarWheels.SPIKED) {
+                    box(buffers, pose, x - 0.03f, 0.18f, side > 0 ? zo : zo - 0.14f, x + 0.03f, 0.24f, side > 0 ? zo + 0.14f : zo, CHROME, CHROME, light);
+                }
+            }
+        }
+    }
+
+    private static void skirt(MultiBufferSource buffers, PoseStack pose, int light) {
+        if (nextWheel()) {
+            box(buffers, pose, -1.2f, 0.0f, -0.62f, 1.14f, 0.28f, 0.62f, SKIRT, SKIRT, light);
+            box(buffers, pose, 1.14f, 0.04f, -0.52f, 1.3f, 0.28f, 0.52f, SKIRT, SKIRT, light);
+            box(buffers, pose, -1.28f, 0.04f, -0.52f, -1.2f, 0.28f, 0.52f, SKIRT, SKIRT, light);
+        }
+    }
+
     /** An eight-sided wheel: two square tyres turned 45 degrees to each other, with a chrome hubcap. */
     private static void wheel(MultiBufferSource buffers, PoseStack pose, float x, float r, float z, float width,
                               float spin, int light) {
+        if (!nextWheel()) {
+            return;
+        }
+        if (wheelKind == CarWheels.OFFROAD) {
+            // Chunky lugs all round.
+            for (int k = 0; k < 4; k++) {
+                pose.pushPose();
+                pose.translate(x, r, z);
+                pose.mulPose(Axis.ZP.rotationDegrees(45 * k + 22.5f - spin));
+                box(buffers, pose, -r * 1.14f, -0.045f, -width * 0.46f, r * 1.14f, 0.045f, width * 0.46f, GarageSkin.SOOT, GarageSkin.SOOT, light);
+                pose.popPose();
+            }
+        } else if (wheelKind == CarWheels.SPIKED) {
+            float out = z + Math.signum(z) * (width / 2 + 0.16f), in = z + Math.signum(z) * width / 2;
+            pose.pushPose();
+            pose.translate(x, r, 0);
+            pose.mulPose(Axis.ZP.rotationDegrees(-spin));
+            box(buffers, pose, -0.06f, -0.06f, Math.min(in, out), 0.06f, 0.06f, Math.max(in, out), CHROME, CHROME, light);
+            box(buffers, pose, -0.03f, -0.03f, Math.min(out, out + Math.signum(z) * 0.1f), 0.03f, 0.03f, Math.max(out, out + Math.signum(z) * 0.1f), CHROME, CHROME, light);
+            pose.popPose();
+        }
         for (int k = 0; k < 2; k++) {
             pose.pushPose();
             pose.translate(x, r, z);
@@ -560,7 +689,7 @@ public final class CarModel {
             box(buffers, pose, -rr, -width / 2, -rr, rr, width / 2, rr, GarageSkin.TYRE, GarageSkin.TYRE, light);
             pose.popPose();
         }
-        hub(buffers, pose, x, r, z + Math.signum(z) * width / 2, r * 0.62f, Math.signum(z), spin, HUB, light);
+        hub(buffers, pose, x, r, z + Math.signum(z) * width / 2, r * (wheelKind == CarWheels.SLICKS ? 0.72f : 0.62f), Math.signum(z), spin, wheelKind == CarWheels.SLICKS ? CHROME : HUB, light);
     }
 
     /** A flat disc (a square, turning) on the side of a wheel, facing out along z. */

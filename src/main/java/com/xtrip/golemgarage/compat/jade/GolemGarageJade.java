@@ -29,6 +29,7 @@ public class GolemGarageJade implements IWailaPlugin {
     public void registerClient(IWailaClientRegistration reg) {
         reg.registerEntityComponent(GolemInfo.INSTANCE, GolemEntity.class);
         reg.registerEntityComponent(CubInfo.INSTANCE, CubEntity.class);
+        reg.registerEntityComponent(RigInfo.INSTANCE, com.xtrip.golemgarage.entity.RigEntity.class);
         reg.registerBlockComponent(PowerInfo.INSTANCE, com.xtrip.golemgarage.block.SolarPanelBlock.class);
         reg.registerBlockComponent(PowerInfo.INSTANCE, com.xtrip.golemgarage.block.WindTurbineBlock.class);
         reg.registerBlockComponent(PowerInfo.INSTANCE, com.xtrip.golemgarage.block.BurnerGeneratorBlock.class);
@@ -54,6 +55,28 @@ public class GolemGarageJade implements IWailaPlugin {
         }
     }
 
+    private static void owner(ITooltip t, String name) {
+        if (!name.isEmpty()) {
+            t.add(Component.translatable("golemgarage.owner", name).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    enum RigInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor accessor, IPluginConfig config) {
+            if (accessor.getEntity() instanceof com.xtrip.golemgarage.entity.RigEntity rig) {
+                owner(t, rig.ownerName());
+            }
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return ResourceLocation.fromNamespaceAndPath(GolemGarage.MOD_ID, "rig");
+        }
+    }
+
     enum GolemInfo implements IEntityComponentProvider {
         INSTANCE;
 
@@ -62,6 +85,7 @@ public class GolemGarageJade implements IWailaPlugin {
             if (!(accessor.getEntity() instanceof GolemEntity golem)) {
                 return;
             }
+            owner(t, golem.ownerName());
             int cap = golem.readSyncedCapacity();
             if (cap > 0) {
                 int pct = Math.round(100f * golem.readSyncedPower() / cap);
@@ -114,6 +138,10 @@ public class GolemGarageJade implements IWailaPlugin {
         public void appendTooltip(ITooltip t, EntityAccessor accessor, IPluginConfig config) {
             if (!(accessor.getEntity() instanceof CubEntity cub)) {
                 return;
+            }
+            owner(t, cub.ownerName());
+            if (cub.isStaying()) {
+                t.add(Component.translatable("golemgarage.cub.staying").withStyle(ChatFormatting.LIGHT_PURPLE));
             }
             DyeColor c = cub.getColor();
             t.add(Component.translatable("jade.golemgarage.cub_color",

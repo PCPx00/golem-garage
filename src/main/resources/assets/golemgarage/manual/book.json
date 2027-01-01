@@ -1,6 +1,6 @@
 {
  "title": "Golem Engineer's Manual",
- "subtitle": "Version 0.34.1, by xTrip",
+ "subtitle": "Version 0.35.0, by xTrip",
  "categories": [
   {
    "id": "start",
@@ -127,7 +127,7 @@
         ],
         [
          "Golem Linker",
-         "Give it the Linker's marks. Shift: clear its links."
+         "Give it the Linker's marks. Shift: clear its links. Right-click the air for its screen."
         ],
         [
          "Blueprint",
@@ -135,7 +135,7 @@
         ],
         [
          "Broken Golem item",
-         "Right-click a Garage Controller to repair it."
+         "Set it down inside your Garage to repair it."
         ]
        ],
        "title": "Right-click a Golem With..."
@@ -9443,12 +9443,16 @@
      "pages": [
       {
        "type": "text",
-       "text": "§lBy hand§r: right-click the controller holding the Broken Golem item.\n\n§lBy itself§r: link a golem to the controller with a Golem Linker and give it a \"go to Garage\" rule. It walks in when the rule fires. The Medic preset does this.\n\nAny golem can be repaired, broken down or just worn.",
-       "title": "Two Ways In"
+       "text": "§lBy hand§r: set a worn or broken golem down in the middle of the Garage, or right-click the controller and put up to §lfour§r in the repair slots. They go up one at a time.\n\n§lBy itself§r: a golem on a job walks to your Garage when it's badly worn, if the Garage is within 48 blocks. Turn that off under More options.",
+       "title": "Ways In"
       },
       {
        "type": "text",
-       "text": "§lCost§r: one unit of each damaged part's own material: iron parts need iron ingots, gold parts need gold, stone parts cobblestone, and so on.\n\nThe Garage takes them from, in order:\n- your inventory\n- the golem's own inventory\n- a chest or barrel next to the controller",
+       "text": "Any golem can be repaired, broken down or just worn."
+      },
+      {
+       "type": "text",
+       "text": "§lCost§r: one unit of each damaged part's own material: iron parts need iron ingots, gold parts need gold, and so on. §l3 Scrap§r stand in for any one that's missing.\n\nPut them in the row under the repair slots, or in any chest within 6 blocks of the controller. The screen says what's still missing.",
        "title": "Paying"
       },
       {
@@ -9549,7 +9553,7 @@
    "id": "behaviors",
    "title": "Jobs and Rules",
    "icon": "golemgarage:golem_linker",
-   "desc": "Pick a job, point at a place, done. Advanced: write your own rules.",
+   "desc": "Pick a job, point at a place, done. More options: write your own rules.",
    "entries": [
     {
      "id": "jobs",
@@ -9704,13 +9708,17 @@
     },
     {
      "id": "rules_intro",
-     "title": "Advanced: Own Rules",
+     "title": "Your Own Rules",
      "icon": "minecraft:comparator",
      "pages": [
       {
        "type": "text",
-       "text": "Jobs do all this for you. To write your own, click §lAdvanced§r on the Job tab. Each rule reads:\n\n§lWHEN§r something is true\n§lDO§r an action\n§lUNLESS§r something else (optional)\n\nUp to 8 rules, checked top to bottom twice a second. The §lfirst that applies§r runs and is highlighted. If none do, it follows you.",
+       "text": "Jobs do all this for you. To write your own, click §lMore options§r on the Job tab, then §lEdit its rules§r. The golem keeps its job; you only change the steps. Each rule reads:\n\n§lWHEN§r something is true\n§lDO§r an action\n§lUNLESS§r something else (optional)",
        "title": "Rules"
+      },
+      {
+       "type": "text",
+       "text": "Up to 12 rules, checked top to bottom twice a second. The §lfirst that applies§r runs and is highlighted. If none do, it follows you."
       },
       {
        "type": "text",
@@ -10008,7 +10016,7 @@
       },
       {
        "type": "text",
-       "text": "1. Shift + right-click the air with a Golem Linker until it says Post. 2. Right-click the spot to guard. 3. Right-click the golem with the Linker. 4. Choose Guard under Advanced.\n\n§2§lTip:§r Hammer Arms hit every enemy nearby; a Scope Head spots them early.",
+       "text": "1. Shift + right-click the air with a Golem Linker until it says Post. 2. Right-click the spot to guard. 3. Right-click the golem with the Linker. 4. Choose Guard under More options.\n\n§2§lTip:§r Hammer Arms hit every enemy nearby; a Scope Head spots them early.",
        "title": "Setting It Up"
       }
      ]
@@ -10245,7 +10253,7 @@
       },
       {
        "type": "text",
-       "text": "In a grouped golem's Advanced rules, §lCopy to group§r saves its rules and gives a copy to every one of your golems in that group. Teach one harvester, and the whole crew knows the job.\n\nThe group number shows in the panel, in Jade and in /golemgarage list.",
+       "text": "In a grouped golem's own rules, §lCopy to group§r saves its rules and gives a copy to every one of your golems in that group. Teach one harvester, and the whole crew knows the job.\n\nThe group number shows in the panel, in Jade and in /golemgarage list.",
        "title": "Sharing Rules"
       }
      ]
@@ -10476,8 +10484,12 @@
       },
       {
        "type": "text",
-       "text": "The panel's Body tab lists each link and has §lPost here§r (sets its post where it stands) and §lClear links§r.\n\nOne Linker can hold every mark at once, so you can set up a hauler in one go. Shift + right-click a golem with the Linker to clear its links.",
-       "title": "From the Panel"
+       "text": "§lRight-click the air§r to open the controller's screen. Your golems nearby are on the left. Pick one to see what it's linked to. The §lx§r beside a link clears that one, and §lClear all links§r clears them all.\n\nThe colored keys along the bottom choose what to mark next, and Forget drops the marks the Linker holds.",
+       "title": "The Screen"
+      },
+      {
+       "type": "text",
+       "text": "Shift + right-click a golem also clears its links."
       }
      ]
     },
@@ -10612,7 +10624,7 @@
       },
       {
        "type": "text",
-       "text": "A battered boombox for the workshop. §lRight-click§r to switch it on or off; it plays the music disc songs on shuffle and moves on to the next song by itself. §lSneak + right-click§r skips to another song.\n\nCubs nearby dance to it.",
+       "text": "A battered boombox for the workshop. §lRight-click§r to switch it on or off; it plays the music disc songs on shuffle, one after another, until you switch it off. §lSneak + right-click§r skips to another song.\n\nCubs nearby dance to it.",
        "title": "Tunes"
       }
      ]
@@ -10703,12 +10715,13 @@
      "pages": [
       {
        "type": "text",
-       "text": "§lStorage§r: right-click a Cub with an empty hand to open its wardrobe and 9 pocket slots, or right-click while holding an item to hand it over.\n\n§lItem magnet§r: it picks up items dropped within 3 blocks of it. Right-click with a §lfeather§r to turn the magnet off or on.\n\n§lPick up§r: shift + right-click with an empty hand.",
-       "title": "Carrying"
+       "text": "§lStay§r: right-click a Cub with an empty hand and it sits and stays, like a cat or dog. Again, and it follows. A staying Cub isn't brought along when you teleport; /golemgarage cubs calls every Cub to you.\n\n§lStorage§r: sneak + right-click with an empty hand for its wardrobe and 9 pocket slots, or right-click while holding an item to hand it over.",
+       "title": "Stay and Storage"
       },
       {
        "type": "text",
-       "text": "It keeps its items, color and name."
+       "text": "Cubs help tidy up.\n\n§lItem magnet§r: it picks up items dropped within 3 blocks of it. Right-click with a §lfeather§r to turn the magnet off or on.\n\n§lPick up§r: look at it and press G. It keeps its items, color and name.",
+       "title": "Carrying"
       }
      ]
     },
@@ -11335,6 +11348,23 @@
      ]
     },
     {
+     "id": "raceway",
+     "title": "The Badlands Raceway",
+     "icon": "golemgarage:race_cup",
+     "pages": [
+      {
+       "type": "text",
+       "text": "Some mornings a rival crew dares you to race at the §lBadlands Raceway§r, a track in a world of its own. Click §lRace§r in the chat to go, or §lNo thanks§r. You can also go from a rival garage's boss or a Race Board.\n\nYour rig comes along if it's within 16 blocks. If not, you get a loaner.",
+       "title": "The Invitation"
+      },
+      {
+       "type": "text",
+       "text": "It's two laps against all three crews. Hold jump for nitro if your rig has it. Nobody gets hurt there.\n\nFirst place takes 16 emeralds and a §lRace Cup§r, second 6 and third 2, once a day. Afterwards you and your rig go back to where you were. §l/golemgarage raceway leave§r takes you home early.",
+       "title": "Race Day"
+      }
+     ]
+    },
+    {
      "id": "cups",
      "title": "Arena Cups",
      "icon": "golemgarage:arena_cup",
@@ -11415,6 +11445,53 @@
        "type": "text",
        "text": "Every rig takes fuel, repairs, the Linker, the Spiked Ram and Rig Plating the same way. Raiders sometimes come in Interceptors, and a Titan's convoy brings a Juggernaut. Wrecks of any kind turn up in scrapyards.",
        "title": "All Rigs"
+      }
+     ]
+    },
+    {
+     "id": "car_lift",
+     "title": "The Car Lift",
+     "icon": "golemgarage:tyre",
+     "pages": [
+      {
+       "type": "text",
+       "text": "A finished Garage at least 5 x 5 inside can hold cars. Right-click its controller, open §lCars§r and install the lift: 12 iron, 2 pistons and 4 redstone.\n\nChoose one of the four rigs, then build it piece by piece: §lframe, engine, wheels, body§r. The car stands on the lift as you go, and whatever is missing is missing there too.",
+       "title": "Build a Car"
+      },
+      {
+       "type": "table",
+       "rows": [
+        [
+         "Stock engine",
+         "The ordinary one."
+        ],
+        [
+         "V8",
+         "Faster, and thirstier."
+        ],
+        [
+         "Nitro engine",
+         "Fastest and thirstiest. Gives any rig nitro."
+        ],
+        [
+         "Slicks",
+         "Quicker on the road."
+        ],
+        [
+         "Off-road",
+         "Climbs higher steps."
+        ],
+        [
+         "Spiked",
+         "Rams harder."
+        ]
+       ],
+       "title": "Engines and Wheels"
+      },
+      {
+       "type": "text",
+       "text": "Hold the pointer over a part to see its cost. Parts come from the supply row, chests within 6 blocks and your inventory. The §lx§r takes a part off and gives it back.\n\n§lPut rig on lift§r brings in a rig you already have, to swap its parts, bolt on gadgets or paint it. §lRoll it out§r sends it through the door, and §lPark it§r keeps up to three inside.",
+       "title": "Working On It"
       }
      ]
     },
@@ -11816,12 +11893,12 @@
       },
       {
        "type": "text",
-       "text": "§lSneak + right-click§r to choose the part (it hovers as a hologram). Then feed it §lone material§r: 6 for heads and cores, 7 for legs, 8 for arms, 9 for torsos. No extra ingredients needed. Its robot arm welds the part in 5 seconds.\n\nFeed it by hand, with a hopper on top or the side, or with a golem's \"deposit\" job.",
+       "text": "§lRight-click§r to open it. Pick a part, a material and how many, and press §lMake§r. It takes material from its slots and your inventory: 6 for heads and cores, 7 for legs, 8 for arms, 9 for torsos. Its robot arm welds a part in 5 seconds.\n\nYou can take the material back out at any time.",
        "title": "Using It"
       },
       {
        "type": "text",
-       "text": "Take the part with a right-click or a hopper underneath."
+       "text": "§lNonstop§r keeps making the part while material comes in from a hopper or a golem."
       },
       {
        "type": "crafting",
@@ -12408,6 +12485,10 @@
        "type": "text",
        "text": "§lJEI§r: every part material, golem build and cub color shows as its own item, each item has an info page, and the Garage Controller shows §lGarage Repair§r recipes: what a worn-out golem costs to fix.\n\n§lJade§r: look at a golem to see its power, what it's doing and its most worn part; look at a cub to see its outfit and matching set.",
        "title": "Optional Helpers"
+      },
+      {
+       "type": "text",
+       "text": "All of them show their owner."
       }
      ]
     }

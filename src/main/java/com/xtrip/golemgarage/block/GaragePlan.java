@@ -99,7 +99,7 @@ public final class GaragePlan {
                     boolean free = s.isAir() || clearable(s);
                     if (inside) {
                         if (y == -1) {
-                            boolean solid = s.isSolidRender(level, p);
+                            boolean solid = GarageBay.floor(level, p, s);
                             cells.add(new Cell(p.immutable(), Kind.FLOOR, solid, !solid && !free));
                         } else if (y == h) {
                             final int dd = d;
@@ -115,7 +115,8 @@ public final class GaragePlan {
                                 boolean ok = s.isSolidRender(level, p) || emitter;
                                 cells.add(new Cell(p.immutable(), Kind.CEILING, ok, !ok && !free));
                             }
-                        } else if (!GarageBay.open(s)) {
+                        } else if (!s.isAir() && (clearable(s) || s.getBlock() instanceof net.minecraft.world.level.block.BushBlock)
+                                || !GarageBay.open(s) && !GarageBay.furniture(s)) {
                             // Grass and flowers can just be cleared; anything else has to be moved first.
                             cells.add(new Cell(p.immutable(), Kind.CLEAR, false, !clearable(s)));
                         }
@@ -146,6 +147,9 @@ public final class GaragePlan {
     /** Grass, flowers, saplings, mushrooms and snow: an auto-build clears these away. Crops count as somebody's farm. */
     public static boolean clearable(BlockState s) {
         var b = s.getBlock();
+        if (s.is(Blocks.LIGHT)) {
+            return false;
+        }
         return s.canBeReplaced() || b instanceof net.minecraft.world.level.block.SnowLayerBlock
                 || b instanceof net.minecraft.world.level.block.BushBlock && !(b instanceof net.minecraft.world.level.block.CropBlock
                 || b instanceof net.minecraft.world.level.block.StemBlock || b instanceof net.minecraft.world.level.block.AttachedStemBlock

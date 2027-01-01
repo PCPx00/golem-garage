@@ -58,6 +58,8 @@ public final class Companions {
     /** Golems that were following their owner when last seen, by owner. */
     private static final Map<UUID, Set<UUID>> ESCORT = new HashMap<>();
     private static final Set<UUID> FETCHING = new HashSet<>();
+    /** Cubs told to stay whose owner has called them since. */
+    private static final Set<UUID> CALLED = new HashSet<>();
     /** Cubs that weren't where they should be: how often, and when to look again. */
     private static final Map<UUID, int[]> MISSED = new HashMap<>();
 
@@ -67,6 +69,7 @@ public final class Companions {
     public static void reset() {
         LAST.clear();
         FETCHING.clear();
+        CALLED.clear();
         ESCORT.clear();
         MISSED.clear();
     }
@@ -88,7 +91,7 @@ public final class Companions {
             return;
         }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p.isSpectator() || !p.isAlive()) {
+            if (p.isSpectator() || !p.isAlive() || com.xtrip.golemgarage.race.Raceway.at(p)) {
                 continue; // they wait where they are until the player is back
             }
             Spot now = new Spot(p.level().dimension(), p.position()), was = LAST.put(p.getUUID(), now);
@@ -114,7 +117,7 @@ public final class Companions {
         if (from == null) {
             return;
         }
-        for (CubEntity c : from.getEntitiesOfClass(CubEntity.class, around(was.pos, CUB_REACH), c -> p.getUUID().equals(c.getOwnerUuid()))) {
+        for (CubEntity c : from.getEntitiesOfClass(CubEntity.class, around(was.pos, CUB_REACH), c -> p.getUUID().equals(c.getOwnerUuid()) && !c.isStaying())) {
             bring(c, p);
         }
         for (GolemEntity g : from.getEntitiesOfClass(GolemEntity.class, around(was.pos, GOLEM_REACH), g -> p.getUUID().equals(g.getOwnerUuid()) && following(g))) {
@@ -143,9 +146,9 @@ public final class Companions {
         if (cub.getOwnerUuid() == null || !(cub.level() instanceof ServerLevel level)) {
             return;
         }
-        CubRegistry.get(level.getServer()).put(cub.getUUID(), cub.getOwnerUuid(), level.dimension(), cub.blockPosition());
+        CubRegistry.get(level.getServer()).put(cub.getUUID(), cub.getOwnerUuid(), level.dimension(), cub.blockPosition(), cub.isStaying());
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(cub.getOwnerUuid());
-        if (p != null && on() && away(cub, p)) {
+        if (p != null && on() && !cub.isStaying() && away(cub, p)) {
             bring(cub, p);
         }
     }
@@ -176,19 +179,21 @@ public final class Companions {
 
     private static boolean away(Mob e, ServerPlayer p) {
         double far = e instanceof CubEntity ? CUB_REACH : GOLEM_LOST;
-        return p.isAlive() && !p.isSpectator() && (p.level() != e.level() || p.distanceToSqr(e) > far * far);
+        return p.isAlive() && !p.isSpectator() && !com.xtrip.golemgarage.race.Raceway.at(p) && (p.level() != e.level() || p.distanceToSqr(e) > far * far);
     }
 
     /** Any of the player's companions that aren't loaded anywhere: open their chunk for a moment and bring them home. */
     private static void strays(MinecraftServer server, ServerPlayer p) {
         for (CubRegistry.Entry e : CubRegistry.get(server).of(p.getUUID())) {
             if (find(server, e.cub()) instanceof CubEntity cub) {
-                if (away(cub, p)) {
+                if (away(cub, p) && !cub.isStaying()) {
                     bring(cub, p); // loaded, but too far from anyone to be ticking
                 }
                 continue;
             }
-            seek(server, e.cub(), e.owner(), e.dimension(), e.pos());
+            if (!e.staying()) {
+                seek(server, e.cub(), e.owner(), e.dimension(), e.pos());
+            }
         }
         Set<UUID> golems = ESCORT.get(p.getUUID());
         if (golems == null) {
@@ -240,7 +245,10 @@ public final class Companions {
                 return false;
             }
             FETCHING.remove(id);
-            if (found instanceof Mob e && (e instanceof CubEntity || e instanceof GolemEntity g && stillFollowing(g))) {
+            if (CALLED.remove(id) && found instanceof CubEntity cub) {
+                cub.setStaying(false);
+            }
+            if (found instanceof Mob e && (e instanceof CubEntity c && !c.isStaying() || e instanceof GolemEntity g && stillFollowing(g))) {
                 MISSED.remove(id);
                 ServerPlayer p = server.getPlayerList().getPlayer(owner);
                 if (p != null && away(e, p)) {
@@ -303,7 +311,7 @@ public final class Companions {
             l.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 300, 0, false, false));
         }
         if (there instanceof CubEntity cub && cub.getOwnerUuid() != null) {
-            CubRegistry.get(to.getServer()).put(cub.getUUID(), cub.getOwnerUuid(), to.dimension(), cub.blockPosition());
+            CubRegistry.get(to.getServer()).put(cub.getUUID(), cub.getOwnerUuid(), to.dimension(), cub.blockPosition(), cub.isStaying());
         }
         if (there instanceof GolemEntity g) {
             GolemRegistry.get(to.getServer()).update(g);
@@ -354,6 +362,15 @@ public final class Companions {
     /** /golemgarage cubs: calls every cub, and searches the world for ones that got lost. */
     public static int call(ServerPlayer p) {
         MinecraftServer server = p.getServer();
+        for (CubRegistry.Entry e : CubRegistry.get(server).of(p.getUUID())) {
+            if (find(server, e.cub()) instanceof CubEntity cub && cub.isStaying()) {
+                cub.setStaying(false); // called means called
+                bring(cub, p);
+            } else if (e.staying()) {
+                CubRegistry.get(server).put(e.cub(), e.owner(), e.dimension(), e.pos(), false);
+                CALLED.add(e.cub());
+            }
+        }
         lookAgain(server, p);
         boolean started = LostCubs.search(server, n -> {
             CubRegistry.get(server).setSearched();

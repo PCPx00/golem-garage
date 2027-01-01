@@ -68,6 +68,9 @@ public final class ClientSetup {
         event.register(com.xtrip.golemgarage.menu.ModMenus.CUB.get(), CubScreen::new);
         event.register(com.xtrip.golemgarage.power.PowerBlocks.BURNER_MENU.get(), BurnerScreen::new);
         event.register(com.xtrip.golemgarage.menu.ModMenus.SHOWCASE.get(), ShowcaseScreen::new);
+        event.register(com.xtrip.golemgarage.menu.ModMenus.FABRICATOR.get(), FabricatorScreen::new);
+        event.register(com.xtrip.golemgarage.menu.ModMenus.REPAIR.get(), RepairScreen::new);
+        event.register(com.xtrip.golemgarage.menu.ModMenus.CAR.get(), CarScreen::new);
     }
 
     @SubscribeEvent

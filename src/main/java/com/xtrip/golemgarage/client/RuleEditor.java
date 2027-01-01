@@ -109,6 +109,8 @@ public class RuleEditor {
     // ---------------------------------------------------------------- state
     private final List<GolemRule> rules;
     private final Runnable onChange;
+    /** Editing how a golem does its job: no ready-made jobs to replace it with. */
+    boolean onJob;
     private List<GolemRule> undo;
     private String undoLabel;
     private int scroll;
@@ -155,10 +157,12 @@ public class RuleEditor {
         int px = x0 + 8;
         int py = y0 + 27;
         String qj = I18n.get("rule.golemgarage.ui.quick_jobs");
-        g.drawString(font, qj, px, py, DIM);
-        g.drawString(font, I18n.get("rule.golemgarage.ui.quick_jobs_hint"), px + font.width(qj) + 6, py, FAINT);
+        if (!onJob) {
+            g.drawString(font, qj, px, py, DIM);
+            g.drawString(font, I18n.get("rule.golemgarage.ui.quick_jobs_hint"), px + font.width(qj) + 6, py, FAINT);
+        }
         int cw = (w - 16 - 5 * 4) / 6;
-        for (int i = 0; i < PRESETS.size(); i++) {
+        for (int i = 0; i < (onJob ? 0 : PRESETS.size()); i++) {
             Preset p = PRESETS.get(i);
             int cx = px + i * (cw + 4);
             int cy = py + 11;
@@ -189,7 +193,7 @@ public class RuleEditor {
         }
 
         // Rules list.
-        int ly = py + 36;
+        int ly = onJob ? py : py + 36;
         String rl = I18n.get("rule.golemgarage.ui.rules");
         g.drawString(font, rl, px, ly, DIM);
         g.drawString(font, font.plainSubstrByWidth(I18n.get("rule.golemgarage.ui.rules_hint"), w - 24 - font.width(rl)), px + font.width(rl) + 6, ly, FAINT);

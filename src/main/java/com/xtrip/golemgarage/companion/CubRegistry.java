@@ -20,7 +20,7 @@ import java.util.UUID;
 
 /** Where every cub was last seen, so it can be fetched when its owner has gone and its chunk isn't loaded. */
 public class CubRegistry extends SavedData {
-    public record Entry(UUID cub, UUID owner, ResourceKey<Level> dimension, BlockPos pos) {
+    public record Entry(UUID cub, UUID owner, ResourceKey<Level> dimension, BlockPos pos, boolean staying) {
     }
 
     private final Map<UUID, Entry> cubs = new HashMap<>();
@@ -32,8 +32,8 @@ public class CubRegistry extends SavedData {
                 new SavedData.Factory<>(CubRegistry::new, CubRegistry::load, null), "golemgarage_cubs");
     }
 
-    public void put(UUID cub, UUID owner, ResourceKey<Level> dimension, BlockPos pos) {
-        Entry e = new Entry(cub, owner, dimension, pos.immutable());
+    public void put(UUID cub, UUID owner, ResourceKey<Level> dimension, BlockPos pos, boolean staying) {
+        Entry e = new Entry(cub, owner, dimension, pos.immutable(), staying);
         if (!e.equals(cubs.put(cub, e))) {
             setDirty();
         }
@@ -77,6 +77,7 @@ public class CubRegistry extends SavedData {
             t.putUUID("Owner", e.owner());
             t.putString("Dim", e.dimension().location().toString());
             t.putLong("Pos", e.pos().asLong());
+            t.putBoolean("Stay", e.staying());
             list.add(t);
         }
         tag.put("Cubs", list);
@@ -89,7 +90,7 @@ public class CubRegistry extends SavedData {
         for (Tag raw : tag.getList("Cubs", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) raw;
             r.cubs.put(t.getUUID("Id"), new Entry(t.getUUID("Id"), t.getUUID("Owner"),
-                    ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("Dim"))), BlockPos.of(t.getLong("Pos"))));
+                    ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("Dim"))), BlockPos.of(t.getLong("Pos")), t.getBoolean("Stay")));
         }
         r.searched = tag.getBoolean("Searched");
         return r;

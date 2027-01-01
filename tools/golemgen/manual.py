@@ -313,9 +313,9 @@ def getting_started():
                 ("Vines", "Drape it in vines."),
                 ("Shears", "Trim the vines off."),
                 ("Name tag", "Name it."),
-                ("Golem Linker", "Give it the Linker's marks. Shift: clear its links."),
+                ("Golem Linker", "Give it the Linker's marks. Shift: clear its links. Right-click the air for its screen."),
                 ("Blueprint", "Record its build, or rebuild it from one."),
-                ("Broken Golem item", "Right-click a Garage Controller to repair it."),
+                ("Broken Golem item", "Set it down inside your Garage to repair it."),
             ], "Right-click a Golem With..."),
         ]),
         entry("manual_recipe", "This Manual", MODID + ":manual", [
@@ -639,13 +639,15 @@ def garage_chapter(sizes):
                   "tough), and counts toward the Garage kit."),
         ]),
         entry("garage_repair", "Starting a Repair", MODID + ":golem", [
-            text(B("By hand") + ": right-click the controller holding the Broken Golem item.\n\n" + B("By "
-                 "itself") + ": link a golem to the controller with a Golem Linker and give it a \"go to "
-                 "Garage\" rule. It walks in when the rule fires. The Medic preset does this.\n\nAny golem "
-                 "can be repaired, broken down or just worn.", "Two Ways In"),
+            text(B("By hand") + ": set a worn or broken golem down in the middle of the Garage, or right-click the "
+                 "controller and put up to " + B("four") + " in the repair slots. They go up one at a time.\n\n"
+                 + B("By itself") + ": a golem on a job walks to your Garage when it's badly worn, if the Garage is "
+                 "within 48 blocks. Turn that off under More options.\n\nAny golem can be repaired, broken down "
+                 "or just worn.", "Ways In"),
             text(B("Cost") + ": one unit of each damaged part's own material: iron parts need iron ingots, gold "
-                 "parts need gold, stone parts cobblestone, and so on.\n\nThe Garage takes them from, in "
-                 "order:\n- your inventory\n- the golem's own inventory\n- a chest or barrel next to the controller\n\n"
+                 "parts need gold, and so on. " + B("3 Scrap") + " stand in for any one that's missing.\n\nPut them in "
+                 "the row under the repair slots, or in any chest within 6 blocks of the controller. The screen says "
+                 "what's still missing.\n\n"
                  + TIP("keep a chest of ingots by the controller, and a golem that walks in by itself never "
                  "needs you."), "Paying"),
             table([
@@ -735,7 +737,7 @@ def behaviors_chapter():
         ])
 
     return category("behaviors", "Jobs and Rules", MODID + ":golem_linker",
-                    "Pick a job, point at a place, done. Advanced: write your own rules.", [
+                    "Pick a job, point at a place, done. More options: write your own rules.", [
         entry("jobs", "Giving a Job", "minecraft:lead", [
             text("Right-click your golem with an empty hand. On the " + B("Job") + " tab, click a picture and it "
                  "starts. That's all.\n\nIt works where it's standing and uses the nearest chest. It charges "
@@ -778,10 +780,10 @@ def behaviors_chapter():
                  + B("Rule Card") + " copies a job from one golem to another.\n\n" + B("/golemgarage job <golem> <job>")
                  + " sets one from the chat.", "Moving and Copying"),
         ]),
-        entry("rules_intro", "Advanced: Own Rules", "minecraft:comparator", [
-            text("Jobs do all this for you. To write your own, click " + B("Advanced") + " on the Job tab. Each rule reads:\n\n" + B("WHEN")
+        entry("rules_intro", "Your Own Rules", "minecraft:comparator", [
+            text("Jobs do all this for you. To write your own, click " + B("More options") + " on the Job tab, then " + B("Edit its rules") + ". The golem keeps its job; you only change the steps. Each rule reads:\n\n" + B("WHEN")
                  + " something is true\n" + B("DO") + " an action\n" + B("UNLESS") + " something else (optional)"
-                 "\n\nUp to 8 rules, checked top to bottom twice a second. The " + B("first that applies")
+                 "\n\nUp to 12 rules, checked top to bottom twice a second. The " + B("first that applies")
                  + " runs and is highlighted. If none do, it follows you.",
                  "Rules"),
             text("Each rule reads like a sentence: \"When " + B("power is below 20%") + " \u2192 " + B("recharge")
@@ -816,7 +818,7 @@ def behaviors_chapter():
                 ("away from post 2", "go to post"), ("always", "wait 5 s")],
                "Holds a spot and attacks anything hostile that comes near.",
                "1. Shift + right-click the air with a Golem Linker until it says Post.\n2. Right-click the spot to "
-               "guard.\n3. Right-click the golem with the Linker.\n4. Choose Guard under Advanced.\n\n" +
+               "guard.\n3. Right-click the golem with the Linker.\n4. Choose Guard under More options.\n\n" +
                TIP("Hammer Arms hit every enemy nearby; a Scope Head spots them early."),
                build({"HEAD": ("scope_head", "iron"), "TORSO": ("plated_chest", "iron"),
                       "ARMS": ("hammer_arms", "iron"), "LEGS": ("stub_legs", "iron"),
@@ -888,7 +890,7 @@ def behaviors_chapter():
                  "right-click the air with the Linker until it says Group.\n" + B("2.") + " Shift + scroll to pick a "
                  "group, 1 to 9.\n" + B("3.") + " Right-click golems to add them; shift + right-click takes one out.",
                  "Making a Group"),
-            text("In a grouped golem's Advanced rules, " + B("Copy to group") + " saves its rules and gives a copy to every "
+            text("In a grouped golem's own rules, " + B("Copy to group") + " saves its rules and gives a copy to every "
                  "one of your golems in that group. Teach one harvester, and the whole crew knows the job.\n\n"
                  "The group number shows in the panel, in Jade and in /golemgarage list.", "Sharing Rules"),
         ]),
@@ -922,10 +924,11 @@ def tools_chapter():
                  " Right-click a block to mark it. Any storage block works for A and B; Garage needs a Garage "
                  "Controller; Post and area corners mark the spot you click.\n" + B("3.") + " Right-click a golem "
                  "to give it every mark.\n\nWhile you hold it, links and areas show as outlines.", "Using It"),
-            text("The panel's Body tab lists each link and has " + B("Post here") + " (sets its post where it "
-                 "stands) and " + B("Clear links") + ".\n\nOne Linker can hold every mark at once, so you "
-                 "can set up a hauler in one go. Shift + right-click a golem with the Linker to clear its links.",
-                 "From the Panel"),
+            text(B("Right-click the air") + " to open the controller's screen. Your golems nearby are on the left. Pick "
+                 "one to see what it's linked to. The " + B("x") + " beside a link clears that one, and "
+                 + B("Clear all links") + " clears them all.\n\nThe colored keys along the bottom choose what to mark "
+                 "next, and Forget drops the marks the Linker holds. Shift + right-click a golem also clears its links.",
+                 "The Screen"),
         ]),
         entry("signal_plate", "Golem Signal Plate", MODID + ":signal_plate", [
             craft(MODID + ":signal_plate", "Iron, redstone, iron in a row.", "Golem Signal Plate"),
@@ -979,7 +982,7 @@ def tools_chapter():
             craft(MODID + ":garage_radio", "A jukebox with copper ingots on each side, iron below and on top.",
                   "Garage Radio"),
             text("A battered boombox for the workshop. " + B("Right-click") + " to switch it on or off; it plays "
-                 "the music disc songs on shuffle and moves on to the next song by itself. " + B("Sneak + "
+                 "the music disc songs on shuffle, one after another, until you switch it off. " + B("Sneak + "
                  "right-click") + " skips to another song.\n\nCubs nearby dance to it.", "Tunes"),
         ]),
         entry("paint", "Paint", "minecraft:red_dye", [
@@ -1010,10 +1013,13 @@ def cubs_chapter():
             items(colors, "Right-click with any dye to recolor it. Cubs start pink.", "Sixteen Colors"),
         ]),
         entry("cub_storage", "Storage and Magnet", "minecraft:chest", [
-            text(B("Storage") + ": right-click a Cub with an empty hand to open its wardrobe and 9 pocket "
-                 "slots, or right-click while holding an item to hand it over.\n\n" + B("Item magnet") + ": it picks up items dropped within 3 blocks of it. "
+            text(B("Stay") + ": right-click a Cub with an empty hand and it sits and stays, like a cat or dog. Again, and "
+                 "it follows. A staying Cub isn't brought along when you teleport; /golemgarage cubs calls every Cub "
+                 "to you.\n\n" + B("Storage") + ": sneak + right-click with an empty hand for its wardrobe and 9 pocket "
+                 "slots, or right-click while holding an item to hand it over.", "Stay and Storage"),
+            text("Cubs help tidy up.\n\n" + B("Item magnet") + ": it picks up items dropped within 3 blocks of it. "
                  "Right-click with a " + B("feather") + " to turn the magnet off or on.\n\n" + B("Pick up") + ": "
-                 "shift + right-click with an empty hand. It keeps its items, color and name.", "Carrying"),
+                 "look at it and press G. It keeps its items, color and name.", "Carrying"),
         ]),
         entry("cub_personality", "Personality", "minecraft:poppy", [
             text("Cubs have moods:\n\n- They blink and tilt their heads at you.\n- They " + B("sit") + " when you "
@@ -1182,7 +1188,7 @@ def settings_chapter():
             text(B("JEI") + ": every part material, golem build and cub color shows as its own item, each item "
                  "has an info page, and the Garage Controller shows " + B("Garage Repair") + " recipes: what a "
                  "worn-out golem costs to fix.\n\n" + B("Jade") + ": look at a golem to see its power, what it's "
-                 "doing and its most worn part; look at a cub to see its outfit and matching set.",
+                 "doing and its most worn part; look at a cub to see its outfit and matching set. All of them show their owner.",
                  "Optional Helpers"),
         ]),
     ])

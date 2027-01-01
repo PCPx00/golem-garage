@@ -13,7 +13,7 @@ import java.util.List;
  */
 public record GolemRule(Trigger trigger, int param, Action action, int actionParam, Trigger unless, int unlessParam) {
 
-    public static final int MAX_RULES = 8;
+    public static final int MAX_RULES = 12;
 
     public GolemRule(Trigger trigger, int param, Action action) {
         this(trigger, param, action, action.defaultParam, Trigger.NONE, 0);

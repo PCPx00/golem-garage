@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /** The on/off switches a job can have. Each job offers a few of them. */
 public enum JobSwitch {
-    PROTECT, FIGHT, PICK_UP, NIGHT, PATROL, WITH_ME;
+    PROTECT, FIGHT, PICK_UP, NIGHT, PATROL, WITH_ME, RAIN, REPAIR;
 
     public int bit() {
         return 1 << ordinal();

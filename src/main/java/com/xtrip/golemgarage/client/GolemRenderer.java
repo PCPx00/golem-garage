@@ -78,6 +78,7 @@ public class GolemRenderer extends MobRenderer<GolemEntity, GolemModel> {
             renderStatusIcon(golem, partialTick, pose, buffers);
         }
         renderRank(golem, pose, buffers);
+        OwnerTag.render(golem, golem.ownerName(), golem.getBbHeight() + 0.3, pose, buffers, light, statusIcon(golem) >= 0);
     }
 
     /** Gold chevrons over a ranked golem's head, one per rank, when you're within 10 blocks. */

@@ -26,7 +26,7 @@ import java.util.List;
 
 /** A track: its flags in order, laps, how many rivals line up, the stake, and the best time so far. */
 public class RaceBoardBlockEntity extends BlockEntity implements BoardPayload.Board {
-    public static final int LAPS = 0, RIVALS = 1, STAKE = 2, START = 3, CLEAR = 4;
+    public static final int LAPS = 0, RIVALS = 1, STAKE = 2, START = 3, CLEAR = 4, RACEWAY = 5;
     private final List<BlockPos> flags = new ArrayList<>();
     private int laps = 2, rivals = 2, stake = 4, best;
     private String bestName = "";
@@ -90,6 +90,14 @@ public class RaceBoardBlockEntity extends BlockEntity implements BoardPayload.Bo
             case RIVALS -> rivals = Math.max(0, Math.min(3, rivals + d));
             case STAKE -> stake = Math.max(0, Math.min(32, stake + 4 * d));
             case CLEAR -> flags.clear();
+            case RACEWAY -> {
+                // The one who asked, and any friends waiting in their rigs by the board.
+                List<ServerPlayer> party = new ArrayList<>(List.of(player));
+                ((ServerLevel) level).players().stream().filter(p -> p != player && p.getVehicle() instanceof RigEntity
+                        && p.distanceToSqr(Vec3.atCenterOf(worldPosition)) < 16 * 16).forEach(party::add);
+                Raceway.go(party, null);
+                return;
+            }
             case START -> {
                 String err = start((ServerLevel) level, player);
                 if (err != null) {

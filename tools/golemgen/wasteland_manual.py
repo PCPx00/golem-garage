@@ -139,10 +139,10 @@ def workshop():
         text("The tier shows on the neon sign, and right-clicking the controller says what the next tier needs. "
              "Steel Emitters still add their own 20% on top.", "Tiers"),
         craft(MODID + ":fabricator", "Steel, a piston, a crafting table and redstone.", "Parts Fabricator"),
-        text(B("Sneak + right-click") + " to choose the part (it hovers as a hologram). Then feed it " + B("one material")
-             + ": 6 for heads and cores, 7 for legs, 8 for arms, 9 for torsos. No extra ingredients needed. Its robot "
-             "arm welds the part in 5 seconds.\n\nFeed it by hand, with a hopper on top or the side, or with a golem's "
-             "\"deposit\" job. Take the part with a right-click or a hopper underneath.", "Using It"),
+        text(B("Right-click") + " to open it. Pick a part, a material and how many, and press " + B("Make") + ". It takes "
+             "material from its slots and your inventory: 6 for heads and cores, 7 for legs, 8 for arms, 9 for torsos. "
+             "Its robot arm welds a part in 5 seconds.\n\nYou can take the material back out at any time. " + B("Nonstop")
+             + " keeps making the part while material comes in from a hopper or a golem.", "Using It"),
         craft(MODID + ":spray_can_flames", "Iron, gunpowder and dyes. Six finishes: flames, hazard, rust, camo, "
               "chrome and tiger stripes. Each can does 16 golems; a water bucket washes it off.", "Spray Cans"),
         craft(MODID + ":golem_tablet", "Iron, a glass pane and a redstone block.", "Golem Tablet"),
@@ -335,6 +335,39 @@ def rivals():
     ])
 
 
+def car_lift():
+    return entry("car_lift", "The Car Lift", MODID + ":tyre", [
+        text("A finished Garage at least 5 x 5 inside can hold cars. Right-click its controller, open " + B("Cars")
+             + " and install the lift: 12 iron, 2 pistons and 4 redstone.\n\nChoose one of the four rigs, then build it "
+             "piece by piece: " + B("frame, engine, wheels, body") + ". The car stands on the lift as you go, and "
+             "whatever is missing is missing there too.", "Build a Car"),
+        table([
+            ("Stock engine", "The ordinary one."),
+            ("V8", "Faster, and thirstier."),
+            ("Nitro engine", "Fastest and thirstiest. Gives any rig nitro."),
+            ("Slicks", "Quicker on the road."),
+            ("Off-road", "Climbs higher steps."),
+            ("Spiked", "Rams harder."),
+        ], "Engines and Wheels"),
+        text("Hold the pointer over a part to see its cost. Parts come from the supply row, chests within 6 blocks and "
+             "your inventory. The " + B("x") + " takes a part off and gives it back.\n\n" + B("Put rig on lift")
+             + " brings in a rig you already have, to swap its parts, bolt on gadgets or paint it. " + B("Roll it out")
+             + " sends it through the door, and " + B("Park it") + " keeps up to three inside.", "Working On It"),
+    ])
+
+
+def raceway():
+    return entry("raceway", "The Badlands Raceway", MODID + ":race_cup", [
+        text("Some mornings a rival crew dares you to race at the " + B("Badlands Raceway") + ", a track in a world of its "
+             "own. Click " + B("Race") + " in the chat to go, or " + B("No thanks") + ". You can also go from a rival "
+             "garage's boss or a Race Board.\n\nYour rig comes along if it's within 16 blocks. If not, you get a loaner.",
+             "The Invitation"),
+        text("It's two laps against all three crews. Hold jump for nitro if your rig has it. Nobody gets hurt there.\n\nFirst place "
+             "takes 16 emeralds and a " + B("Race Cup") + ", second 6 and third 2, once a day. Afterwards you and your rig "
+             "go back to where you were. " + B("/golemgarage raceway leave") + " takes you home early.", "Race Day"),
+    ])
+
+
 def races():
     return entry("races", "Races", MODID + ":race_flag", [
         craft(MODID + ":race_flag", "Wool and sticks make 6.", "Race Flag"),
@@ -366,4 +399,4 @@ def radio_tapes():
     ])
 
 
-EXTRA = [story, fighting, memories, crews, colossus, rivals, races, cups, radio_tapes, rig_variants, gadgets, road_trips, arena, decor, finds, cards, raids, veterans, horn, workshop]
+EXTRA = [story, fighting, memories, crews, colossus, rivals, races, raceway, cups, radio_tapes, rig_variants, car_lift, gadgets, road_trips, arena, decor, finds, cards, raids, veterans, horn, workshop]

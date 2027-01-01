@@ -9,6 +9,10 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new GolemScreen(golem));
     }
 
+    public static void openLinker(net.minecraft.world.InteractionHand hand) {
+        Minecraft.getInstance().setScreen(new LinkerScreen(hand));
+    }
+
     public static void openTablet() {
         Minecraft.getInstance().setScreen(new TabletScreen());
     }

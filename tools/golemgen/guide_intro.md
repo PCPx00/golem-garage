@@ -27,7 +27,7 @@ and a search box. Hover any item to see it; items with a "Click to read" line op
 5. **Upgrade.** Swap any part for a better shape or material at any time; the old part comes back to you with its
    wear intact.
 
-Press **G** while looking at a golem or cub (or shift + right-click it with an empty hand) to pick it up as an
+Press **G** while looking at a golem or cub (or shift + right-click a golem with an empty hand) to pick it up as an
 item, with everything it carries. The key can be changed in Controls.
 
 ## How a golem is put together

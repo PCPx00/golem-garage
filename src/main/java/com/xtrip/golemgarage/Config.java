@@ -48,6 +48,7 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue RAIDS;
     public static final ModConfigSpec.BooleanValue STORY;
     public static final ModConfigSpec.BooleanValue RIVALS;
+    public static final ModConfigSpec.BooleanValue RACEWAY_INVITES;
     public static final ModConfigSpec.BooleanValue COMPANIONS_TELEPORT;
     public static final ModConfigSpec.DoubleValue RAID_CHANCE;
     public static final ModConfigSpec.BooleanValue DUST_STORMS;
@@ -139,6 +140,8 @@ public final class Config {
                 .define("companionsTeleport", true);
         RIVALS = b.comment("Rival garages drive up some mornings to trade, race and duel.")
                 .define("rivals", true);
+        RACEWAY_INVITES = b.comment("Rival garages sometimes challenge players to a race at the Badlands Raceway. Nobody goes unless they accept.")
+                .define("racewayInvites", true);
         RAIDS = b.comment("Raider convoys of rogue golems can attack players' bases at nightfall.")
                 .define("raids", true);
         RAID_CHANCE = b.comment("Chance each night that a player who qualifies is raided (0 to 1).")

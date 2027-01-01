@@ -91,6 +91,11 @@ public class GolemItem extends Item {
         Player player = context.getPlayer();
         CompoundTag tag = data(stack);
         if (tag.getBoolean("Broken")) {
+            // Set down inside a Garage, it goes in for repairs.
+            var garage = com.xtrip.golemgarage.block.entity.GarageControllerBlockEntity.around(level, context.getClickedPos().relative(context.getClickedFace()));
+            if (garage != null && player != null) {
+                return garage.bring(stack, player) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+            }
             if (player != null) {
                 player.displayClientMessage(Component.translatable("golemgarage.msg.golem_broken")
                         .withStyle(ChatFormatting.RED), true);
@@ -129,6 +134,9 @@ public class GolemItem extends Item {
         CompoundTag tag = data(stack);
         if (tag.getBoolean("Broken")) {
             tooltip.add(Component.translatable("tooltip.golemgarage.broken").withStyle(ChatFormatting.RED));
+        }
+        if (!tag.getString("OwnerName").isEmpty()) {
+            tooltip.add(Component.translatable("golemgarage.owner", tag.getString("OwnerName")).withStyle(ChatFormatting.BLUE));
         }
         Map<PartSlot, PartInstance> parts = GolemData.readParts(tag);
         if (parts.isEmpty()) {

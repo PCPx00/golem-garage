@@ -33,14 +33,19 @@ public enum GolemJob {
     public final boolean spot, takes, puts;
     public final int defaults;
     public final List<JobSwitch> switches;
+    /** The less common ones, on the More options page. */
+    public final List<JobSwitch> extras;
 
     GolemJob(Action main, boolean spot, boolean takes, boolean puts, int defaults, JobSwitch... switches) {
         this.main = main;
         this.spot = spot;
         this.takes = takes;
         this.puts = puts;
-        this.defaults = defaults;
         this.switches = List.of(switches);
+        boolean own = main == null;
+        this.defaults = own ? 0 : defaults | REPAIR.bit();
+        this.extras = own ? List.of() : java.util.stream.Stream.of(REPAIR, PROTECT, PICK_UP, NIGHT, RAIN)
+                .filter(s -> !this.switches.contains(s) && (s != NIGHT && s != RAIN || spot && !name().equals("GUARD") && !name().equals("STAY"))).toList();
     }
 
     public String id() {

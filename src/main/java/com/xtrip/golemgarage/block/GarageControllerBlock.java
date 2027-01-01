@@ -77,8 +77,7 @@ public class GarageControllerBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
-        CompoundTag golemTag = GolemItem.readBrokenGolem(stack);
-        if (golemTag == null) {
+        if (!com.xtrip.golemgarage.block.entity.RepairQueue.needsRepair(stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level.isClientSide) {
@@ -87,25 +86,27 @@ public class GarageControllerBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof GarageControllerBlockEntity garage)) {
             return ItemInteractionResult.FAIL;
         }
-        String error = garage.startRepair(golemTag, player);
-        if (error != null) {
-            player.displayClientMessage(com.xtrip.golemgarage.golem.GolemText.show(error).copy().withStyle(ChatFormatting.RED), true);
-            return ItemInteractionResult.FAIL;
-        }
-        if (!player.getAbilities().instabuild) {
-            stack.shrink(1);
-        }
-        player.displayClientMessage(Component.translatable("golemgarage.msg.repair_started")
-                .withStyle(ChatFormatting.AQUA), true);
-        return ItemInteractionResult.SUCCESS;
+        return garage.bring(stack, player) ? ItemInteractionResult.SUCCESS : ItemInteractionResult.FAIL;
     }
 
-    /** Right-click opens the Garage Planner; sneak + right-click reports on the room in chat. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity by, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, by, stack);
+        if (by instanceof Player p && level.getBlockEntity(pos) instanceof GarageControllerBlockEntity garage) {
+            garage.setOwner(p.getUUID());
+        }
+    }
+
+    /** Right-click opens the workshop, or the Garage Planner until it's built; sneak + right-click reports on the room in chat. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player.isSecondaryUseActive()) {
             if (!level.isClientSide && level.getBlockEntity(pos) instanceof GarageControllerBlockEntity garage) {
                 player.displayClientMessage(garage.describe(), false);
+            }
+        } else if (level.getBlockEntity(pos) instanceof GarageControllerBlockEntity garage && garage.isFormed()) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                garage.openWorkshop(sp, false);
             }
         } else if (level.isClientSide) {
             com.xtrip.golemgarage.client.ClientHooks.openGaragePlanner(pos);

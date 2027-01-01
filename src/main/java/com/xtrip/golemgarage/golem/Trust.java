@@ -36,6 +36,20 @@ public class Trust extends SavedData {
         return server != null && get(server).trusted.getOrDefault(owner, Set.of()).contains(player.getUUID());
     }
 
+    /** A player's name, online or remembered by the server; null if it doesn't know them (or on a client). */
+    @org.jetbrains.annotations.Nullable
+    public static String nameOf(net.minecraft.world.level.Level level, @org.jetbrains.annotations.Nullable UUID id) {
+        MinecraftServer server = id == null || level.isClientSide ? null : level.getServer();
+        if (server == null) {
+            return null;
+        }
+        Player p = server.getPlayerList().getPlayer(id);
+        if (p != null) {
+            return p.getGameProfile().getName();
+        }
+        return server.getProfileCache() == null ? null : server.getProfileCache().get(id).map(com.mojang.authlib.GameProfile::getName).orElse(null);
+    }
+
     public boolean set(UUID owner, UUID friend, boolean on) {
         Set<UUID> s = trusted.computeIfAbsent(owner, k -> new HashSet<>());
         boolean changed = on ? s.add(friend) : s.remove(friend);

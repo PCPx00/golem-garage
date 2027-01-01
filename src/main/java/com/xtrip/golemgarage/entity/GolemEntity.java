@@ -109,6 +109,8 @@ public class GolemEntity extends PathfinderMob {
     private static final int BREAKDOWN_TICKS = 30;
     private static final EntityDataAccessor<Integer> DATA_PAINT =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_OWNER_NAME =
+            SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> DATA_JOB =
             SynchedEntityData.defineId(GolemEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_GROUP =
@@ -197,6 +199,7 @@ public class GolemEntity extends PathfinderMob {
         builder.define(DATA_OWNER, java.util.Optional.empty());
         builder.define(DATA_GROUP, 0);
         builder.define(DATA_JOB, com.xtrip.golemgarage.golem.JobOrder.DEFAULT.pack());
+        builder.define(DATA_OWNER_NAME, "");
         builder.define(DATA_XP, 0);
         builder.define(DATA_FINISH, "");
         builder.define(DATA_PERSONALITY, -1);
@@ -846,6 +849,8 @@ public class GolemEntity extends PathfinderMob {
         if (phase % 40 == 0) {
             com.xtrip.golemgarage.companion.Companions.escort(this);
             settleIn();
+            findGarage();
+            learnOwnerName();
         }
 
         // Power drain: a little while idle, more while moving.
@@ -1363,12 +1368,14 @@ public class GolemEntity extends PathfinderMob {
 
     // =================================================================== groups, pausing, docking
     private static final int CREW_BIT = 1 << 24;
+    /** It does its job by rules the player changed, instead of the job's own. */
+    private static final int OWN_BIT = 1 << 25;
     /** The rules its job works by, made again whenever the job or a place changes. */
     private List<GolemRule> jobRules = com.xtrip.golemgarage.golem.JobOrder.DEFAULT.rules(false, false, false, false);
 
     /** Its job, with the job's switches and work area. CUSTOM runs the rules written by hand. */
     public com.xtrip.golemgarage.golem.JobOrder jobOrder() {
-        return com.xtrip.golemgarage.golem.JobOrder.unpack(entityData.get(DATA_JOB) & ~CREW_BIT);
+        return com.xtrip.golemgarage.golem.JobOrder.unpack(entityData.get(DATA_JOB) & ~(CREW_BIT | OWN_BIT));
     }
 
     /** Whether it's doing one of the ready-made jobs itself, rather than its own rules or a crew's. */
@@ -1376,14 +1383,41 @@ public class GolemEntity extends PathfinderMob {
         return crewRules == null && jobOrder().job() != com.xtrip.golemgarage.golem.GolemJob.CUSTOM;
     }
 
+    private boolean onJobAlone() {
+        return jobOrder().job() != com.xtrip.golemgarage.golem.GolemJob.CUSTOM;
+    }
+
     /** Known to clients: a Crew Board is giving it orders at the moment. */
     public boolean inCrew() {
         return (entityData.get(DATA_JOB) & CREW_BIT) != 0;
     }
 
+    /** Known to clients: still on its job, but by rules the player has changed. */
+    public boolean ownRules() {
+        return (entityData.get(DATA_JOB) & OWN_BIT) != 0;
+    }
+
+    /** Changes how it does its job. The job itself stays what it was. */
+    public void adjustRules(List<GolemRule> newRules) {
+        if (jobOrder().job() == com.xtrip.golemgarage.golem.GolemJob.CUSTOM) {
+            setRules(newRules);
+            return;
+        }
+        keepRules(newRules);
+        entityData.set(DATA_JOB, entityData.get(DATA_JOB) | OWN_BIT);
+        rulesVersion++;
+    }
+
+    /** What its job alone would have it do, with the places it knows (works on clients too). */
+    public List<GolemRule> plainJobRules() {
+        return jobOrder().rules(readSyncedLink(GolemLinkerItem.Mode.CHEST_A) != null, readSyncedLink(GolemLinkerItem.Mode.CHEST_B) != null,
+                readSyncedLink(GolemLinkerItem.Mode.HOME) != null, readSyncedLink(GolemLinkerItem.Mode.GARAGE) != null);
+    }
+
     public void setJobOrder(com.xtrip.golemgarage.golem.JobOrder order) {
         com.xtrip.golemgarage.golem.JobOrder was = jobOrder();
-        entityData.set(DATA_JOB, order.pack() | (crewRules != null ? CREW_BIT : 0));
+        boolean own = ownRules() && was.job() == order.job();
+        entityData.set(DATA_JOB, order.pack() | (crewRules != null ? CREW_BIT : 0) | (own ? OWN_BIT : 0));
         if (was.job() != order.job()) {
             setTarget(null);
             getNavigation().stop();
@@ -1396,7 +1430,21 @@ public class GolemEntity extends PathfinderMob {
         if (order.stationed() && (!jobOrder().stationed() || getLink(GolemLinkerItem.Mode.POST) == null)) {
             setLink(GolemLinkerItem.Mode.POST, blockPosition());
         }
+        entityData.set(DATA_JOB, entityData.get(DATA_JOB) & ~OWN_BIT);
         setJobOrder(order);
+    }
+
+    /** With a part broken or badly hurt and no Garage of its own yet: the nearest one its owner may use. */
+    private void findGarage() {
+        if (!onJob() || !jobOrder().on(com.xtrip.golemgarage.golem.JobSwitch.REPAIR) || links.containsKey(GolemLinkerItem.Mode.GARAGE)
+                || ownerUuid == null || getHealth() > getMaxHealth() * 0.4f && parts.values().stream().noneMatch(PartInstance::isBroken)) {
+            return;
+        }
+        BlockPos g = com.xtrip.golemgarage.block.entity.GarageControllerBlockEntity.nearest(level(), blockPosition(), 48, ownerUuid);
+        if (g != null) {
+            setLink(GolemLinkerItem.Mode.GARAGE, g);
+            planJob();
+        }
     }
 
     private void planJob() {
@@ -1869,7 +1917,7 @@ public class GolemEntity extends PathfinderMob {
 
     /** The rules it's working by: its crew's, its job's, or the ones written by hand. */
     public List<GolemRule> workRules() {
-        return crewRules != null ? crewRules : onJob() ? jobRules : rules;
+        return crewRules != null ? crewRules : onJob() && !ownRules() ? jobRules : rules;
     }
 
     // =================================================================== rules
@@ -1913,7 +1961,22 @@ public class GolemEntity extends PathfinderMob {
         return level().isClientSide ? this.entityData.get(DATA_OWNER).orElse(null) : ownerUuid;
     }
 
+    /** Who it belongs to, for people to read. Empty if nobody, or if they haven't been seen since it learned to say. */
+    public String ownerName() {
+        return entityData.get(DATA_OWNER_NAME);
+    }
+
+    private void learnOwnerName() {
+        String n = com.xtrip.golemgarage.golem.Trust.nameOf(level(), ownerUuid);
+        if (n != null && !n.equals(ownerName())) {
+            entityData.set(DATA_OWNER_NAME, n);
+        }
+    }
+
     public void setOwnerUuid(UUID uuid) {
+        if (!java.util.Objects.equals(uuid, ownerUuid)) {
+            entityData.set(DATA_OWNER_NAME, "");
+        }
         this.ownerUuid = uuid;
         this.entityData.set(DATA_OWNER, java.util.Optional.ofNullable(uuid));
     }
@@ -2804,6 +2867,10 @@ public class GolemEntity extends PathfinderMob {
         tag.putInt("Paint", getPaint());
         tag.putInt("Group", getGroup());
         jobOrder().write(tag);
+        tag.putBoolean("OwnRules", ownRules());
+        if (!ownerName().isEmpty()) {
+            tag.putString("OwnerName", ownerName());
+        }
         tag.putBoolean("Paused", paused);
         tag.putInt("Xp", getXp());
         tag.putString("Finish", getFinish());
@@ -2849,7 +2916,12 @@ public class GolemEntity extends PathfinderMob {
         setFlag(FLAG_VINES, tag.getBoolean("Vines"));
         setPaint(tag.contains("Paint") ? tag.getInt("Paint") : -1);
         setGroup(tag.getInt("Group"));
+        entityData.set(DATA_JOB, entityData.get(DATA_JOB) & ~OWN_BIT);
         setJobOrder(com.xtrip.golemgarage.golem.JobOrder.read(tag, loaded));
+        if (tag.getBoolean("OwnRules") && !loaded.isEmpty() && onJobAlone()) {
+            entityData.set(DATA_JOB, entityData.get(DATA_JOB) | OWN_BIT);
+        }
+        entityData.set(DATA_OWNER_NAME, tag.getString("OwnerName"));
         paused = tag.getBoolean("Paused");
         entityData.set(DATA_XP, tag.getInt("Xp"));
         entityData.set(DATA_FINISH, tag.getString("Finish"));

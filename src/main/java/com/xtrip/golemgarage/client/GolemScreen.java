@@ -54,6 +54,10 @@ public class GolemScreen extends Screen {
         this.rules = new ArrayList<>(golem.readSyncedRules());
         this.jobs = new JobPanel(golem, () -> {
             advanced = true;
+            // The editor opens on what the golem is doing now, never on some older list.
+            boolean job = golem.jobOrder().job() != com.xtrip.golemgarage.golem.GolemJob.CUSTOM;
+            rules.clear();
+            rules.addAll(job && !golem.ownRules() ? golem.plainJobRules() : golem.readSyncedRules());
             rebuildWidgets();
         });
     }
@@ -89,6 +93,10 @@ public class GolemScreen extends Screen {
     private void setTab(boolean rulesTab, boolean diaryTab) {
         this.rulesTab = rulesTab;
         this.diaryTab = diaryTab;
+        if (dirty) {
+            PacketDistributor.sendToServer(new SetGolemRulesPayload(golem.getId(), GolemRule.toTag(rules)));
+            dirty = false;
+        }
         this.advanced = false;
         if (diaryTab) {
             PacketDistributor.sendToServer(new GolemActionPayload(golem.getId(), GolemActionPayload.ASK_DIARY, 0));
@@ -207,6 +215,9 @@ public class GolemScreen extends Screen {
         g.renderOutline(x0 + 8, y0 + 28, 130, H - 36, EDGE);
         GuiPreview.render(g, x0 + 10, y0 + 30, x0 + 136, y0 + H - 60, 30, mouseX, mouseY, golem);
         String name = com.xtrip.golemgarage.golem.GolemMemory.nameOf(golem);
+        if (!golem.ownerName().isEmpty()) {
+            g.drawCenteredString(font, fit(I18n.get("golemgarage.owner", golem.ownerName()), 126), x0 + 73, y0 + (golem.getGroup() > 0 ? 52 : 42), DIM);
+        }
         g.drawCenteredString(font, name, x0 + 73, y0 + 32, TEXT);
         if (golem.getGroup() > 0) {
             g.drawCenteredString(font, I18n.get("screen.golemgarage.golem.group", golem.getGroup()), x0 + 73, y0 + 42, 0xFFFFE27A);
@@ -373,18 +384,12 @@ public class GolemScreen extends Screen {
                 rebuildWidgets();
             });
         }
+        editor.onJob = golem.jobOrder().job() != com.xtrip.golemgarage.golem.GolemJob.CUSTOM;
         return editor;
     }
 
     private void initRules(int x0, int y0) {
         editor();
-        if (golem.jobOrder().job() != com.xtrip.golemgarage.golem.GolemJob.CUSTOM && !dirty) {
-            addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.job.use_rules"), b -> {
-                dirty = true; // saved, and switched to, on closing
-                rebuildWidgets();
-            }).bounds(x0 + W - 200, y0 + 6, 108, 16).build());
-            return;
-        }
         int group = golem.getGroup();
         if (group > 0) {
             addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.golem.copy_group", group), b -> {
@@ -452,9 +457,9 @@ public class GolemScreen extends Screen {
             jobs.render(g, font, x0, y0, W, H, mouseX, mouseY);
         } else if (rulesTab) {
             boolean running = golem.jobOrder().job() == com.xtrip.golemgarage.golem.GolemJob.CUSTOM;
-            editor().render(g, font, x0, y0, W, H, mouseX, mouseY, running ? golem.readActiveRule() : -1, dirty);
-            if (!running && !dirty && !editor().pickerOpen()) {
-                var lines = font.split(Component.translatable("screen.golemgarage.job.rules_off", golem.jobOrder().job().title()), W - 40);
+            editor().render(g, font, x0, y0, W, H, mouseX, mouseY, running || golem.ownRules() ? golem.readActiveRule() : -1, dirty);
+            if (!running && !editor().pickerOpen() && rules.size() < 5) {
+                var lines = font.split(Component.translatable("screen.golemgarage.job.rules_on_job", golem.jobOrder().job().title()), W - 40);
                 int by = y0 + H - 30 - lines.size() * 10;
                 g.fill(x0 + 10, by - 4, x0 + W - 10, by + lines.size() * 10 + 2, 0xF0302010);
                 g.renderOutline(x0 + 10, by - 4, W - 20, lines.size() * 10 + 6, 0xFFFFC14A);

@@ -15,8 +15,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Talking to a rival crew's boss: what they think of you, and what you can do about it. */
 public class RivalScreen extends Screen {
-    private static final int W = 260, H = 160;
-    private static final String[] KEYS = {"trade", "race", "duel", "insult"};
+    private static final int W = 260, H = 184;
+    private static final String[] KEYS = {"trade", "race", "duel", "insult", "raceway"};
     private final RivalPayloads.Open info;
     private final RivalCrew crew;
 
@@ -29,12 +29,12 @@ public class RivalScreen extends Screen {
     @Override
     protected void init() {
         int x0 = (width - W) / 2, y0 = (height - H) / 2;
-        for (int i = 0; i < 4; i++) {
-            int a = i;
-            addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.rival." + KEYS[i], Rivals.STAKE), x -> {
+        for (int i = 0; i < 5; i++) {
+            int a = new int[]{Rivals.TRADE, Rivals.RACE, Rivals.RACEWAY, Rivals.DUEL, Rivals.INSULT}[i];
+            addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.rival." + KEYS[a], Rivals.STAKE), x -> {
                 onClose();
                 PacketDistributor.sendToServer(new RivalPayloads.Choose(info.entity(), a));
-            }).bounds(x0 + 122, y0 + 50 + i * 24, 128, 20).tooltip(Tooltip.create(Component.translatable("screen.golemgarage.rival." + KEYS[i] + ".tip", Rivals.STAKE))).build());
+            }).bounds(x0 + 122, y0 + 50 + i * 24, 128, 20).tooltip(Tooltip.create(Component.translatable("screen.golemgarage.rival." + KEYS[a] + ".tip", Rivals.STAKE))).build());
         }
     }
 

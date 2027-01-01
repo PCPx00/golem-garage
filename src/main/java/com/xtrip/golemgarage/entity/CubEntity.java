@@ -63,6 +63,7 @@ public class CubEntity extends PathfinderMob {
     private static final int FLAG_SITTING = 1;
     private static final int FLAG_SLEEPY = 2;
     private static final int FLAG_EXCITED = 4;
+    private static final int FLAG_STAYING = 64;
 
     private static final EntityDataAccessor<Integer> DATA_COLOR =
             SynchedEntityData.defineId(CubEntity.class, EntityDataSerializers.INT);
@@ -74,6 +75,9 @@ public class CubEntity extends PathfinderMob {
             SynchedEntityData.defineId(CubEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_EMOTE_START =
             SynchedEntityData.defineId(CubEntity.class, EntityDataSerializers.INT);
+    private boolean staying;
+    private static final EntityDataAccessor<String> DATA_OWNER_NAME =
+            SynchedEntityData.defineId(CubEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> DATA_OUTFIT =
             SynchedEntityData.defineId(CubEntity.class, EntityDataSerializers.STRING);
     private final SimpleContainer wardrobe = new SimpleContainer(com.xtrip.golemgarage.menu.CubMenu.WARDROBE);
@@ -167,6 +171,7 @@ public class CubEntity extends PathfinderMob {
         builder.define(DATA_COLOR, DyeColor.PINK.getId());
         builder.define(DATA_FLAGS, (byte) 0);
         builder.define(DATA_OUTFIT, "||");
+        builder.define(DATA_OWNER_NAME, "");
         builder.define(DATA_EMOTE, 0);
         builder.define(DATA_EMOTE_START, 0);
     }
@@ -290,7 +295,10 @@ public class CubEntity extends PathfinderMob {
         }
 
         // Sit when the owner crouches nearby (and hop off a golem's shoulder to do it).
-        setFlag(FLAG_SITTING, owner != null && owner.isShiftKeyDown() && distanceToSqr(owner) < 36);
+        setFlag(FLAG_SITTING, staying || owner != null && owner.isShiftKeyDown() && distanceToSqr(owner) < 36);
+        if ((tickCount + getId()) % 40 == 1) {
+            learnOwnerName();
+        }
         tickFun(owner);
 
         // Doze off when the owner has stood still nearby for a while.
@@ -381,14 +389,14 @@ public class CubEntity extends PathfinderMob {
         boolean mine = ownerUuid == null || ownerUuid.equals(player.getUUID()) || player.hasPermissions(2)
                 || com.xtrip.golemgarage.Config.OTHERS_CAN_EDIT.get()
                 || com.xtrip.golemgarage.golem.Trust.trusts(player, ownerUuid);
-        if (!mine && !(player.isShiftKeyDown() && held.isEmpty())) {
+        if (!mine) {
             player.displayClientMessage(Component.translatable("golemgarage.msg.cub_not_yours")
                     .withStyle(ChatFormatting.RED), true);
             return InteractionResult.SUCCESS;
         }
 
         if (player.isShiftKeyDown() && held.isEmpty()) {
-            tryPickUp(player);
+            openPockets(player);
             return InteractionResult.SUCCESS;
         }
         if (held.getItem() instanceof DyeItem dye) {
@@ -436,12 +444,46 @@ public class CubEntity extends PathfinderMob {
             }
             return InteractionResult.SUCCESS;
         }
+        if (!player.getMainHandItem().isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        setStaying(!staying);
+        player.displayClientMessage(Component.translatable(staying ? "golemgarage.msg.cub_stay" : "golemgarage.msg.cub_follow", getDisplayName())
+                .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Its pockets and wardrobe. */
+    public void openPockets(Player player) {
         player.openMenu(new SimpleMenuProvider(
                 (id, inv, p) -> new com.xtrip.golemgarage.menu.CubMenu(id, inv, storage, wardrobe, this, getId()),
                 hasCustomName() ? getCustomName() : Component.translatable("entity.golemgarage.cub")),
                 buf -> buf.writeVarInt(getId()));
         playSound(com.xtrip.golemgarage.ModSounds.CUB_CHIRP.get(), 0.7f, 1f);
-        return InteractionResult.SUCCESS;
+    }
+
+    /** Told to stay: it sits where it is until told otherwise, like a cat or a dog. */
+    public boolean isStaying() {
+        return level().isClientSide ? flag(FLAG_STAYING) : staying;
+    }
+
+    public void setStaying(boolean stay) {
+        staying = stay;
+        setFlag(FLAG_STAYING, stay);
+        setFlag(FLAG_SITTING, stay);
+        getNavigation().stop();
+        playSound(com.xtrip.golemgarage.ModSounds.CUB_CHIRP.get(), 0.7f, stay ? 0.8f : 1.3f);
+    }
+
+    public String ownerName() {
+        return entityData.get(DATA_OWNER_NAME);
+    }
+
+    private void learnOwnerName() {
+        String n = com.xtrip.golemgarage.golem.Trust.nameOf(level(), ownerUuid);
+        if (n != null && !n.equals(ownerName())) {
+            entityData.set(DATA_OWNER_NAME, n);
+        }
     }
 
     private static void consume(Player player, ItemStack held) {
@@ -555,6 +597,8 @@ public class CubEntity extends PathfinderMob {
         }
         tag.putInt("Color", getColor().getId());
         tag.putBoolean("Magnet", magnet);
+        tag.putBoolean("Staying", staying);
+        tag.putString("OwnerName", ownerName());
         ListTag fedList = new ListTag();
         for (PartInstance p : fed) {
             fedList.add(p.save());
@@ -585,6 +629,9 @@ public class CubEntity extends PathfinderMob {
             setColor(DyeColor.byId(tag.getInt("Color")));
         }
         magnet = !tag.contains("Magnet") || tag.getBoolean("Magnet");
+        staying = tag.getBoolean("Staying");
+        setFlag(FLAG_STAYING, staying);
+        entityData.set(DATA_OWNER_NAME, tag.getString("OwnerName"));
         fed.clear();
         for (Tag t : tag.getList("FedParts", Tag.TAG_COMPOUND)) {
             PartInstance p = PartInstance.load((CompoundTag) t);

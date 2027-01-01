@@ -31,6 +31,7 @@ public class GolemGarage {
         ModCreativeTabs.TABS.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);
         com.xtrip.golemgarage.world.WastelandFeatures.FEATURES.register(modEventBus);
+        com.xtrip.golemgarage.race.RacewayGenerator.GENERATORS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModParticles.PARTICLES.register(modEventBus);
         com.xtrip.golemgarage.menu.ModMenus.MENUS.register(modEventBus);

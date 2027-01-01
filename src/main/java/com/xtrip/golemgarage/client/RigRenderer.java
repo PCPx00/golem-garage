@@ -30,11 +30,12 @@ public class RigRenderer extends EntityRenderer<RigEntity> {
         pose.scale(RigEntity.SCALE, RigEntity.SCALE, RigEntity.SCALE);
         float time = rig.tickCount + partial;
         float wheels = Mth.lerp(partial, rig.wheelAngleO, rig.wheelAngle);
-        CarModel.render(Minecraft.getInstance().getBlockRenderer(), pose, buffers, light, time,
+        CarModel.with(rig.engine(), rig.wheels(), null, () -> CarModel.render(Minecraft.getInstance().getBlockRenderer(), pose, buffers, light, time,
                 new CarModel.Options(rig.variant(), rig.has(RigEntity.RAM), rig.has(RigEntity.TURRET),
                         rig.has(RigEntity.PLATING), wheels, rig.turretYaw(), rig.engineOn(), false, rig.boosting(),
-                        rig.flash(partial)), CarModel.finishTile(rig.finish()), rig.upgrades(), rig.lightsOn());
+                        rig.flash(partial)), CarModel.finishTile(rig.finish()), rig.upgrades(), rig.lightsOn()));
         pose.popPose();
+        OwnerTag.render(rig, rig.ownerName(), rig.getBbHeight() + 0.5, pose, buffers, light, false);
         super.render(rig, yaw, partial, pose, buffers, light);
     }
 

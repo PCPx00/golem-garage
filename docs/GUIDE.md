@@ -1,6 +1,6 @@
 # Golem Garage: Player Guide
 
-Version 0.34.1 for Minecraft 1.21.1 (NeoForge). By xTrip.
+Version 0.35.0 for Minecraft 1.21.1 (NeoForge). By xTrip.
 
 Build golems from parts. Every golem has five slots (head, torso, arms, legs and core), and every
 part is a **shape** made from a **material**. Iron arms look like iron and gold legs look like gold, and each
@@ -27,7 +27,7 @@ and a search box. Hover any item to see it; items with a "Click to read" line op
 5. **Upgrade.** Swap any part for a better shape or material at any time; the old part comes back to you with its
    wear intact.
 
-Press **G** while looking at a golem or cub (or shift + right-click it with an empty hand) to pick it up as an
+Press **G** while looking at a golem or cub (or shift + right-click a golem with an empty hand) to pick it up as an
 item, with everything it carries. The key can be changed in Controls.
 
 ## How a golem is put together
@@ -245,13 +245,14 @@ Top view, 5 x 5 inside:          Side view:
 
 ### Starting a repair
 
-- **By hand:** right-click the controller holding the Broken Golem.
-- **On its own:** link a golem to the controller with a Golem Linker and give it a "go to Garage" rule.
-  It walks in by itself (the Medic preset does this).
+- **Set it down inside:** put a worn or broken golem in the middle of the Garage.
+- **Repair slots:** right-click the controller and put up to four golems in. They go up one at a time.
+- **On its own:** a golem on a job walks to your Garage when it's badly worn, if the Garage is within 48 blocks. Turn
+  it off with "Go to the Garage when hurt" under **More options**.
 
 **Cost:** one unit of each damaged part's own material. Iron parts need iron ingots, gold parts need gold
-ingots, a stone part needs cobblestone, and so on. The Garage takes them from you, from a chest next to the
-controller, or from the golem's own inventory.
+ingots, a stone part needs cobblestone, and so on. 3 Scrap stand in for any one that's missing. Put them in the row under
+the repair slots, or in any chest within 6 blocks of the controller. The screen says what's still missing.
 
 **What you see:** the golem rides a lift platform up to the middle of the room and turns slowly while
 every emitter fires a pulsing beam that sweeps up and down it. Sparks fly and a scanning ring climbs
@@ -337,16 +338,16 @@ Pick a golem up and put it down more than 64 blocks away, and it starts its job 
 The Job tab says so in plain words at the bottom right, such as "Stuck: no chest or storage nearby". It tries again
 every few seconds, so put the chest down and it carries on.
 
-## Advanced: writing your own rules
+## Writing your own rules
 
-Nobody needs this for the jobs above. Click **Advanced** on the Job tab to write rules yourself. Each one reads like
+Nobody needs this for the jobs above. Click **More options** on the Job tab, then **Edit its rules**. Each one reads like
 a sentence: "When **its power is below 20%** -> **recharge at a redstone block**, unless **...**". Click any colored
 part to choose from a list with explanations; click a yellow number to raise it, right-click to lower it, or scroll.
 Arrows move rules up and down, x deletes, and Undo puts back your last change. **Examples** load a ready-made set.
 Rules are checked top to bottom twice a second; the first one that's true runs. If none apply, the golem follows you.
 
-Changing a rule switches the golem to its own rules. Pick a job to switch back; the rules are kept. Rules use places
-marked with the Golem Linker.
+The list starts with the steps of the job it has now, and it keeps that job: you only change how it does it. "Undo
+changes" puts the normal job back. Rules use places marked with the Golem Linker.
 
 ### Triggers
 
@@ -421,7 +422,11 @@ point at places instead.
 3. **Right-click a golem** to give it every mark on the Linker. Shift + right-click a golem with the Linker clears
    its links.
 
-The panel also has "Post here" and "Clear links" buttons. While you hold a Linker, every golem's links and work
+**Right-click the air** to open the controller's screen. Your golems nearby are on the left and the links of the one you
+pick are on the right. The x beside a link clears that one; **Clear all links** clears them all. The colored keys choose what
+to mark next, and Forget drops the marks the Linker holds.
+
+While you hold a Linker, every golem's links and work
 areas show as colored outlines, along with the marks the Linker is holding.
 
 ## Golem Dock and groups
@@ -430,7 +435,7 @@ areas show as colored outlines, along with the marks the Linker is holding.
   a home. Put it in a golem's work area and turn on **Go home at night**, or point the golem at it. (With your own
   rules: link it with the Linker in Home mode and use "rest at its dock"). On the dock it slowly recharges and heals, and the pad lights up.
 - **Groups:** put the Linker in Group mode, shift + scroll to pick a group from 1 to 9, and right-click golems to add
-  them (shift + right-click takes one out). In a grouped golem's Advanced rules, "Copy to group" saves its rules and gives a
+  them (shift + right-click takes one out). In a grouped golem's own rules, "Copy to group" saves its rules and gives a
   copy to every one of your golems in that group.
 
 ## Work areas, teamwork and storage
@@ -495,7 +500,9 @@ that are following you.
 
 - **Craft:** slime ball + chest + redstone (shapeless). Comes in pink; dye it any of 16 colors by right-clicking
   with a dye.
-- **Storage and wardrobe:** right-click with an empty hand to open its wardrobe and 9 pocket slots, or right-click
+- **Stay:** right-click with an empty hand and it sits and stays, like a cat or dog. Again, and it follows. A staying cub
+  isn't brought along when you teleport; `/golemgarage cubs` calls every cub to you.
+- **Storage and wardrobe:** sneak + right-click with an empty hand to open its wardrobe and 9 pocket slots, or right-click
   while holding an item to hand it over.
 - **Outfits:** right-click a cub with an outfit piece to put it on, or use the wardrobe's head, body and accessory
   slots. Three pieces of one style make a matching set, and the cub shows it off with its own sparkles. Outfits go
@@ -503,7 +510,7 @@ that are following you.
 - **Item magnet:** it picks up items dropped within 3 blocks of it. Right-click with a feather to turn this off or on.
 - **Personality:** it hops along behind you, blinks, tilts its head, sits when you crouch next to it, dozes off
   with little "z"s when you stand still for a while, and jumps around with hearts when you come back after being away.
-- **Pick up:** shift + right-click with an empty hand. It keeps its items and name.
+- **Pick up:** look at it and press G. It keeps its items and name.
 - **Growing up:** feed it three golem parts for different slots and it grows into a full golem with those parts,
   your ownership and its storage.
 
@@ -556,6 +563,36 @@ the board. Golems that leave the group go back to their own rules.
 
 Use a **Link Core** with three of your golems within 10 blocks (four or more parts each) and they join into a giant you
 ride: left click punches, right click stomps, Z fires a beam. It has 4 minutes of power. Sneak + use takes it apart.
+
+## The car lift
+
+A finished Garage at least 5 x 5 inside can hold cars. Right-click the controller, open **Cars** and install the lift
+(12 iron, 2 pistons, 4 redstone).
+
+1. Choose one of the four rigs.
+2. Build it piece by piece: frame, engine, wheels, body. It stands on the lift as you go, and whatever is missing is
+   missing there too.
+3. Roll it out through the door, or park it. Up to three stay inside.
+
+Engines are stock, V8 (faster, thirstier) or nitro (fastest, thirstiest). Wheels are stock, slicks (quicker), off-road (climbs higher
+steps) or spiked (rams harder). Rigs you already have can go on the lift to swap parts, bolt on gadgets or get painted. Parts
+come from the supply row, chests within 6 blocks and your inventory, and the x gives a part back.
+
+## The Parts Fabricator
+
+Right-click it, pick a part, a material and how many, and press **Make**. It uses material from its slots and your
+inventory, and you can take material back out at any time. **Nonstop** keeps making the part while a hopper or golem feeds it.
+
+## The Badlands Raceway
+
+Some mornings a rival crew dares you to race at the Raceway, a badlands track in a world of its own. Click **Race** in the
+chat to go, or **No thanks**. You can also go from a rival garage's boss or a Race Board.
+
+- Your rig comes along if it's within 16 blocks. If not, you get a loaner.
+- Two laps against all three crews. Hold jump for nitro if your rig has it. Nobody gets hurt there.
+- First place takes 16 emeralds and a Race Cup, second 6, third 2, once a day.
+- Afterwards you and your rig go back to where you were. `/golemgarage raceway leave` takes you home early.
+- Server owners can turn the morning invitations off with `racewayInvites`.
 
 ## Rival garages
 
@@ -654,12 +691,12 @@ the Friendly Creatures slider).
 - **Sounds:** soft footsteps (feet, wheels or treads), a quiet whirr while working, gentle beeps, and hurt, attack and
   breakdown sounds; the Garage hums, zaps and chimes; cubs chirp. Golem sounds fade out within 12 blocks and get
   quieter when many golems are close together, so a busy base stays calm. All have subtitles.
-- **Advancements:** a Golem Garage tab with 49 goals, from placing your first golem to dressing a cub in a matching
+- **Advancements:** a Golem Garage tab with 51 goals, from placing your first golem to dressing a cub in a matching
   set and having a golem take down a Warden.
 - **JEI:** part materials, golem builds and cub colors each show separately, every item has an info page, and the
   Garage Controller shows Garage Repair recipes.
 - **Jade:** look at a golem for its power, what it's doing and its most worn part; look at a cub for its color and
-  outfit.
+  outfit. All of them show their owner.
 
 ## Optional mods
 

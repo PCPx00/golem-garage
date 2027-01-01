@@ -1,0 +1,10 @@
+{
+  "type": "golemgarage:raceway",
+  "generator": {
+    "type": "golemgarage:raceway",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "minecraft:badlands"
+    }
+  }
+}

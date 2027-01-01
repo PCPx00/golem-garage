@@ -145,7 +145,7 @@ public final class Race {
         for (int i = 0; i < rivals.size(); i++) {
             RivalCrew c = rivals.get(i);
             Vec3 at = line.add(side.scale((i % 2 == 0 ? 1 : -1) * (4 + i / 2 * 4.0)));
-            at = Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(at)));
+            at = Vec3.atBottomCenterOf(Raceway.ground(level, BlockPos.containing(at)));
             Racer x = new Racer();
             x.name = c.title();
             x.crew = c;
@@ -232,6 +232,14 @@ public final class Race {
         for (Racer x : racers) {
             if (x.place == 0) {
                 step(x);
+            } else if (x.place > 0 && x.player == null && x.ghost == null && x.rig != null && !x.rig.isDeadOrDying()) {
+                // Done: it drives on round the track, out of everyone's way.
+                Vec3 to = Vec3.atBottomCenterOf(next(x)).subtract(x.rig.position()).multiply(1, 0, 1);
+                if (to.length() < gate()) {
+                    x.gates++;
+                    x.best = Double.MAX_VALUE;
+                }
+                drive(x, to.length());
             }
         }
         boolean waiting = racers.stream().anyMatch(x -> x.player != null && x.place == 0);
@@ -242,6 +250,14 @@ public final class Race {
         if (ticks % 5 == 0) {
             show();
         }
+    }
+
+    private boolean raceway() {
+        return level.dimension() == Raceway.WORLD;
+    }
+
+    private int gate() {
+        return raceway() ? 11 : GATE;
     }
 
     private void step(Racer x) {
@@ -260,7 +276,7 @@ public final class Race {
         BlockPos g = next(x);
         double dx = at.x - g.getX() - 0.5, dz = at.z - g.getZ() - 0.5;
         double d = Math.sqrt(dx * dx + dz * dz);
-        if (d < GATE && Math.abs(at.y - g.getY()) < 14) {
+        if (d < gate() && Math.abs(at.y - g.getY()) < 14) {
             x.gates++;
             x.best = Double.MAX_VALUE;
             x.stuck = 0;
@@ -296,12 +312,12 @@ public final class Race {
         }
         if (x.ghost != null) {
             Vec3 to = Vec3.atBottomCenterOf(next(x)).subtract(x.ghost).multiply(1, 0, 1);
-            x.ghost = x.ghost.add(to.normalize().scale(GHOST_SPEED * x.skill));
+            x.ghost = x.ghost.add(to.normalize().scale((raceway() ? 0.8 : GHOST_SPEED) * x.skill));
             BlockPos at = BlockPos.containing(x.ghost);
             if (crowd > 56 || !level.isLoaded(at) || ticks % 10 != 0) {
                 return;
             }
-            Vec3 land = Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at));
+            Vec3 land = Vec3.atBottomCenterOf(Raceway.ground(level, at));
             if (!lineUp(x, land, (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90)) {
                 return;
             }
@@ -310,7 +326,7 @@ public final class Race {
         RigEntity rig = x.rig;
         rig.getPersistentData().putBoolean("GGParked", false);
         double behind = racers.stream().filter(o -> o.player != null).mapToDouble(this::left).min().orElse(left(x)) - left(x);
-        float pace = 1.12f * x.skill * (behind < -9000 ? 1.12f : behind > 15000 ? 0.8f : 1f);
+        float pace = (raceway() ? 1.4f : 1.12f) * x.skill * (behind < -9000 ? 1.12f : behind > 15000 ? 0.8f : 1f);
         if (ticks % 5 == 0 || rig.getNavigation().isDone()) {
             Vec3 step = RogueMarchGoal.hop(rig, next(x), 16);
             rig.getNavigation().moveTo(step.x, step.y, step.z, pace);
@@ -328,7 +344,7 @@ public final class Race {
         } else if (++x.stuck > 60) {
             x.stuck = 0;
             Vec3 to = Vec3.atBottomCenterOf(next(x)).subtract(rig.position()).multiply(1, 0, 1).normalize().scale(7).add(rig.position());
-            BlockPos q = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(to));
+            BlockPos q = Raceway.ground(level, BlockPos.containing(to));
             rig.teleportTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
         }
     }

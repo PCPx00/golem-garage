@@ -19,6 +19,9 @@ public record JobOrder(GolemJob job, int switches, int size) {
         for (JobSwitch s : job.switches) {
             allowed |= s.bit();
         }
+        for (JobSwitch s : job.extras) {
+            allowed |= s.bit();
+        }
         switches &= allowed;
     }
 
@@ -61,11 +64,15 @@ public record JobOrder(GolemJob job, int switches, int size) {
     public List<GolemRule> rules(boolean from, boolean to, boolean dock, boolean garage) {
         List<GolemRule> r = new ArrayList<>();
         Action deposit = to ? Action.DEPOSIT_TO_B : Action.DEPOSIT_TO_NEAREST;
-        if (garage) {
+        if (garage && on(JobSwitch.REPAIR)) {
             r.add(new GolemRule(Trigger.PART_BROKEN, 0, Action.GO_TO_GARAGE));
+            r.add(new GolemRule(Trigger.HEALTH_BELOW, 40, Action.GO_TO_GARAGE));
         }
         if (job == GolemJob.FOLLOW && on(JobSwitch.FIGHT)) {
             r.add(new GolemRule(Trigger.OWNER_BEYOND, 24, Action.FOLLOW_OWNER));
+        }
+        if (on(JobSwitch.PROTECT) && job != GolemJob.FOLLOW) {
+            r.add(new GolemRule(Trigger.OWNER_ATTACKED, 0, Action.DEFEND_OWNER));
         }
         if (job == GolemJob.GUARD) {
             r.add(new GolemRule(Trigger.HOSTILE_WITHIN, reach() * 2, Action.ATTACK_HOSTILE));
@@ -74,6 +81,9 @@ public record JobOrder(GolemJob job, int switches, int size) {
         }
         if (on(JobSwitch.NIGHT)) {
             r.add(new GolemRule(Trigger.NIGHT, 0, dock ? Action.GO_HOME : Action.GO_TO_POST));
+        }
+        if (on(JobSwitch.RAIN)) {
+            r.add(new GolemRule(Trigger.RAINING, 0, dock ? Action.GO_HOME : Action.GO_TO_POST));
         }
         GolemRule tidy = new GolemRule(Trigger.ITEMS_NEAR, 0, Action.PICK_UP_ITEMS);
         GolemRule store = new GolemRule(Trigger.HAS_GOODS, 1, deposit);
@@ -136,6 +146,9 @@ public record JobOrder(GolemJob job, int switches, int size) {
             default -> {
             }
         }
+        if (on(JobSwitch.PICK_UP) && job.extras.contains(JobSwitch.PICK_UP) && !r.contains(tidy)) {
+            r.add(tidy);
+        }
         if (job.spot) {
             r.add(new GolemRule(Trigger.ALWAYS, 0, Action.GO_TO_POST));
         }
@@ -144,18 +157,19 @@ public record JobOrder(GolemJob job, int switches, int size) {
 
     // =================================================================== save / load
     public int pack() {
-        return job.ordinal() | switches << 8 | size << 16;
+        return job.ordinal() | switches << 8 | size << 20;
     }
 
     public static JobOrder unpack(int v) {
         GolemJob[] all = GolemJob.values();
-        return new JobOrder(all[Math.min(v & 255, all.length - 1)], v >> 8 & 255, v >> 16 & 3);
+        return new JobOrder(all[Math.min(v & 255, all.length - 1)], v >> 8 & 0xFFF, v >> 20 & 3);
     }
 
     public CompoundTag write(CompoundTag tag) {
         tag.putString("Job", job.id());
         tag.putInt("JobSwitches", switches);
         tag.putInt("JobSize", size);
+        tag.putInt("JobVersion", 2);
         return tag;
     }
 
@@ -166,7 +180,8 @@ public record JobOrder(GolemJob job, int switches, int size) {
     public static JobOrder read(CompoundTag tag, List<GolemRule> rules) {
         GolemJob j = GolemJob.byId(tag.getString("Job"));
         if (j != null) {
-            return new JobOrder(j, tag.contains("JobSwitches", Tag.TAG_INT) ? tag.getInt("JobSwitches") : j.defaults,
+            return new JobOrder(j, tag.contains("JobSwitches", Tag.TAG_INT) ? tag.getInt("JobSwitches")
+                    | (tag.getInt("JobVersion") < 2 ? JobSwitch.REPAIR.bit() : 0) : j.defaults,
                     tag.contains("JobSize", Tag.TAG_INT) ? tag.getInt("JobSize") : 1);
         }
         return switch (tag.getString("Mode")) {

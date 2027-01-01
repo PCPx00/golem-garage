@@ -128,6 +128,17 @@ public final class GolemCommands {
                 .then(Commands.literal("find").requires(GolemCommands::playerCommands)
                         .then(Commands.argument("golem", StringArgumentType.string()).suggests(golems)
                                 .executes(ctx -> find(ctx.getSource(), StringArgumentType.getString(ctx, "golem")))))
+                .then(Commands.literal("raceway")
+                        .then(Commands.literal("accept").executes(ctx -> com.xtrip.golemgarage.race.Raceway.answer(ctx.getSource().getPlayerOrException(), true)))
+                        .then(Commands.literal("decline").executes(ctx -> com.xtrip.golemgarage.race.Raceway.answer(ctx.getSource().getPlayerOrException(), false)))
+                        .then(Commands.literal("leave").executes(ctx -> {
+                            com.xtrip.golemgarage.race.Raceway.home(ctx.getSource().getPlayerOrException(), true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("invite").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                            com.xtrip.golemgarage.race.Raceway.invite(ctx.getSource().getPlayerOrException(), com.xtrip.golemgarage.rival.RivalCrew.of(0));
+                            return 1;
+                        })))
                 .then(Commands.literal("cubs").requires(GolemCommands::playerCommands)
                         .executes(ctx -> callCubs(ctx.getSource())))
                 .then(Commands.literal("recall").requires(GolemCommands::playerCommands)

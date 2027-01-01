@@ -82,9 +82,6 @@ public class GarageRadioBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && state.getValue(PLAYING)) {
-            level.levelEvent(1011, pos, 0);
-        }
         super.onRemove(state, level, pos, newState, moved);
     }
 
@@ -96,6 +93,7 @@ public class GarageRadioBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.GARAGE_RADIO.get(), GarageRadioBlockEntity::serverTick);
+        return createTickerHelper(type, ModBlockEntities.GARAGE_RADIO.get(), level.isClientSide
+                ? (l, p, s, r) -> com.xtrip.golemgarage.client.RadioSounds.tick(r) : GarageRadioBlockEntity::serverTick);
     }
 }

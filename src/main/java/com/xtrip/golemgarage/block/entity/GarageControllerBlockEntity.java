@@ -101,6 +101,114 @@ public class GarageControllerBlockEntity extends BlockEntity {
     /** Client only: when the Garage was last seen to become complete, for the sign's switch-on flicker. */
     private long formedAt = Long.MIN_VALUE / 2;
 
+    private final RepairQueue queue = new RepairQueue(this);
+    private final CarLift car = new CarLift(this);
+    /** Who placed it. Golems only come by themselves to a Garage of their owner's, or a friend's. */
+    @Nullable
+    private java.util.UUID owner;
+    /** Finished Garages that are loaded, by world. */
+    private static final Map<net.minecraft.resources.ResourceKey<Level>, java.util.Set<BlockPos>> READY = new java.util.HashMap<>();
+
+    public static void reset() {
+        READY.clear();
+    }
+
+    /** The nearest finished Garage this player's golems may use, or null. */
+    @Nullable
+    public static BlockPos nearest(Level level, BlockPos from, int range, java.util.UUID who) {
+        BlockPos best = null;
+        for (BlockPos p : READY.getOrDefault(level.dimension(), java.util.Set.of())) {
+            if (p.closerThan(from, range) && (best == null || p.distSqr(from) < best.distSqr(from)) && level.isLoaded(p)
+                    && level.getBlockEntity(p) instanceof GarageControllerBlockEntity g && g.formed && g.welcomes(who)) {
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    /** The finished Garage this spot is inside of, or null. */
+    @Nullable
+    public static GarageControllerBlockEntity around(Level level, BlockPos spot) {
+        for (BlockPos p : READY.getOrDefault(level.dimension(), java.util.Set.of())) {
+            if (p.closerThan(spot, 20) && level.isLoaded(p) && level.getBlockEntity(p) instanceof GarageControllerBlockEntity g && g.formed
+                    && g.bayMin != null && g.bayMax != null && spot.getX() >= g.bayMin.getX() && spot.getX() <= g.bayMax.getX()
+                    && spot.getZ() >= g.bayMin.getZ() && spot.getZ() <= g.bayMax.getZ() && spot.getY() >= g.bayMin.getY() - 1 && spot.getY() <= g.bayMax.getY()) {
+                return g;
+            }
+        }
+        return null;
+    }
+
+    private boolean welcomes(java.util.UUID who) {
+        return owner == null || owner.equals(who) || level != null && level.getServer() != null
+                && com.xtrip.golemgarage.golem.Trust.get(level.getServer()).of(owner).contains(who);
+    }
+
+    public void setOwner(java.util.UUID who) {
+        owner = who;
+        setChanged();
+    }
+
+    private void listed(boolean ready) {
+        if (level instanceof ServerLevel) {
+            var set = READY.computeIfAbsent(level.dimension(), k -> new java.util.HashSet<>());
+            if (ready) {
+                set.add(worldPosition.immutable());
+            } else {
+                set.remove(worldPosition);
+            }
+        }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        listed(formed);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        listed(false);
+    }
+
+    public RepairQueue queue() {
+        return queue;
+    }
+
+    public CarLift car() {
+        return car;
+    }
+
+    /** A player brings a golem in, by hand or by setting it down inside: it goes on the lift, or waits its turn. */
+    public boolean bring(ItemStack golem, Player player) {
+        CompoundTag tag = GolemItem.data(golem);
+        String error = startRepair(tag, player);
+        if (error == null) {
+            player.displayClientMessage(Component.translatable("golemgarage.msg.repair_started").withStyle(ChatFormatting.AQUA), true);
+        } else if (formed && queue.add(golem)) {
+            player.displayClientMessage(Component.translatable("golemgarage.msg.repair_queued", com.xtrip.golemgarage.golem.GolemText.show(error))
+                    .withStyle(ChatFormatting.YELLOW), true);
+        } else {
+            player.displayClientMessage(com.xtrip.golemgarage.golem.GolemText.show(formed ? com.xtrip.golemgarage.golem.GolemText.of("garage_full") : error)
+                    .copy().withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        if (!player.getAbilities().instabuild) {
+            golem.shrink(1);
+        }
+        return true;
+    }
+
+    public void openWorkshop(net.minecraft.server.level.ServerPlayer player, boolean cars) {
+        if (owner == null) {
+            setOwner(player.getUUID());
+        }
+        player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> cars
+                        ? new com.xtrip.golemgarage.menu.CarMenu(id, inv, this) : new com.xtrip.golemgarage.menu.RepairMenu(id, inv, this),
+                Component.translatable(cars ? "golemgarage.car.title" : "golemgarage.repair.title")), buf -> buf.writeBlockPos(worldPosition));
+    }
+
     public GarageControllerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.GARAGE_CONTROLLER.get(), pos, state);
     }
@@ -230,6 +338,8 @@ public class GarageControllerBlockEntity extends BlockEntity {
     }
 
     public void dropShowcase() {
+        queue.drop();
+        car.drop();
         if (level != null && !level.isClientSide) {
             net.minecraft.world.Containers.dropContents(level, worldPosition, showcase);
         }
@@ -470,6 +580,14 @@ public class GarageControllerBlockEntity extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         golem.exportData(tag);
         String error = start(tag, null, golem);
+        if (error != null && isBusy() && formed) {
+            // Someone's on the lift: it waits its turn in the Garage, if it can be paid for.
+            List<IItemHandler> from = queue.sources();
+            from.add(new net.neoforged.neoforge.items.wrapper.InvWrapper(golem.getInventory()));
+            if (RepairQueue.covers(cost(tag), from) && queue.add(GolemItem.stackFromTag(tag))) {
+                error = null;
+            }
+        }
         if (error == null) {
             golem.discard();
         }
@@ -495,12 +613,11 @@ public class GarageControllerBlockEntity extends BlockEntity {
         if (golem != null) {
             sources.add(new net.neoforged.neoforge.items.wrapper.InvWrapper(golem.getInventory()));
         }
-        sources.addAll(adjacentContainers());
-        String missing = missing(cost, sources);
-        if (missing != null) {
-            return missing;
+        sources.addAll(0, queue.sources());
+        if (!RepairQueue.covers(cost, sources)) {
+            return missing(cost, sources);
         }
-        pay(cost, sources);
+        RepairQueue.pay(cost, sources);
 
         GolemStats stats = GolemStats.compute(GolemData.readParts(golemTag));
         float speed = 1f;
@@ -538,18 +655,6 @@ public class GarageControllerBlockEntity extends BlockEntity {
         return cost;
     }
 
-    /** Any storage block touching the controller (chests, barrels, drawers, modded storage...). */
-    private List<IItemHandler> adjacentContainers() {
-        List<IItemHandler> out = new ArrayList<>();
-        for (Direction d : Direction.values()) {
-            IItemHandler h = com.xtrip.golemgarage.golem.Storage.at(level, worldPosition.relative(d));
-            if (h != null) {
-                out.add(h);
-            }
-        }
-        return out;
-    }
-
     @Nullable
     private static String missing(Map<GolemMaterial, Integer> cost, List<IItemHandler> sources) {
         List<String> lacking = new ArrayList<>();
@@ -578,20 +683,6 @@ public class GarageControllerBlockEntity extends BlockEntity {
                 : com.xtrip.golemgarage.golem.GolemText.of("garage_needs_more", lacking.get(0), lacking.size() - 1);
     }
 
-    private static void pay(Map<GolemMaterial, Integer> cost, List<IItemHandler> sources) {
-        for (Map.Entry<GolemMaterial, Integer> e : cost.entrySet()) {
-            int left = e.getValue();
-            for (IItemHandler c : sources) {
-                for (int i = 0; i < c.getSlots() && left > 0; i++) {
-                    ItemStack s = c.getStackInSlot(i);
-                    if (e.getKey().matches(s)) {
-                        left -= c.extractItem(i, Math.min(left, s.getCount()), false).getCount();
-                    }
-                }
-            }
-        }
-    }
-
     // =================================================================== ticking
     public static void serverTick(Level level, BlockPos pos, BlockState state, GarageControllerBlockEntity garage) {
         if (level instanceof ServerLevel sl) {
@@ -601,6 +692,9 @@ public class GarageControllerBlockEntity extends BlockEntity {
             garage.tickRepair(sl);
             garage.tickBuild(sl);
             garage.tickShowcase();
+            if (garage.formed) {
+                garage.queue.tick(sl);
+            }
         }
     }
 
@@ -615,6 +709,9 @@ public class GarageControllerBlockEntity extends BlockEntity {
                     com.xtrip.golemgarage.entity.RigEntity.class, box)) {
                 rig.garageRepair(6f);
             }
+        }
+        if (bay != null) {
+            weed(level, bay);
         }
         boolean nowFormed = bay != null;
         BlockPos min = bay == null ? null : bay.min();
@@ -650,6 +747,7 @@ public class GarageControllerBlockEntity extends BlockEntity {
             level.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.6f, 1.3f);
         }
         formed = nowFormed;
+        listed(formed);
         tier = newTier;
         bayMin = min;
         bayMax = max;
@@ -657,6 +755,16 @@ public class GarageControllerBlockEntity extends BlockEntity {
         litEmitters.addAll(lit);
         setChanged();
         sync();
+    }
+
+    /** Grass and flowers don't grow in a Garage: whatever comes up is pulled out. */
+    private static void weed(ServerLevel level, GarageBay bay) {
+        for (BlockPos p : BlockPos.betweenClosed(bay.min(), new BlockPos(bay.max().getX(), bay.min().getY() + 1, bay.max().getZ()))) {
+            BlockState s = level.getBlockState(p);
+            if (!s.isAir() && s.getFluidState().isEmpty() && com.xtrip.golemgarage.block.GaragePlan.clearable(s)) {
+                level.destroyBlock(p, !s.canBeReplaced());
+            }
+        }
     }
 
     /**
@@ -899,7 +1007,7 @@ public class GarageControllerBlockEntity extends BlockEntity {
         // The car idles: its twin stacks puff smoke. The bench grinder throws sparks while it runs.
         if (carCenter() != null) {
             long t = level.getGameTime();
-            for (int side = -1; side <= 1; side += 2) {
+            for (int side = -1; side <= 1 && !car.installed(); side += 2) {
                 Vec3 top = onCar(-0.62, 1.5, 0.36 * side);
                 if ((t + side) % 5 == 0) {
                     level.addParticle(ParticleTypes.SMOKE, top.x, top.y, top.z, 0, 0.06, 0);
@@ -909,7 +1017,7 @@ public class GarageControllerBlockEntity extends BlockEntity {
                 }
             }
             // Now and then the engine backfires out of the side pipes.
-            if (t % 140 < 3) {
+            if (t % 140 < 3 && !car.installed()) {
                 for (int side = -1; side <= 1; side += 2) {
                     Vec3 pipe = onCar(-0.32, 0.34, 0.56 * side);
                     Vec3 back = onCar(-1, 0, 0).subtract(onCar(0, 0, 0)).scale(0.12);
@@ -1186,6 +1294,11 @@ public class GarageControllerBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        queue.save(tag, registries);
+        car.save(tag, registries);
+        if (owner != null) {
+            tag.putUUID("Owner", owner);
+        }
         tag.putInt("Progress", progress);
         tag.putInt("Required", required);
         if (repairData != null) {
@@ -1245,6 +1358,9 @@ public class GarageControllerBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        queue.load(tag, registries);
+        car.load(tag, registries);
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         progress = tag.getInt("Progress");
         required = tag.contains("Required") ? tag.getInt("Required") : REPAIR_TICKS;
         CompoundTag newData = tag.contains("Golem") ? tag.getCompound("Golem") : null;

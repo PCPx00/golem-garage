@@ -61,7 +61,7 @@ public final class LostCubs {
                 for (CubRegistry.Entry e : found) {
                     // Known cubs, and ones walking about right now, are where the list says, not where an old file does.
                     if (!list.has(e.cub()) && Companions.find(server, e.cub()) == null) {
-                        list.put(e.cub(), e.owner(), e.dimension(), e.pos());
+                        list.put(e.cub(), e.owner(), e.dimension(), e.pos(), e.staying());
                         n++;
                     }
                 }
@@ -125,7 +125,8 @@ public final class LostCubs {
             if (CUB.equals(e.getString("id")) && e.hasUUID("Owner") && e.hasUUID("UUID")) {
                 ListTag p = e.getList("Pos", Tag.TAG_DOUBLE);
                 UUID id = e.getUUID("UUID");
-                out.add(new CubRegistry.Entry(id, e.getUUID("Owner"), dim, BlockPos.containing(p.getDouble(0), p.getDouble(1), p.getDouble(2))));
+                out.add(new CubRegistry.Entry(id, e.getUUID("Owner"), dim, BlockPos.containing(p.getDouble(0), p.getDouble(1), p.getDouble(2)),
+                        e.getBoolean("Staying")));
             }
             entities(dim, e.getList("Passengers", Tag.TAG_COMPOUND), out);
         }

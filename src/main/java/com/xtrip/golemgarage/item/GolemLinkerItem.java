@@ -22,8 +22,9 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /**
- * Links golems to places. Shift + right-click the air to pick a mode (Post, Chest A, Chest B,
- * Garage), right-click a block to mark it, then right-click a golem to give it every mark.
+ * A handheld controller that links golems to places. Right-click the air for its screen: what each golem nearby is linked
+ * to, with a button to clear one link or all of them, and the kind of link to mark next (shift + right-click the air
+ * goes through those too). Right-click a block to mark it, then right-click a golem to give it every mark.
  * Shift + right-click a golem with the linker to clear its links.
  */
 public class GolemLinkerItem extends Item {
@@ -100,7 +101,16 @@ public class GolemLinkerItem extends Item {
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
-        return InteractionResultHolder.pass(stack);
+        if (level.isClientSide) {
+            com.xtrip.golemgarage.client.ClientHooks.openLinker(hand);
+        }
+        return InteractionResultHolder.success(stack);
+    }
+
+    /** Marks a block before the block gets to react, so a chest is marked instead of opened. */
+    @Override
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext ctx) {
+        return mode(stack) == Mode.GROUP ? InteractionResult.PASS : useOn(ctx);
     }
 
     @Override
@@ -137,6 +147,27 @@ public class GolemLinkerItem extends Item {
             player.displayClientMessage(Component.translatable("golemgarage.msg.linker_marked", m.title(), target.toShortString()).withStyle(s -> s.withColor(m.color)), true);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    public static void setMode(ItemStack stack, Mode m) {
+        CompoundTag t = data(stack);
+        t.putInt("Mode", m.ordinal());
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
+    }
+
+    public static void setGroup(ItemStack stack, int group) {
+        CompoundTag t = data(stack);
+        t.putInt("Group", Math.max(1, Math.min(9, group)));
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
+    }
+
+    /** Forgets every place marked on the Linker itself. */
+    public static void clearMarks(ItemStack stack) {
+        CompoundTag t = data(stack);
+        for (Mode m : Mode.MARKS) {
+            t.remove(m.key());
+        }
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
     }
 
     /** Called by the golem when the player right-clicks it with the linker. */

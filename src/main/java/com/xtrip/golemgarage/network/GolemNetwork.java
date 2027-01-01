@@ -18,7 +18,7 @@ public final class GolemNetwork {
 
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("10");
+        PayloadRegistrar registrar = event.registrar("11");
         registrar.playToClient(MaterialsPayload.TYPE, MaterialsPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> {
                     // A singleplayer client shares the server's list already; only remote clients need this.
@@ -36,6 +36,7 @@ public final class GolemNetwork {
         registrar.playToServer(ColossusPayload.TYPE, ColossusPayload.STREAM_CODEC, ColossusPayload::handle);
         registrar.playToClient(DiaryPayload.TYPE, DiaryPayload.STREAM_CODEC, (payload, context) ->
                 context.enqueueWork(() -> com.xtrip.golemgarage.client.ClientHooks.diary(payload)));
+        registrar.playToServer(LinkerPayload.TYPE, LinkerPayload.STREAM_CODEC, LinkerPayload::handle);
         registrar.playToServer(LinkerScrollPayload.TYPE, LinkerScrollPayload.STREAM_CODEC, GolemNetwork::handleLinkerScroll);
         registrar.playToServer(SetGolemRulesPayload.TYPE, SetGolemRulesPayload.STREAM_CODEC, GolemNetwork::handleRules);
         registrar.playToServer(GolemActionPayload.TYPE, GolemActionPayload.STREAM_CODEC, GolemNetwork::handleAction);
@@ -54,13 +55,17 @@ public final class GolemNetwork {
 
     /** The golem the player may edit: theirs (or unowned), and within reach. */
     private static GolemEntity editable(IPayloadContext context, int entityId) {
+        return editable(context, entityId, MAX_EDIT_DISTANCE);
+    }
+
+    private static GolemEntity editable(IPayloadContext context, int entityId, double range) {
         if (!(context.player() instanceof ServerPlayer player)) {
             return null;
         }
         if (!(player.level().getEntity(entityId) instanceof GolemEntity golem)) {
             return null;
         }
-        if (!golem.canEdit(player) || golem.distanceTo(player) > MAX_EDIT_DISTANCE) {
+        if (!golem.canEdit(player) || golem.distanceTo(player) > range) {
             return null;
         }
         return golem;
@@ -70,7 +75,7 @@ public final class GolemNetwork {
         context.enqueueWork(() -> {
             GolemEntity golem = editable(context, payload.entityId());
             if (golem != null) {
-                golem.setRules(GolemRule.fromTag(payload.rules()));
+                golem.adjustRules(GolemRule.fromTag(payload.rules()));
                 com.xtrip.golemgarage.advancement.ModTriggers.award(context.player(), "rules_set");
             }
         });
@@ -93,7 +98,10 @@ public final class GolemNetwork {
 
     private static void handleAction(GolemActionPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            GolemEntity golem = editable(context, payload.entityId());
+            // The Linker's screen clears links from as far off as it can show them.
+            boolean far = (payload.action() == GolemActionPayload.CLEAR_PLACE || payload.action() == GolemActionPayload.CLEAR_LINKS)
+                    && context.player().isHolding(com.xtrip.golemgarage.item.ModItems.GOLEM_LINKER.get());
+            GolemEntity golem = editable(context, payload.entityId(), far ? 64 : MAX_EDIT_DISTANCE);
             if (golem == null || !(context.player() instanceof ServerPlayer player)) {
                 return;
             }
@@ -146,6 +154,9 @@ public final class GolemNetwork {
                             && g.canEdit(player))) {
                 g.keepRules(source.getRules());
                 g.takeJob(source.jobOrder());
+                if (source.ownRules()) {
+                    g.adjustRules(source.getRules());
+                }
                 n++;
             }
         }

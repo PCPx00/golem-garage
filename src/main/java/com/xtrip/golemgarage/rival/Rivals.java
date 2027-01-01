@@ -12,6 +12,7 @@ import com.xtrip.golemgarage.golem.GolemMaterials;
 import com.xtrip.golemgarage.golem.GolemRegistry;
 import com.xtrip.golemgarage.golem.GolemRule;
 import com.xtrip.golemgarage.race.Race;
+import com.xtrip.golemgarage.race.Raceway;
 import com.xtrip.golemgarage.world.Arena;
 import com.xtrip.golemgarage.world.Raids;
 import net.minecraft.ChatFormatting;
@@ -48,7 +49,7 @@ public final class Rivals {
     /** Marks golems and rigs that belong to a visiting crew. They leave on their own. */
     public static final String VISITOR = "golemgarage_visitor", BOSS = "golemgarage_crew_boss";
     public static final int STAY = 20 * 60 * 6, STAKE = 8;
-    public static final int TRADE = 0, RACE = 1, DUEL = 2, INSULT = 3;
+    public static final int TRADE = 0, RACE = 1, DUEL = 2, INSULT = 3, RACEWAY = 4;
     private static long lastDay = -1;
 
     private Rivals() {
@@ -68,6 +69,9 @@ public final class Rivals {
             return;
         }
         for (ServerPlayer p : level.players()) {
+            if (!p.isSpectator() && GolemRegistry.get(level.getServer()).forOwner(p.getUUID()).size() >= 2 && Raceway.morning(p)) {
+                continue;
+            }
             if (!p.isSpectator() && level.random.nextInt(4) == 0 && GolemRegistry.get(level.getServer()).forOwner(p.getUUID()).size() >= 2) {
                 visit(p, RivalCrew.of(level.random.nextInt(3)));
             }
@@ -195,6 +199,7 @@ public final class Rivals {
         switch (action) {
             case TRADE -> new RivalMerchant(p, crew).open();
             case RACE -> challengeRace(level, p, crew, boss);
+            case RACEWAY -> Raceway.go(List.of(p), crew);
             case DUEL -> challengeDuel(level, p, crew, boss);
             case INSULT -> {
                 say(p, crew, "golemgarage.rival.insulted");

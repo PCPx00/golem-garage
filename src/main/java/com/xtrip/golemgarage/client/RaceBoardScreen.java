@@ -45,6 +45,11 @@ public class RaceBoardScreen extends Screen {
         }).bounds(x0 + 10, y0 + 98, 120, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.race.clear"), x -> send(RaceBoardBlockEntity.CLEAR, 0))
                 .bounds(x0 + 10, y0 + H - 26, 120, 16).build());
+        addRenderableWidget(Button.builder(Component.translatable("screen.golemgarage.race.raceway"), x -> {
+            send(RaceBoardBlockEntity.RACEWAY, 0);
+            onClose();
+        }).bounds(x0 + W - 128, y0 + 4, 120, 16).tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.translatable("screen.golemgarage.race.raceway.tip"))).build());
     }
 
     @Override
@@ -72,7 +77,7 @@ public class RaceBoardScreen extends Screen {
             return;
         }
         int x0 = (width - W) / 2, y0 = (height - H) / 2;
-        g.drawCenteredString(font, title, x0 + W / 2, y0 + 9, 0xFFFFC14A);
+        g.drawCenteredString(font, title, x0 + 70, y0 + 9, 0xFFFFC14A);
         g.drawCenteredString(font, I18n.get("screen.golemgarage.race.laps", b.laps()), x0 + 70, y0 + 33, 0xFFE6ECF4);
         g.drawCenteredString(font, I18n.get("screen.golemgarage.race.rivals", b.rivals()), x0 + 70, y0 + 55, 0xFFE6ECF4);
         g.drawCenteredString(font, I18n.get("screen.golemgarage.race.stake", b.stake()), x0 + 70, y0 + 77, 0xFFE6ECF4);

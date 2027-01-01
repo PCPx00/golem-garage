@@ -122,6 +122,39 @@ final class GarageProps {
     }
 
     // =================================================================== the car
+    /** The working lift: two posts with arms, holding the rig as far as it's built at working height. */
+    private static void workLift(com.xtrip.golemgarage.block.entity.CarLift car, BlockRenderDispatcher blocks, float time, PoseStack pose,
+                                 MultiBufferSource buffers, int light) {
+        float up = car.hasFrame() ? 0.72f : 0.04f;
+        for (int side = -1; side <= 1; side += 2) {
+            float z = 0.8f * side, zi = side > 0 ? 0.3f : -0.74f;
+            box(buffers, pose, -0.1f, 0f, z - 0.07f, 0.1f, 2.0f, z + 0.07f, GarageSkin.JERRY, GarageSkin.SOOT, light);
+            box(buffers, pose, -0.24f, 0f, z - 0.16f, 0.24f, 0.05f, z + 0.16f, GarageSkin.SOOT, GarageSkin.SOOT, light);
+            box(buffers, pose, -0.13f, up + 0.06f, z - 0.1f, 0.13f, up + 0.4f, z + 0.1f, GarageSkin.RUST, GarageSkin.RUST, light);
+            for (float x : new float[]{-0.56f, 0.48f}) {
+                box(buffers, pose, x, up + 0.14f, zi, x + 0.08f, up + 0.2f, zi + 0.44f, CHROME, CHROME, light);
+            }
+            box(buffers, pose, -0.56f, up + 0.14f, side > 0 ? 0.68f : -0.76f, 0.56f, up + 0.22f, side > 0 ? 0.76f : -0.68f, CHROME, CHROME, light);
+        }
+        box(buffers, pose, -0.07f, 1.94f, -0.8f, 0.07f, 2.02f, 0.8f, GarageSkin.JERRY, GarageSkin.SOOT, light);
+        if (!car.hasFrame()) {
+            return;
+        }
+        pose.pushPose();
+        pose.translate(0, up, 0);
+        draw(car, blocks, time, pose, buffers, light);
+        pose.popPose();
+    }
+
+    /** The rig on the lift, with the parts it has. */
+    static void draw(com.xtrip.golemgarage.block.entity.CarLift car, BlockRenderDispatcher blocks, float time, PoseStack pose, MultiBufferSource buffers, int light) {
+        int up = car.upgrades();
+        CarModel.with(car.engine() == null ? com.xtrip.golemgarage.entity.CarEngine.STOCK : car.engine(), car.wheelKind(),
+                new CarModel.Stage(car.engine(), car.wheels(), car.hasBody()), () -> CarModel.render(blocks, pose, buffers, light, time,
+                        new CarModel.Options(car.type(), (up & com.xtrip.golemgarage.entity.RigEntity.RAM) != 0, (up & com.xtrip.golemgarage.entity.RigEntity.TURRET) != 0,
+                                (up & com.xtrip.golemgarage.entity.RigEntity.PLATING) != 0, 0f, 0f, false, false, false, 0f), CarModel.finishTile(car.finish()), up, false));
+    }
+
     private static void car(GarageControllerBlockEntity garage, BlockRenderDispatcher blocks, float time, float s,
                             PoseStack pose, MultiBufferSource buffers, int light, BlockPos origin) {
         Vec3 c = garage.carCenter();
@@ -131,6 +164,12 @@ final class GarageProps {
         pose.mulPose(Axis.YP.rotation((float) Math.atan2(-f.getStepZ(), f.getStepX())));
         pose.scale(s, s, s);
         float lift = 0f;
+        var car = garage.car();
+        if (car.installed()) {
+            workLift(car, blocks, time, pose, buffers, light);
+            pose.popPose();
+            return;
+        }
         if (garage.style() == com.xtrip.golemgarage.block.GarageStyle.SHOWROOM) {
             lift = liftHeight(time);
             // Two posts either side of the car, with arms reaching under the sills.

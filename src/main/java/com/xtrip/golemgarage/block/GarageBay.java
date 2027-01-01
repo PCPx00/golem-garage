@@ -86,17 +86,17 @@ public record GarageBay(BlockPos min, BlockPos max, List<BlockPos> emitters) {
                 if (d == Direction.UP) {
                     if (s.is(ModBlocks.LASER_EMITTER.get()) || s.is(ModBlocks.STEEL_EMITTER.get())) {
                         emitters.add(n);
-                    } else if (!s.isSolidRender(level, n) && !s.is(WALLS)) {
+                    } else if (!s.isSolidRender(level, n) && !s.is(WALLS) && !furniture(s)) {
                         // Glass and Garage Windows make a skylight.
                         return null;
                     }
                 } else if (d == Direction.DOWN) {
-                    if (!s.isSolidRender(level, n)) {
+                    if (!floor(level, n, s) && !furniture(s)) {
                         return null;
                     }
                 } else {
                     // Side walls: garage_walls blocks, or the controller itself.
-                    if (!s.is(WALLS) && !s.is(ModBlocks.GARAGE_CONTROLLER.get()) && !n.equals(controller)) {
+                    if (!s.is(WALLS) && !s.is(ModBlocks.GARAGE_CONTROLLER.get()) && !n.equals(controller) && !furniture(s)) {
                         return null;
                     }
                 }
@@ -115,9 +115,30 @@ public record GarageBay(BlockPos min, BlockPos max, List<BlockPos> emitters) {
         return new GarageBay(new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ), List.copyOf(emitters));
     }
 
-    /** Room space: air, or the hidden light blocks a finished Garage hangs under its roof. */
+    public static final TagKey<Block> FURNITURE =
+            TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(GolemGarage.MOD_ID, "garage_furniture"));
+
+    /** Room space: air, the hidden lights under the roof, and things that don't fill a block, such as grass, carpet or a torch. */
     public static boolean open(BlockState s) {
-        return s.isAir() || s.is(net.minecraft.world.level.block.Blocks.LIGHT);
+        if (s.isAir() || s.is(net.minecraft.world.level.block.Blocks.LIGHT)) {
+            return true;
+        }
+        if (s.is(WALLS) || !s.getFluidState().isEmpty()) {
+            return false;
+        }
+        return s.canBeReplaced() || s.getBlock() instanceof net.minecraft.world.level.block.CarpetBlock || GaragePlan.clearable(s)
+                || s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+    }
+
+    /** Things that may stand about in a Garage: chests, workbenches and the like. */
+    public static boolean furniture(BlockState s) {
+        return s.is(FURNITURE) || s.hasBlockEntity() && !(s.getBlock() instanceof GarageControllerBlock);
+    }
+
+    /** Anything you can stand on makes a floor, farmland and dirt paths included. */
+    public static boolean floor(Level level, BlockPos p, BlockState s) {
+        return s.isSolidRender(level, p) || s.isFaceSturdy(level, p, Direction.UP) || s.getBlock() instanceof net.minecraft.world.level.block.FarmBlock
+                || s.getBlock() instanceof net.minecraft.world.level.block.DirtPathBlock;
     }
 
     /** True if any emitter in this bay is a steel emitter. */

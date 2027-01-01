@@ -1,6 +1,33 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "golemgarage:item/golem_linker"
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "golemgarage:item/golem_linker_hand"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "golemgarage:item/golem_linker"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "golemgarage:item/golem_linker"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "golemgarage:item/golem_linker"
+      }
+    },
+    "head": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "golemgarage:item/golem_linker"
+      }
+    }
   }
 }

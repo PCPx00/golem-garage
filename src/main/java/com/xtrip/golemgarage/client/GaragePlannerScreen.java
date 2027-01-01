@@ -113,6 +113,9 @@ public class GaragePlannerScreen extends Screen {
         int tw = Math.min(64, rw / 2 - 2);
         tab(x0 + gw - 6 - tw * 2 - 2, tw, false, "golemgarage.garage.tab.build");
         tab(x0 + gw - 6 - tw, tw, true, "golemgarage.garage.tab.status");
+        if (formed) {
+            addRenderableWidget(new Flat(x0 + gw - 6 - tw * 3 - 4, y0 + 4, tw, 16, Component.translatable("golemgarage.tab.repairs"), GOOD, false, () -> send(GaragePlanPayload.REPAIRS)));
+        }
 
         int cw = (lw - 6) / 4;
         for (GarageStyle s : GarageStyle.values()) {
