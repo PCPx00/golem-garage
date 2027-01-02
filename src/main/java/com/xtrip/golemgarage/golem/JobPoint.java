@@ -9,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -58,7 +57,7 @@ public final class JobPoint {
             return Meaning.NOTHING;
         }
         boolean garage = s.getBlock() instanceof GarageControllerBlock;
-        boolean hive = s.is(BlockTags.BEEHIVES);
+        boolean hive = Hives.is(level, pos);
         boolean chest = !garage && !hive && Storage.at(level, pos) != null;
         if (kind == Kind.PUT || kind == Kind.TAKE) {
             return !chest ? Meaning.NEED_CHEST : kind == Kind.PUT ? Meaning.PUT : Meaning.TAKE;

@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "#productivebees:advanced_beehives",
+      "required": false
+    },
+    {
+      "id": "#productivebees:canvas_beehives",
+      "required": false
+    },
+    {
+      "id": "#productivebees:expansion_boxes",
+      "required": false
+    },
+    {
+      "id": "#productivebees:canvas_expansion_boxes",
+      "required": false
+    },
+    {
+      "id": "mystianapiary:output_block",
+      "required": false
+    },
+    {
+      "id": "mystianapiary:output_block_t1",
+      "required": false
+    },
+    {
+      "id": "mystianapiary:output_block_t2",
+      "required": false
+    },
+    {
+      "id": "mystianapiary:output_block_t3",
+      "required": false
+    }
+  ]
+}

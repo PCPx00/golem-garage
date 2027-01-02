@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:glass_bottle",
+    "minecraft:sponge",
+    "minecraft:wet_sponge",
+    {
+      "id": "productivebees:bee_cage",
+      "required": false
+    },
+    {
+      "id": "productivebees:sturdy_bee_cage",
+      "required": false
+    }
+  ]
+}

@@ -724,7 +724,7 @@ def behaviors_chapter():
         ("repair other golems", "Uses a Repair Kit it carries on a damaged golem of yours."),
         ("rest at its dock", "Walks onto its Golem Dock and rests, slowly recharging and healing."),
         ("fish", "Fishes at water within sight, like a player with a rod."),
-        ("collect honey", "Empties full beehives: honey bottles if it carries glass bottles, honeycomb with shears."),
+        ("collect honey", "Empties full beehives: honey bottles if it carries glass bottles, honeycomb with shears. Modded hives give up their combs without either."),
         ("use a furnace", "Loads the nearest furnace, smoker or blast furnace, fuels it and takes out the results."),
         ("sell to villagers", "Sells what it carries to villagers who want it, for emeralds."),
     ]
@@ -749,7 +749,7 @@ def behaviors_chapter():
                 ("Farm", "Harvests, replants, and puts the harvest in a chest. Needs Scythe Arms or Grabber Claws."),
                 ("Haul", "Carries things to a chest: from another chest, or whatever lies on the ground."),
                 ("Fish", "Fishes at the nearest water."),
-                ("Bees", "Gets glass bottles or shears from a chest and empties full hives."),
+                ("Bees", "Gets glass bottles or shears from a chest and empties full hives. Works on modded hives too, like Productive Bees."),
                 ("Trade", "Sells what villagers want from a chest and brings back emeralds."),
                 ("Medic", "Fixes your other golems with Repair Kits from a chest."),
             ], "The Jobs"),
@@ -778,7 +778,7 @@ def behaviors_chapter():
                  "right-click means " + B("follow me") + ".", "Pointing"),
             table([
                 ("A field", "Farm here."), ("A chest", "Put things here."), ("Water", "Fish here."),
-                ("A beehive", "Look after these bees."), ("The ground", "Guard this spot, or move its job here."),
+                ("A beehive", "Look after these bees. Modded hives count."), ("The ground", "Guard this spot, or move its job here."),
                 ("A Golem Dock", "Sleep here at night."), ("A Garage Controller", "Come here when a part breaks."),
             ], "What It Means"),
             text("On the Job tab, " + B("Show it") + " next to a place lets you point at just that one, such as the "

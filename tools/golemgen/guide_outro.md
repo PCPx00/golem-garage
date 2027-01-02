@@ -125,7 +125,7 @@ Right-click your golem with an empty hand. The **Job** tab opens with nine pictu
 | Farm | harvests ripe crops, replants them, puts the harvest in a chest (needs Scythe Arms or Grabber Claws) |
 | Haul | carries things to a chest: from another chest, or whatever lies on the ground |
 | Fish | fishes at the nearest water and puts the catch in a chest |
-| Bees | takes glass bottles or shears from a chest nearby and empties full hives |
+| Bees | takes glass bottles or shears from a chest nearby and empties full hives; takes combs out of modded hives |
 | Trade | takes what the villagers around it buy from a chest, sells it, and brings back emeralds |
 | Medic | fixes your other golems with Repair Kits, which it fetches from a chest |
 
@@ -141,11 +141,16 @@ Look at a golem and press **O** (or click **Point at something** on the Job tab)
 | a field | farm there |
 | a chest, barrel or other storage | put things there |
 | water | fish there |
-| a beehive or bee nest | look after those bees |
+| a beehive, bee nest or modded hive | look after those bees |
 | the ground | guard that spot (a golem with a job moves its work there) |
 | a Golem Dock | sleep there at night |
 | a Garage Controller | come there when a part breaks |
 | anything, while sneaking | follow you |
+
+**Modded beehives.** Beekeepers work on Productive Bees hives: point at the hive or its expansion box. They bring the combs and
+anything else the bees made to a chest, no tools needed, and fill honey bottles too if they have glass bottles. Bottles, sponges
+and bee cages you put in the hive stay there. Hives from other mods work if they count as beehives in the game's own block tag;
+pack makers can add the rest to the `golemgarage:beehives` block tag.
 
 The words under the crosshair say what it will do before you click. It works up to 32 blocks away. Left-click cancels.
 

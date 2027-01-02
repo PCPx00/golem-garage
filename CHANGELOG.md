@@ -2,6 +2,20 @@
 
 Golem Garage for Minecraft 1.21.1 (NeoForge). By xTrip.
 
+## 0.38.0
+
+### New: modded beehives
+- **Beekeeper golems work on Productive Bees hives.** Point a golem at a hive or its expansion box and it takes the combs, and
+  anything else the bees made, to a chest. It doesn't need any tools for that.
+- It still fills honey bottles or shears honeycomb when a hive is full, if it has glass bottles or shears.
+- Glass bottles, sponges and bee cages you put in a hive stay there.
+- Golems wait for a few items before they walk over, so they don't run back and forth for every comb.
+- Hives from other mods work too if they use the game's own beehive tag. Pack makers can add any others to the
+  `golemgarage:beehives` block tag.
+
+### Fixed
+- Golems no longer mistake a modded hive for a chest when they look for somewhere to put things.
+
 ## 0.37.0
 
 ### New: the Scrap Run

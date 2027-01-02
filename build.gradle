@@ -115,6 +115,11 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     compileOnly "maven.modrinth:jade:${jade_version}"
+    // -Pbees adds Productive Bees, for the tests in HiveTests.
+    if (project.hasProperty('bees')) {
+        runtimeOnly "maven.modrinth:productivebees:1.21.1-13.13.0"
+        gametestRuntimeOnly "maven.modrinth:productivebees:1.21.1-13.13.0"
+    }
     // -Pcompat adds the real mods to the dev runs for testing.
     if (project.hasProperty('compat')) {
         runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}") { transitive = false }

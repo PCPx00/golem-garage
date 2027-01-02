@@ -6,7 +6,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.npc.AbstractVillager;
@@ -177,22 +176,53 @@ final class ExtraJobs {
     }
 
     // =================================================================== beekeeping
-    /** Collects from full hives: honey bottles if it carries empty bottles, honeycomb if it carries shears. */
+    /** Fewer items than this in a modded hive aren't worth the walk, unless there's been nothing better to do for a while. */
+    private static final int WORTH_IT = 8, BORED = 600;
+    private int lastHive = -BORED;
+    /** There's honey about, but it has nothing to collect it with. */
+    private boolean noTools;
+
+    private boolean beeTools() {
+        return count(Items.GLASS_BOTTLE) > 0 || count(Items.SHEARS) > 0;
+    }
+
+    private void lookForHive() {
+        var level = golem.level();
+        boolean tools = beeTools();
+        int enough = golem.tickCount - lastHive >= BORED ? 1 : WORTH_IT;
+        if (golem.tickCount >= nextScan) {
+            noTools = false;
+        }
+        look(p -> {
+            BlockState s = level.getBlockState(p);
+            if (s.isAir() || !Hives.is(level, p)) {
+                return false;
+            }
+            int ready = Hives.produce(level, p);
+            if (ready >= enough || tools && Hives.honey(s)) {
+                return true;
+            }
+            noTools |= !tools && Hives.honey(s) && Storage.at(level, p) == null;
+            return false;
+        });
+    }
+
+    /**
+     * Collects from hives: whatever modded ones have made, which takes no tools, then honey bottles if it carries empty
+     * bottles, or honeycomb if it carries shears.
+     */
     String keepBees() {
         var level = golem.level();
-        int bottles = count(Items.GLASS_BOTTLE);
-        boolean shears = count(Items.SHEARS) > 0;
-        if (bottles == 0 && !shears) {
-            golem.getNavigation().stop();
-            return GolemText.of("fail.needs_bottles");
-        }
         if (golem.isInventoryFull()) {
             return GolemText.of("fail.inventory_full");
         }
-        look(p -> full(level.getBlockState(p)));
+        lookForHive();
         if (spot == null) {
-            golem.setStatus(GolemText.of("no_honey"));
             golem.getNavigation().stop();
+            if (noTools) {
+                return GolemText.of("fail.needs_bottles");
+            }
+            golem.setStatus(GolemText.of("no_honey"));
             return null;
         }
         int a = mover.approach(Vec3.atCenterOf(spot), 6.0);
@@ -210,31 +240,40 @@ final class ExtraJobs {
         }
         cooldown = delay(30, GolemJob.BEES);
         BlockState s = level.getBlockState(spot);
-        int keeper = golem.skill(GolemJob.BEES);
-        if (bottles > 0) {
+        int keeper = golem.skill(GolemJob.BEES), bottles = count(Items.GLASS_BOTTLE);
+        int made = Hives.collect(level, spot, golem::store);
+        boolean honey = Hives.honey(s) && beeTools();
+        if (made > 0) {
+            level.playSound(null, spot, SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.6f, 0.9f);
+        } else if (!honey) {
+            // No room for what's in it.
+            noWay.put(spot, golem.tickCount + 100);
+            spot = null;
+            return GolemText.of("fail.inventory_full");
+        }
+        lastHive = golem.tickCount;
+        if (honey && bottles > 0) {
             if (!lucky(0.15f, GolemJob.BEES)) {
                 take(Items.GLASS_BOTTLE, 1);
             }
             pocket(new ItemStack(Items.HONEY_BOTTLE));
             level.playSound(null, spot, SoundEvents.BOTTLE_FILL, SoundSource.NEUTRAL, 1f, 1f);
         }
-        if (bottles == 0 || keeper >= JobSkill.MASTER) {
+        if (honey && (bottles == 0 || keeper >= JobSkill.MASTER)) {
             pocket(new ItemStack(Items.HONEYCOMB, 3 + keeper));
             level.playSound(null, spot, SoundEvents.BEEHIVE_SHEAR, SoundSource.NEUTRAL, 1f, 1f);
         }
-        golem.learn(GolemJob.BEES, JobSkill.HIVE);
-        // Golems smell of nothing: the bees stay calm.
-        level.setBlock(spot, s.setValue(BeehiveBlock.HONEY_LEVEL, 0), 3);
+        golem.learn(GolemJob.BEES, honey ? JobSkill.HIVE : Math.min(JobSkill.HIVE, 2 + made / 4));
+        if (honey) {
+            // Golems smell of nothing: the bees stay calm.
+            level.setBlock(spot, s.setValue(BeehiveBlock.HONEY_LEVEL, 0), 3);
+        }
         golem.setStatus(GolemText.of("beekeeping"));
         golem.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         golem.onWorkDone();
         spot = null;
         nextScan = golem.tickCount + 10;
         return null;
-    }
-
-    private static boolean full(BlockState s) {
-        return s.is(BlockTags.BEEHIVES) && s.hasProperty(BeehiveBlock.HONEY_LEVEL) && s.getValue(BeehiveBlock.HONEY_LEVEL) >= 5;
     }
 
     // =================================================================== smelting
@@ -491,7 +530,7 @@ final class ExtraJobs {
         if (from != null) {
             supply = from.distSqr(golem.blockPosition()) < 48 * 48 && hasSupply(from) ? from : null;
         } else if (golem.jobOrder().job() != GolemJob.TRADE) {
-            supply = find(p -> golem.level().getBlockState(p).hasBlockEntity() && hasSupply(p));
+            supply = find(p -> golem.level().getBlockState(p).hasBlockEntity() && !(golem.jobOrder().job() == GolemJob.BEES && Hives.is(golem.level(), p)) && hasSupply(p));
         }
         return supply;
     }
@@ -542,8 +581,8 @@ final class ExtraJobs {
     }
 
     boolean honeyReady() {
-        look(p -> full(golem.level().getBlockState(p)));
-        return spot != null;
+        lookForHive();
+        return spot != null || noTools;
     }
 
     // =================================================================== repairing others

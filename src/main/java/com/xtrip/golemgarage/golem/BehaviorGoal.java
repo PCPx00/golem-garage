@@ -1107,7 +1107,7 @@ public class BehaviorGoal extends Goal {
                     }
                     double d = p.distSqr(origin);
                     if (d < bestD && Storage.at(golem.level(), p) != null
-                            && !(job && (p.equals(golem.getLink(Mode.CHEST_A)) || golem.level().getBlockState(p).is(net.minecraft.tags.BlockTags.BEEHIVES)))) {
+                            && !(job && (p.equals(golem.getLink(Mode.CHEST_A)) || Hives.is(golem.level(), p)))) {
                         bestD = d;
                         best = p.immutable();
                     }
